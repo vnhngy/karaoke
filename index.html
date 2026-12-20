@@ -332,8 +332,16 @@ function createController(api, { isHost }) {
     <div class="pane" data-p="pl"><div class="list" id="pl"></div></div>`;
   const vmap = new Map();
   let state = { queue: [], current: null, status: 'idle', countdown: 0 };
-  let playlist = LS.get('kc_pl_' + me.uid, []);
-  const savePl = () => LS.set('kc_pl_' + me.uid, playlist);
+  // Favoriten pro Name auf dem Gerät: bleiben nach dem Schließen erhalten, auch in neuen Räumen.
+  // Jede Person am selben Handy hat ihre eigene Liste.
+  const favKey = 'kc_fav_' + (me.name || 'Host').trim().toLowerCase();
+  let playlist = LS.get(favKey, null);
+  if (!Array.isArray(playlist)) {   // einmalig alte Geräte-Liste übernehmen
+    const old = LS.get('kc_pl_' + me.uid, []);
+    playlist = Array.isArray(old) ? old : [];
+    if (playlist.length) LS.set(favKey, playlist);
+  }
+  const savePl = () => { LS.set(favKey, playlist); try { navigator.storage?.persist?.(); } catch {} };
   let hist = LS.get('kc_hist_' + me.uid, []);
   const pushHist = v => { hist = [v, ...hist.filter(x => x.id !== v.id)].slice(0, 30); LS.set('kc_hist_' + me.uid, hist); renderPl(); };
   const inPl = id => playlist.some(v => v.id === id);
