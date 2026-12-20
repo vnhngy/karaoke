@@ -207,7 +207,8 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 const params = new URLSearchParams(location.search);
-const DESKTOP = params.has('desktop');
+const DESKTOP = params.has('desktop');          // Electron-App
+const CHROMEAPP = params.has('app');            // Chrome-Fenster (Premium-Anmeldung möglich)
 const PUBLIC_URL = 'https://vnhngy.github.io/karaoke/';
 // Läuft die Seite in einer Vorschau (Adresse „null“) oder als Datei, zeigt der QR-Code trotzdem die echte, öffentliche Adresse
 const joinUrl = code => ((/^https?:$/.test(location.protocol) && location.origin !== 'null' && !/^(localhost|127\.)/.test(location.hostname)) ? location.origin + location.pathname : PUBLIC_URL) + '?r=' + code;
@@ -569,7 +570,7 @@ function startHost() {
     try { H.status === 'paused' ? player.playVideo() : player.pauseVideo(); } catch {}
   };
   $('#b-full').onclick = () => { const s = $('#stage'); document.fullscreenElement ? document.exitFullscreen() : s.requestFullscreen?.(); };
-  if (DESKTOP) $('#unlock').hidden = true;
+  if (DESKTOP || CHROMEAPP) $('#unlock').hidden = true;
   const unlock = () => { H.unlocked = true; $('#unlock').hidden = true; try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {} };
   $('#unlock').onclick = unlock;
   addEventListener('pointerdown', unlock, { once: true });
@@ -580,17 +581,12 @@ function startHost() {
   };
   /* Desktop-App: YouTube-Anmeldung (bleibt gespeichert) */
   const KD = window.karaokeDesktop;
-  async function ytState() {
-    if (!DESKTOP || !KD?.loginState) return null;
+  async function ytState() { return null; }
+  if (CHROMEAPP) {
     $('#s-yt').hidden = false;
-    let ok = false; try { ok = await KD.loginState(); } catch {}
-    $('#s-yt-state').textContent = ok ? 'YouTube-Konto: angemeldet ✓ (bleibt gespeichert)' : 'YouTube-Konto: nicht angemeldet';
-    $('#s-yt-btn').textContent = ok ? 'Mit anderem Konto anmelden' : 'Bei YouTube anmelden';
-    return ok;
+    $('#s-yt-state').textContent = 'Premium: einmal bei YouTube anmelden, danach bleibt es in diesem Fenster gespeichert.';
+    $('#s-yt-btn').onclick = () => { dlg.close('cancel'); window.open('https://accounts.google.com/ServiceLogin?service=youtube&continue=' + encodeURIComponent('https://www.youtube.com/'), '_blank', 'popup,width=520,height=760'); };
   }
-  $('#s-yt-btn').onclick = () => { dlg.close('cancel'); KD?.login?.(); };
-  KD?.onLogin?.(ok => toast(ok ? 'Bei YouTube angemeldet' : 'Anmeldung nicht abgeschlossen'));
-  if (DESKTOP && KD?.loginState) ytState().then(ok => { if (ok === false) toast('Tipp: Einstellungen → „Bei YouTube anmelden“ (für Premium ohne Werbung)'); });
   /* Videos ohne Einbettung laufen in der Bühne: App meldet dem Fenster, wo die Bühne liegt */
   function sendBounds() { const r = $('#stage').getBoundingClientRect(); KD?.setExternalBounds?.({ x: r.x, y: r.y, width: r.width, height: r.height }); }
   if (KD?.setExternalBounds) {
