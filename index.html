@@ -79,7 +79,9 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .bigcode{font:800 clamp(34px,5vw,60px)/1 var(--display);letter-spacing:.16em;color:var(--accent)}
 .hintline{font-size:14px;color:var(--muted);margin:0}
 .cdnum{font:800 clamp(90px,18vw,200px)/1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
-.cdwho{font:700 clamp(20px,3vw,34px) var(--display)}
+#ov-count{padding-top:64px}
+.cdwho{font:800 clamp(30px,5vw,64px)/1.1 var(--display);color:var(--accent);max-width:92%;text-align:center;overflow-wrap:anywhere}
+.cdsong{font:500 clamp(14px,1.8vw,22px)/1.3 var(--body);color:#fff;max-width:80%;text-align:center}
 .codebar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;padding:8px 20px;border-radius:16px;background:#000d;border:1px solid #ffffff26;color:#cfe;pointer-events:none;box-shadow:0 4px 18px #0008;transition:padding .2s}
 .codebar b{font:800 26px/1 var(--display);letter-spacing:.2em;color:#fff;padding-left:.2em}
 .codebar .cb-s{font:700 20px/1 var(--display);color:var(--accent);padding-right:14px;margin-right:2px;border-right:1px solid #ffffff30;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
@@ -464,8 +466,8 @@ function startHost() {
         <div class="overlay" id="ov-count">
           <div class="hintline">Mach dich bereit</div>
           <div class="cdwho" id="cd-who"></div>
+          <div class="cdsong" id="cd-title"></div>
           <div class="cdnum" id="cd-num">10</div>
-          <div class="hintline" id="cd-title"></div>
         </div>
       </div>
       <div class="nowbar">
@@ -699,27 +701,46 @@ function startHost() {
 
 /* ---------- Beitreten ---------- */
 function renderJoin(prefill) {
+  if (prefill) return proceedJoin(prefill);
   $('#app').innerHTML = `<div class="center"><form class="card" id="jf" autocomplete="off">
     <span class="logo" role="img" aria-label="Karaoke">${LOGO}</span>
     <h1 class="display">Raum beitreten</h1>
-    ${prefill ? `<p class="muted">Raum <b style="letter-spacing:.14em;color:var(--text)">${esc(prefill)}</b></p>` : `<input class="field codeinput" id="jc" maxlength="6" placeholder="······" aria-label="6-stelliger Raumcode" autocapitalize="characters" spellcheck="false">`}
-    <input class="field" id="jn" maxlength="20" placeholder="Dein Name" aria-label="Dein Name" autocomplete="off" value="">
-    <button class="btn" type="submit">Beitreten</button>
-    ${!prefill ? '<button class="btn ghost" type="button" id="scanbtn">QR-Code scannen</button>' : ''}
-    ${!prefill && LS.get('kc_last_room') ? `<a class="btn ghost" href="?r=${esc(LS.get('kc_last_room'))}">Wieder in Raum ${esc(LS.get('kc_last_room'))}</a>` : ''}
+    <input class="field codeinput" id="jc" maxlength="6" placeholder="······" aria-label="6-stelliger Raumcode" autocapitalize="characters" spellcheck="false">
+    <button class="btn" type="submit">Weiter</button>
+    <button class="btn ghost" type="button" id="scanbtn">QR-Code scannen</button>
+    ${LS.get('kc_last_room') ? `<a class="btn ghost" href="?r=${esc(LS.get('kc_last_room'))}">Wieder in Raum ${esc(LS.get('kc_last_room'))}</a>` : ''}
     <a class="muted" href="${esc(location.pathname)}">Eigenen Raum erstellen</a>
   </form></div>`;
   $('#jf').onsubmit = e => {
     e.preventDefault();
-    const code = (prefill || $('#jc').value).trim().toUpperCase();
-    const name = $('#jn').value.trim();
+    const code = $('#jc').value.trim().toUpperCase();
     if (!/^[A-Z0-9]{6}$/.test(code)) return toast('Der Raumcode hat 6 Zeichen.');
+    proceedJoin(code);
+  };
+  $('#scanbtn').onclick = () => scanQR(code => proceedJoin(code));
+  $('#jc').focus();
+}
+/* Name wird nur einmal pro Gerät abgefragt, danach merkt sich die App ihn */
+function proceedJoin(code) {
+  if (me.name) renderGuest(code); else renderName(code);
+}
+function renderName(code) {
+  $('#app').innerHTML = `<div class="center"><form class="card" id="nf" autocomplete="off">
+    <span class="logo" role="img" aria-label="Karaoke">${LOGO}</span>
+    <h1 class="display">Wie heißt du?</h1>
+    <p class="muted">Raum <b style="letter-spacing:.14em;color:var(--text)">${esc(code)}</b></p>
+    <input class="field" id="jn" maxlength="20" placeholder="Dein Name" aria-label="Dein Name" autocomplete="off" value="">
+    <button class="btn" type="submit">Los geht's</button>
+    <a class="muted" href="${esc(location.pathname)}">Abbrechen</a>
+  </form></div>`;
+  $('#nf').onsubmit = e => {
+    e.preventDefault();
+    const name = $('#jn').value.trim();
     if (!name) return toast('Bitte gib deinen Namen ein.');
     me.name = name; LS.set('kc_name', name);
     renderGuest(code);
   };
-  if (!prefill) $('#scanbtn').onclick = () => scanQR(code => renderJoin(code));
-  (prefill ? $('#jn') : $('#jc')).focus();
+  $('#jn').focus();
 }
 
 /* QR-Scanner (Kamera) – liest ?r=CODE oder einen 6-stelligen Code */
@@ -760,9 +781,10 @@ function renderGuest(code) {
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:20px';
-    ov.innerHTML = `<div class="card" style="text-align:center;gap:14px;max-width:340px;width:100%"><p class="muted">Raumcode</p><div style="font:800 34px/1 var(--display);letter-spacing:.1em;padding-left:.1em;white-space:nowrap">${esc(code)}</div><img alt="QR-Code" style="width:200px;height:200px;margin:auto;background:#fff;padding:8px;border-radius:12px" src="${qr.createDataURL(6, 0)}"><button class="btn" id="o-share">Teilen</button><button class="btn ghost" id="o-copy">Code kopieren</button><button class="btn ghost" id="o-close">Schließen</button></div>`;
+    ov.innerHTML = `<div class="card" style="text-align:center;gap:14px;max-width:340px;width:100%"><p class="muted">Raumcode</p><div style="font:800 34px/1 var(--display);letter-spacing:.1em;padding-left:.1em;white-space:nowrap">${esc(code)}</div><img alt="QR-Code" style="width:200px;height:200px;margin:auto;background:#fff;padding:8px;border-radius:12px" src="${qr.createDataURL(6, 0)}"><button class="btn" id="o-share">Teilen</button><button class="btn ghost" id="o-copy">Code kopieren</button><button class="btn ghost" id="o-name">Name ändern (${esc(me.name)})</button><button class="btn ghost" id="o-close">Schließen</button></div>`;
     document.body.appendChild(ov);
     ov.querySelector('#o-close').onclick = () => ov.remove();
+    ov.querySelector('#o-name').onclick = () => { ov.remove(); me.name = ''; LS.set('kc_name', ''); location.href = '?r=' + code; };
     ov.onclick = e => { if (e.target === ov) ov.remove(); };
     ov.querySelector('#o-copy').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => toast('Code kopiert.'), () => toast('Kopieren nicht möglich.')); };
     ov.querySelector('#o-share').onclick = () => { if (navigator.share) navigator.share({ title: 'Karaoke Raum', text: 'Karaoke-Raum ' + code, url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Link kopiert.')); else toast('Teilen nicht möglich.'); };
