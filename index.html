@@ -82,17 +82,14 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #ov-count{padding-top:64px}
 .cdwho{font:800 clamp(30px,5vw,64px)/1.1 var(--display);color:var(--accent);max-width:92%;text-align:center;overflow-wrap:anywhere}
 .cdsong{font:500 clamp(14px,1.8vw,22px)/1.3 var(--body);color:#fff;max-width:80%;text-align:center}
-.codebar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;padding:8px 20px;border-radius:16px;background:#000d;border:1px solid #ffffff26;color:#cfe;pointer-events:none;box-shadow:0 4px 18px #0008;transition:padding .2s}
-.codebar b{font:800 26px/1 var(--display);letter-spacing:.2em;color:#fff;padding-left:.2em}
-.codebar .cb-s{font:700 20px/1 var(--display);color:var(--accent);padding-right:14px;margin-right:2px;border-right:1px solid #ffffff30;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
-.codebar .cb-l{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#9ab}
-.codebar img{display:none;border-radius:8px;background:#fff}
-.codebar .cb-h{display:none;white-space:nowrap;letter-spacing:.04em;text-transform:none}
-.stage.awake .codebar{padding:10px 22px}
-.stage.awake .codebar img,.stage.awake .codebar .cb-h{display:block}
-.stage.awake .codebar b{font-size:34px}
-.stage.ext .codebar{top:0;border-radius:0 0 16px 16px;border-top:0}
-.stage.ext.awake .codebar img,.stage.ext.awake .codebar .cb-h{display:none}
+.codebar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:9px;padding:4px 12px 4px 6px;border-radius:12px;background:#000c;border:1px solid #ffffff22;color:#cfe;pointer-events:none;box-shadow:0 3px 12px #0007}
+.stage.awake:not(.idle) .codebar{display:flex}
+.codebar b{font:800 15px/1 var(--display);letter-spacing:.14em;color:#fff;padding-left:.14em}
+.codebar .cb-l{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#9ab}
+.codebar .cb-h{display:none}
+.codebar img{width:32px;height:32px;border-radius:5px;background:#fff;display:block}
+.codebar .cb-s{font:700 13px/1 var(--display);color:var(--accent);padding-right:9px;border-right:1px solid #ffffff30;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.stage.ext .codebar{top:0;border-radius:0 0 12px 12px;border-top:0}
 .nowbar{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
 .nowbar .t{min-width:0;flex:1}
 .nowbar .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -670,8 +667,9 @@ function startHost() {
     $('#s-yt-btn').onclick = () => { dlg.close('cancel'); window.open('https://accounts.google.com/ServiceLogin?service=youtube&continue=' + encodeURIComponent('https://www.youtube.com/'), '_blank', 'popup,width=520,height=760'); };
   }
   /* Videos ohne Einbettung laufen in der Bühne: App meldet dem Fenster, wo die Bühne liegt */
-  function extRect() { const r = $('#stage').getBoundingClientRect(), band = 58; return { x: r.x, y: r.y + band, width: r.width, height: Math.max(50, r.height - band) }; }
+  function extRect() { const r = $('#stage').getBoundingClientRect(), band = $('#stage').classList.contains('awake') ? 42 : 0; return { x: r.x, y: r.y + band, width: r.width, height: Math.max(50, r.height - band) }; }
   function sendBounds() { KD?.setExternalBounds?.(extRect()); }
+  window.__kcOnAwake = () => { if (H.ext) sendBounds(); };
   if (KD?.setExternalBounds) {
     new ResizeObserver(() => { if (H.ext) sendBounds(); }).observe($('#stage'));
     addEventListener('resize', () => { if (H.ext) sendBounds(); });
@@ -839,7 +837,7 @@ function renderGuest(code) {
 }
 
 /* ---------- Start ---------- */
-{ let awakeT; const wake = () => { const s = document.getElementById('stage'); if (!s) return; s.classList.add('awake'); clearTimeout(awakeT); awakeT = setTimeout(() => s.classList.remove('awake'), 5000); };
+{ let awakeT; const wake = () => { const s = document.getElementById('stage'); if (!s) return; s.classList.add('awake'); window.__kcOnAwake?.(); clearTimeout(awakeT); awakeT = setTimeout(() => { s.classList.remove('awake'); window.__kcOnAwake?.(); }, 4000); };
   addEventListener('mousemove', wake); addEventListener('keydown', wake); addEventListener('touchstart', wake, { passive: true }); }
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !DESKTOP) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (params.get('r')) renderJoin(params.get('r').toUpperCase().slice(0, 6));
