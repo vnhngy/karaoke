@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KaraPro – Karaoke mit dem Handy als Fernbedienung</title>
+<meta name="description" content="KaraPro macht jeden PC zur Karaoke-Bühne. Gäste wählen ihre Songs einfach mit dem Handy – per QR-Code oder 6-stelligem Raumcode, ganz ohne App.">
+<meta name="theme-color" content="#070908">
+<meta property="og:title" content="KaraPro – Karaoke mit dem Handy als Fernbedienung">
+<meta property="og:description" content="PC als Bühne, Handy als Fernbedienung. Songs aus YouTube, Warteschlange für alle, ganz ohne App.">
+<meta property="og:image" content="https://vnhngy.github.io/karaoke/start/bilder/pc-spielt.webp">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070908; --surface:#0e1311; --surface2:#151c18; --line:#22302a;
+  --text:#eaf3ee; --muted:#86a095; --accent:#34e58a; --accent-ink:#04180d;
+  --display:'Syne',system-ui,sans-serif; --body:'DM Sans',system-ui,sans-serif;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --pad:clamp(20px,5vw,56px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{background:var(--bg);color:var(--text);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.wrap{width:min(1180px,100%);margin-inline:auto;padding-inline:var(--pad)}
+.display{font-family:var(--display);font-weight:800;letter-spacing:-.02em;line-height:1.02}
+.eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+
+/* Knöpfe wie in der App */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:12px 24px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none;transition:transform .15s var(--ease),filter .15s}
+.btn:hover{filter:brightness(1.08)} .btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:#3a5045;filter:none}
+.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Kopfzeile */
+.nav{position:fixed;inset:0 0 auto;z-index:20;padding-top:env(safe-area-inset-top);transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+.nav.solid{background:rgba(7,9,8,.72);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border-color:var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:28px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 20px var(--display);letter-spacing:-.01em}
+.brand svg{width:24px;height:28px;color:var(--accent)}
+.links{display:flex;gap:26px;margin-left:auto;font-size:15px}
+.links a{text-decoration:none;color:var(--muted);transition:color .2s}
+.links a:hover{color:var(--text)}
+.nav .btn{min-height:40px;padding:8px 18px;font-size:15px}
+@media (max-width:820px){.links{display:none}.nav .btn{margin-left:auto}}
+
+/* Hero */
+.hero{position:relative;padding:clamp(120px,16vh,170px) 0 40px;overflow:hidden;isolation:isolate}
+.glow{position:absolute;z-index:-1;border-radius:50%;filter:blur(90px);opacity:.5;pointer-events:none}
+.glow.a{width:620px;height:620px;left:50%;top:-260px;translate:-50% 0;background:radial-gradient(circle,#0f3a26,transparent 70%);animation:drift 22s ease-in-out infinite alternate}
+.glow.b{width:420px;height:420px;right:-120px;top:420px;background:radial-gradient(circle,#0c2a1d,transparent 70%);animation:drift 28s ease-in-out infinite alternate-reverse}
+@keyframes drift{to{transform:translate(60px,40px) scale(1.1)}}
+.hero-text{text-align:center;max-width:860px;margin-inline:auto}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.hero h1{font-size:clamp(28px,7.6vw,84px);margin:24px 0 24px;line-height:1.05}
+/* Karaoke-Effekt: Wörter füllen sich nacheinander grün wie ein Liedtext */
+.lyric{display:inline}
+.lyric span{--f:var(--text);background:linear-gradient(90deg,var(--f) 50%,#33423b 50%) 100% 0/200% 100% no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sing .7s var(--ease) forwards;animation-delay:calc(.6s + var(--i)*.32s)}
+.lyric span.hl{--f:var(--accent)}
+@keyframes sing{to{background-position:0 0}}
+.hero .lead{font-size:clamp(17px,2vw,20px);color:var(--muted);max-width:620px;margin-inline:auto}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+.hint{margin-top:16px;font-size:14px;color:var(--muted)}
+.hint b{color:var(--text);font-weight:700}
+
+/* Geräte-Bilder im Hero */
+.devices{position:relative;margin:clamp(56px,8vw,88px) auto 0;max-width:1080px;perspective:1600px}
+.screen{border-radius:16px;overflow:hidden;background:#000;border:1px solid var(--line);box-shadow:0 40px 120px -30px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.02)}
+.browser{border-radius:18px;background:var(--surface);border:1px solid var(--line);padding:0;overflow:hidden;box-shadow:0 50px 140px -40px rgba(0,0,0,.95)}
+.browser .bar{display:flex;align-items:center;gap:7px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.browser .bar i{width:10px;height:10px;border-radius:50%;background:#26332d}
+.browser .bar span{margin-left:12px;flex:1;max-width:340px;padding:4px 12px;border-radius:999px;background:var(--surface2);font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc{transform:rotateX(14deg) scale(.96);transform-origin:50% 0;transition:transform 1.2s var(--ease)}
+.pc.flat{transform:none}
+.phone{position:absolute;right:-2%;bottom:-8%;width:clamp(130px,21%,230px);padding:7px;border-radius:34px;background:#0b0f0d;border:1px solid #2a3832;box-shadow:0 40px 90px -20px rgba(0,0,0,.95)}
+.phone img{border-radius:27px}
+.phone.l{left:-2%;right:auto;bottom:auto;top:18%}
+@media (max-width:640px){.phone{right:-4px;bottom:-14%}.phone.l{display:none}}
+
+/* Laufband */
+.band{margin-top:clamp(70px,10vw,110px);border-block:1px solid var(--line);overflow:hidden;padding:18px 0;background:var(--surface)}
+.band .track{display:flex;gap:48px;width:max-content;animation:marq 38s linear infinite}
+.band span{display:flex;align-items:center;gap:48px;white-space:nowrap;color:var(--muted);font:600 15px var(--body)}
+.band span::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);opacity:.7}
+@keyframes marq{to{transform:translateX(-50%)}}
+
+/* Abschnitte */
+section{padding:clamp(80px,11vw,140px) 0}
+.head{max-width:680px;margin-bottom:clamp(40px,6vw,64px)}
+.head.c{text-align:center;margin-inline:auto}
+.head h2{font-size:clamp(34px,5vw,56px);margin:14px 0 16px}
+.head p{color:var(--muted);font-size:18px}
+
+/* So geht's */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;counter-reset:s}
+.step{position:relative;padding:30px 28px;border-radius:22px;background:var(--surface);border:1px solid var(--line);counter-increment:s}
+.step::before{content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);font:700 15px var(--body);color:var(--accent);margin-bottom:22px}
+.step h3{font:700 21px var(--display);margin-bottom:8px}
+.step p{color:var(--muted);font-size:16px}
+.step code{font:700 15px var(--body);color:var(--text);letter-spacing:.08em}
+
+/* Bilder-Abschnitte */
+.show{display:grid;grid-template-columns:1fr;gap:clamp(36px,5vw,64px);align-items:center}
+.show + .show{margin-top:clamp(80px,10vw,130px)}
+@media (min-width:900px){.show{grid-template-columns:5fr 7fr}.show.rev{grid-template-columns:7fr 5fr}.show.rev .txt{order:2}}
+.txt h3{font-size:clamp(28px,3.6vw,40px);margin:12px 0 16px}
+.txt p{color:var(--muted)}
+.ticks{list-style:none;margin-top:22px;display:grid;gap:12px}
+.ticks li{display:flex;gap:12px;align-items:flex-start;font-size:16px}
+.ticks li::before{content:"";flex:none;width:20px;height:20px;margin-top:3px;border-radius:50%;background:var(--surface2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2334e58a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12l4 4 8-8'/%3E%3C/svg%3E") center/12px no-repeat;border:1px solid var(--line)}
+.phones{display:flex;gap:clamp(14px,3vw,28px);justify-content:center;align-items:flex-start}
+.phones .phone{position:static;width:min(46%,280px)}
+.phones .phone:nth-child(2){margin-top:56px}
+
+/* Funktionen */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{padding:28px;border-radius:22px;background:var(--surface);border:1px solid var(--line);transition:transform .35s var(--ease),border-color .35s}
+.card:hover{transform:translateY(-4px);border-color:#33463d}
+.card .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--line);color:var(--accent);margin-bottom:20px}
+.card .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card h3{font:700 19px var(--display);margin-bottom:6px}
+.card p{color:var(--muted);font-size:15.5px}
+
+/* Loslegen */
+.start{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.start .card{display:flex;flex-direction:column;gap:6px}
+.start .card .eyebrow{margin-bottom:6px}
+.start .card p{flex:1;margin-bottom:18px}
+.start .card .btn{align-self:flex-start}
+.start .card.main{border-color:#2c4a3b;background:linear-gradient(180deg,#0f1b15,var(--surface))}
+.small{font-size:13px;color:var(--muted);margin-top:10px}
+
+/* Schluss */
+.final{text-align:center;padding:clamp(70px,10vw,120px) var(--pad);border-radius:32px;background:radial-gradient(120% 140% at 50% 0%,#0f2a1d 0%,var(--surface) 62%);border:1px solid var(--line);position:relative;overflow:hidden}
+.final h2{font-size:clamp(36px,6vw,68px);margin:16px 0 18px}
+.final p{color:var(--muted);max-width:520px;margin-inline:auto}
+.eq{display:flex;gap:5px;justify-content:center;height:30px;align-items:flex-end;margin-bottom:6px}
+.eq i{width:5px;height:100%;border-radius:3px;background:var(--accent);transform-origin:bottom;animation:eq 1.1s ease-in-out infinite;opacity:.85}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}.eq i:nth-child(4){animation-delay:-.15s}.eq i:nth-child(5){animation-delay:-.45s}
+@keyframes eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+footer{padding:48px 0 calc(40px + env(safe-area-inset-bottom));color:var(--muted);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;border-top:1px solid var(--line);padding-top:32px}
+footer nav{display:flex;gap:22px;flex-wrap:wrap;margin-left:auto}
+footer a{text-decoration:none}
+footer a:hover{color:var(--text)}
+
+/* Einblenden beim Scrollen */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:var(--d,0s)}
+.reveal.in{opacity:1;transform:none}
+.hero .up{opacity:0;transform:translateY(18px);animation:up .9s var(--ease) forwards;animation-delay:var(--d,0s)}
+@keyframes up{to{opacity:1;transform:none}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .reveal,.hero .up{opacity:1;transform:none}
+  .lyric span{background-position:0 0}
+  .pc{transform:none}
+}
+</style>
+<noscript><style>.reveal{opacity:1;transform:none}.pc{transform:none}</style></noscript>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="KaraPro Startseite">
+      <svg viewBox="30 20 196 220" aria-hidden="true"><rect x="94" y="30" width="68" height="112" rx="34" fill="currentColor"/><path d="M66 118v8a62 62 0 0 0 124 0v-8M128 188v38M98 226h60" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round"/></svg>
+      KaraPro
+    </a>
+    <nav class="links" aria-label="Seitenbereiche">
+      <a href="#so-gehts">So geht's</a>
+      <a href="#bilder">Einblicke</a>
+      <a href="#funktionen">Funktionen</a>
+      <a href="#loslegen">Loslegen</a>
+    </nav>
+    <a class="btn" href="../?j=1">Mitsingen</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" style="padding-bottom:0">
+    <div class="glow a"></div><div class="glow b"></div>
+    <div class="wrap">
+      <div class="hero-text">
+        <span class="pill up" style="--d:.05s"><i></i>Karaoke für zuhause und jede Feier</span>
+        <h1 class="display up" style="--d:.15s"><span class="lyric"><span style="--i:0">Dein</span> <span style="--i:1">Wohnzimmer</span> <span style="--i:2">wird</span> <span style="--i:3">zur</span> <span class="hl" style="--i:4">Bühne.</span></span></h1>
+        <p class="lead up" style="--d:.3s">Der PC zeigt die Songs groß auf dem Bildschirm. Alle anderen wählen ihre Lieder einfach mit dem eigenen Handy aus. Ohne App, ohne Anmeldung.</p>
+        <div class="cta up" style="--d:.45s">
+          <a class="btn" href="../?j=1"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Raum beitreten</a>
+          <a class="btn ghost" href="#loslegen">KaraPro einrichten</a>
+        </div>
+        <p class="hint up" style="--d:.55s">Gäste brauchen nur den <b>6-stelligen Raumcode</b> oder den QR-Code am Bildschirm.</p>
+      </div>
+
+      <div class="devices up" style="--d:.6s">
+        <div class="browser pc" id="pc">
+          <div class="bar"><i></i><i></i><i></i><span>KaraPro · Bühne</span></div>
+          <img src="bilder/pc-spielt.webp" width="1800" height="1075" alt="KaraPro am PC: Der Song läuft groß, rechts daneben die Warteschlange mit den Namen der Sänger." fetchpriority="high">
+        </div>
+        <div class="phone" id="ph1"><img src="bilder/handy-warteschlange.webp" width="640" height="1075" alt="Warteschlange auf dem Handy mit Position und Namen."></div>
+        <div class="phone l" id="ph2"><img src="bilder/handy-suche.webp" width="640" height="1075" alt="Songsuche auf dem Handy mit Knopf Singen."></div>
+      </div>
+    </div>
+
+    <div class="band" aria-hidden="true">
+      <div class="track">
+        <span>Kein App-Download für Gäste</span><span>Beitreten per QR oder Code</span><span>Songs direkt von YouTube</span><span>Faire Warteschlange</span><span>Countdown für den nächsten Sänger</span><span>Deutsch · English · Tiếng Việt</span><span>Tablet als Fernbedienung</span>
+        <span>Kein App-Download für Gäste</span><span>Beitreten per QR oder Code</span><span>Songs direkt von YouTube</span><span>Faire Warteschlange</span><span>Countdown für den nächsten Sänger</span><span>Deutsch · English · Tiếng Việt</span><span>Tablet als Fernbedienung</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="so-gehts">
+    <div class="wrap">
+      <div class="head c reveal">
+        <span class="eyebrow">So geht's</span>
+        <h2 class="display">In einer Minute singt der Erste.</h2>
+        <p>Der PC ist die Bühne, das Handy ist die Fernbedienung. Mehr braucht es nicht.</p>
+      </div>
+      <div class="steps">
+        <div class="step reveal"><h3>PC starten</h3><p>KaraPro am PC oder Fernseher öffnen. Auf dem Bildschirm erscheinen ein QR-Code und ein Raumcode wie <code>K7P2QX</code>.</p></div>
+        <div class="step reveal"><h3>Mit dem Handy rein</h3><p>QR-Code scannen oder den 6-stelligen Code eintippen, Namen eingeben, fertig. Klappt auf jedem Handy im Browser.</p></div>
+        <div class="step reveal"><h3>Song wählen und singen</h3><p>Titel suchen, auf „Singen“ tippen. Die Warteschlange läuft von allein, mit Ansage, wer als Nächstes dran ist.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="bilder" style="padding-top:0">
+    <div class="wrap">
+      <div class="head c reveal">
+        <span class="eyebrow">Einblicke</span>
+        <h2 class="display">So sieht KaraPro aus.</h2>
+        <p>Echte Bilder aus der App. Ruhig, dunkel und gut lesbar, auch aus der letzten Reihe.</p>
+      </div>
+
+      <div class="show">
+        <div class="txt reveal">
+          <span class="eyebrow">Die Bühne am PC</span>
+          <h3 class="display">Groß, klar und für alle sichtbar.</h3>
+          <p>Bevor es losgeht, zeigt der Bildschirm den QR-Code, den Raumcode und wer schon im Raum ist. Mit einem Klick auf „Session starten“ beginnt der Abend.</p>
+          <ul class="ticks">
+            <li>Gäste wählen schon vorher ihre Songs</li>
+            <li>Namen der Sänger stehen direkt dabei</li>
+            <li>Reihenfolge per Ziehen ändern</li>
+          </ul>
+        </div>
+        <div class="browser reveal">
+          <div class="bar"><i></i><i></i><i></i><span>Raum offen · 3 Personen</span></div>
+          <img src="bilder/pc-vor-start.webp" width="1800" height="1075" loading="lazy" alt="Startbildschirm am PC mit QR-Code, Raumcode, Gästenamen und Knopf Session starten.">
+        </div>
+      </div>
+
+      <div class="show rev">
+        <div class="txt reveal">
+          <span class="eyebrow">Das Handy als Fernbedienung</span>
+          <h3 class="display">Suchen, tippen, singen.</h3>
+          <p>Jeder sucht seine Lieder auf dem eigenen Handy und sieht sofort, an welcher Stelle er dran ist. Lieblingssongs merkt sich das Handy mit einem Herz.</p>
+          <ul class="ticks">
+            <li>Nur Karaoke-Videos in den Ergebnissen</li>
+            <li>Eigene Songs wieder entfernen</li>
+            <li>Favoriten bleiben auf dem eigenen Handy</li>
+          </ul>
+        </div>
+        <div class="phones">
+          <div class="phone reveal"><img src="bilder/handy-suche.webp" width="640" height="1075" loading="lazy" alt="Songsuche auf dem Handy."></div>
+          <div class="phone reveal"><img src="bilder/handy-warteschlange.webp" width="640" height="1075" loading="lazy" alt="Warteschlange auf dem Handy."></div>
+        </div>
+      </div>
+
+      <div class="show">
+        <div class="txt reveal">
+          <span class="eyebrow">Gleich dran</span>
+          <h3 class="display">Niemand verpasst seinen Einsatz.</h3>
+          <p>Zwischen zwei Songs zählt ein Countdown herunter und der Name des nächsten Sängers erscheint groß auf dem Bildschirm. So bleibt Zeit, das Mikro zu holen.</p>
+          <ul class="ticks">
+            <li>Pause nach diesem Song mit eigenem Pausenbild</li>
+            <li>Lautstärke und Überspringen am PC oder Tablet</li>
+          </ul>
+        </div>
+        <div class="browser reveal">
+          <div class="bar"><i></i><i></i><i></i><span>Nächster Sänger</span></div>
+          <img src="bilder/pc-countdown.webp" width="1800" height="1075" loading="lazy" alt="Countdown am PC: Mach dich bereit, Tom, mit dem nächsten Song und einem Kreis, der herunterzählt.">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="funktionen" style="padding-top:0">
+    <div class="wrap">
+      <div class="head reveal">
+        <span class="eyebrow">Funktionen</span>
+        <h2 class="display">Alles, was ein Karaoke-Abend braucht.</h2>
+      </div>
+      <div class="grid">
+        <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></svg></div><h3>Ohne App</h3><p>Gäste öffnen KaraPro einfach im Browser. Nichts installieren, kein Konto.</p></div>
+        <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3M8 12h8"/></svg></div><h3>QR oder Code</h3><p>Scannen geht am schnellsten. Klappt die Kamera nicht, reicht der 6-stellige Raumcode.</p></div>
+        <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div><h3>Riesige Songauswahl</h3><p>Gesucht wird direkt bei YouTube, nur Videos mit „Karaoke“ im Titel. Links gehen auch.</p></div>
+        <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div><h3>Faire Warteschlange</h3><p>Jeder sieht seine Position. Doppelte Songs werden auf Wunsch verhindert.</p></div>
+        <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><h3>Tablet als Fernbedienung</h3><p>Pause, Lautstärke, Reihenfolge und Gäste verwalten, bequem vom Sofa aus.</p></div>
+        <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div><h3>Drei Sprachen</h3><p>Deutsch, English und Tiếng Việt. Jeder Gast wählt seine eigene Sprache.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="loslegen" style="padding-top:0">
+    <div class="wrap">
+      <div class="head c reveal">
+        <span class="eyebrow">Loslegen</span>
+        <h2 class="display">Was brauchst du?</h2>
+        <p>Gäste brauchen gar nichts. Wer den Abend veranstaltet, richtet KaraPro einmal am PC ein.</p>
+      </div>
+      <div class="start">
+        <div class="card main reveal">
+          <span class="eyebrow">Ich will mitsingen</span>
+          <h3>Raum beitreten</h3>
+          <p>QR-Code am Bildschirm scannen oder hier den Raumcode eingeben.</p>
+          <a class="btn" href="../?j=1">Code eingeben</a>
+          <p class="small">Adresse zum Abtippen: vnhngy.github.io/karaoke/?j=1</p>
+        </div>
+        <div class="card reveal">
+          <span class="eyebrow">Ich veranstalte</span>
+          <h3>KaraPro am PC</h3>
+          <p>Die Datei herunterladen und doppelklicken. Danach liegt KaraPro als Symbol auf dem Desktop. Zum Freischalten brauchst du deinen persönlichen Schlüssel.</p>
+          <a class="btn ghost" href="../KaraPro-Installieren.bat" download><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Für Windows laden</a>
+          <p class="small">Oder direkt im Browser öffnen: <a href="../">vnhngy.github.io/karaoke</a></p>
+        </div>
+        <div class="card reveal">
+          <span class="eyebrow">Für die Couch</span>
+          <h3>Tablet-Fernbedienung</h3>
+          <p>Steuert die Bühne vom Tablet aus. Anmelden mit demselben Schlüssel wie am PC, ein Raumcode ist nicht nötig.</p>
+          <a class="btn ghost" href="../?remote=1">Fernbedienung öffnen</a>
+          <p class="small">Android-App: <a href="https://github.com/vnhngy/karaoke/releases/download/remote-2/KaraPro-Remote.apk">KaraPro-Remote.apk</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="wrap">
+      <div class="final reveal">
+        <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <h2 class="display">Bereit für den ersten Song?</h2>
+        <p>Mikro schnappen, Code eintippen, loslegen.</p>
+        <div class="cta">
+          <a class="btn" href="../?j=1">Raum beitreten</a>
+          <a class="btn ghost" href="../">KaraPro starten</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><svg viewBox="30 20 196 220" aria-hidden="true"><rect x="94" y="30" width="68" height="112" rx="34" fill="currentColor"/><path d="M66 118v8a62 62 0 0 0 124 0v-8M128 188v38M98 226h60" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round"/></svg>KaraPro</a>
+    <span>Videos kommen von YouTube.</span>
+    <nav aria-label="Fußzeile">
+      <a href="../?j=1">Beitreten</a>
+      <a href="../">App starten</a>
+      <a href="../?remote=1">Fernbedienung</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+// Kopfzeile bekommt beim Scrollen einen Glas-Hintergrund, PC-Bild klappt sich gerade
+const nav = document.getElementById('nav'), pc = document.getElementById('pc');
+const p1 = document.getElementById('ph1'), p2 = document.getElementById('ph2');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tick = false;
+function onScroll() {
+  const y = scrollY;
+  nav.classList.toggle('solid', y > 20);
+  pc.classList.toggle('flat', y > 40);
+  if (!still && y < 1400) {
+    p1.style.transform = `translateY(${-y * 0.08}px)`;
+    p2.style.transform = `translateY(${-y * 0.04}px)`;
+  }
+  tick = false;
+}
+addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(onScroll); } }, { passive: true });
+onScroll();
+// Leicht verzögert gerade klappen, damit man den Effekt sieht
+setTimeout(() => pc.classList.add('flat'), 1400);
+
+// Abschnitte weich einblenden
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll('.reveal').forEach((el, i) => { el.style.setProperty('--d', (i % 3) * .08 + 's'); io.observe(el); });
+</script>
+</body>
+</html>
