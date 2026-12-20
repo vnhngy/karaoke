@@ -82,6 +82,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .cdwho{font:700 clamp(20px,3vw,34px) var(--display)}
 .codebar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;padding:8px 20px;border-radius:16px;background:#000d;border:1px solid #ffffff26;color:#cfe;pointer-events:none;box-shadow:0 4px 18px #0008;transition:padding .2s}
 .codebar b{font:800 26px/1 var(--display);letter-spacing:.2em;color:#fff;padding-left:.2em}
+.codebar .cb-s{font:700 20px/1 var(--display);color:var(--accent);padding-right:14px;margin-right:2px;border-right:1px solid #ffffff30;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
 .codebar .cb-l{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#9ab}
 .codebar img{display:none;border-radius:8px;background:#fff}
 .codebar .cb-h{display:none;white-space:nowrap;letter-spacing:.04em;text-transform:none}
@@ -442,7 +443,7 @@ function startHost() {
       </div>
       <div class="main">
       <div class="stage idle" id="stage">
-        <div class="codebar" id="pill"><img id="pill-qr" alt="" width="64" height="64"><span class="cb-l">Raum</span><b id="pill-code"></b><span class="cb-l cb-h">Zum Beitreten scannen</span></div>
+        <div class="codebar" id="pill"><span class="cb-s" id="cb-singer" hidden></span><img id="pill-qr" alt="" width="64" height="64"><span class="cb-l">Raum</span><b id="pill-code"></b><span class="cb-l cb-h">Zum Beitreten scannen</span></div>
         <div id="player"></div>
         <div class="overlay" id="ov-idle">
           <div class="joinbox">
@@ -636,6 +637,7 @@ function startHost() {
       $('#cd-who').textContent = c.singer; $('#cd-num').textContent = s.countdown; $('#cd-title').textContent = c.video.title;
     }
     $('#now-t').textContent = c ? c.video.title : 'Noch nichts in der Warteschlange';
+    { const cs = $('#cb-singer'); cs.hidden = !(c && (s.status === 'playing' || s.status === 'countdown')); if (c) cs.textContent = '♪ ' + c.singer; }
     $('#now-s').textContent = c ? `${c.singer} singt${s.queue.length ? ' · danach ' + s.queue[0].singer : ''}` : 'Scannt den QR-Code und sucht euch Songs aus.';
     $('#b-pp').innerHTML = ico(s.status === 'paused' ? 'play' : 'pause');
   }
@@ -702,7 +704,6 @@ function renderJoin(prefill) {
     <h1 class="display">Raum beitreten</h1>
     ${prefill ? `<p class="muted">Raum <b style="letter-spacing:.14em;color:var(--text)">${esc(prefill)}</b></p>` : `<input class="field codeinput" id="jc" maxlength="6" placeholder="······" aria-label="6-stelliger Raumcode" autocapitalize="characters" spellcheck="false">`}
     <input class="field" id="jn" maxlength="20" placeholder="Dein Name" aria-label="Dein Name" autocomplete="off" value="">
-    ${me.name ? `<button class="btn ghost" type="button" id="jsame">Weiter als ${esc(me.name)}</button>` : ''}
     <button class="btn" type="submit">Beitreten</button>
     ${!prefill ? '<button class="btn ghost" type="button" id="scanbtn">QR-Code scannen</button>' : ''}
     ${!prefill && LS.get('kc_last_room') ? `<a class="btn ghost" href="?r=${esc(LS.get('kc_last_room'))}">Wieder in Raum ${esc(LS.get('kc_last_room'))}</a>` : ''}
@@ -717,7 +718,6 @@ function renderJoin(prefill) {
     me.name = name; LS.set('kc_name', name);
     renderGuest(code);
   };
-  if ($('#jsame')) $('#jsame').onclick = () => { $('#jn').value = me.name; $('#jf').requestSubmit(); };
   if (!prefill) $('#scanbtn').onclick = () => scanQR(code => renderJoin(code));
   (prefill ? $('#jn') : $('#jc')).focus();
 }
