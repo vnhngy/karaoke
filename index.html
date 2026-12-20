@@ -471,6 +471,7 @@ function startHost() {
         <div class="t"><b id="now-t">Noch nichts in der Warteschlange</b><span id="now-s">Scannt den QR-Code und sucht euch Songs aus.</span></div>
         <button class="icon-btn" id="b-pp" aria-label="Pause / Weiter">${ico('pause')}</button>
         <button class="icon-btn" id="b-skip" aria-label="Überspringen">${ico('skip')}</button>
+        <button class="icon-btn" id="b-qr" aria-label="Großen QR-Code zeigen (Taste Q)" title="QR-Code groß (Taste Q)" style="font:700 12px var(--display)">QR</button>
         <button class="icon-btn" id="b-full" aria-label="Vollbild">${ico('full')}</button>
       </div>
       </div>
@@ -642,6 +643,20 @@ function startHost() {
   }
 
   // Bedienung
+  /* Großer QR-Code auf Knopfdruck oder Taste Q – auch während ein Song läuft */
+  function showBigQR() {
+    if (document.getElementById('bigqr-ov')) return;
+    const ov = document.createElement('div'); ov.id = 'bigqr-ov';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:100;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;text-align:center;cursor:pointer';
+    ov.innerHTML = `<div style="background:#fff;padding:22px;border-radius:24px"><img alt="QR-Code zum Beitreten" src="${$('#qr').toDataURL()}" style="display:block;width:min(70vh,70vw);height:min(70vh,70vw);image-rendering:pixelated"></div><div style="font:800 clamp(28px,6vw,64px)/1 var(--display);letter-spacing:.16em;color:#fff">${esc(code)}</div><div class="hintline">Mit der Kamera scannen · zum Schließen klicken oder Esc</div>`;
+    (document.fullscreenElement || document.body).appendChild(ov);
+    KD?.setExternalBounds?.({ x: 0, y: 0, width: 1, height: 1 });
+    const close = () => { ov.remove(); document.removeEventListener('keydown', onkey, true); if (H.ext) sendBounds(); };
+    const onkey = e => { if (e.key === 'Escape' || e.key === 'q' || e.key === 'Q') { e.preventDefault(); close(); } };
+    ov.onclick = close; document.addEventListener('keydown', onkey, true);
+  }
+  $('#b-qr').onclick = showBigQR;
+  addEventListener('keydown', e => { if ((e.key === 'q' || e.key === 'Q') && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) showBigQR(); });
   $('#b-skip').onclick = () => { if (H.current || H.queue.length) startNext(); };
   $('#b-pp').onclick = () => {
     if (H.status === 'countdown') { H.countdown = 1; return; }
