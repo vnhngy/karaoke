@@ -593,17 +593,21 @@ function startHost() {
 
   /* Ablauf: Countdown -> Song -> nächster */
   function startNext() {
-    clearInterval(cdTimer);
+    clearInterval(cdTimer); playGen++;
+    try { player?.stopVideo(); } catch {}   // alter Song sofort aus, auch beim Überspringen
     if (H.ext) { H.ext = false; $('#stage').classList.remove('ext'); window.karaokeDesktop?.stopExternal(); }
     if (!H.queue.length) { H.current = null; H.status = 'idle'; H.countdown = 0; try { player?.stopVideo(); } catch {} broadcast(); return; }
     H.current = H.queue.shift(); H.status = 'countdown'; H.countdown = 10; broadcast();
     cdTimer = setInterval(() => { H.countdown--; if (H.countdown <= 0) { clearInterval(cdTimer); playCurrent(); } else broadcast(); }, 1000);
   }
+  let playGen = 0;
   async function playCurrent() {
     if (!H.current) return;
+    const gen = playGen;
     H.status = 'playing'; H.countdown = 0; broadcast();
     const ok = await Promise.race([ytReady.then(() => true), new Promise(r => setTimeout(() => r(false), 15000))]);
     if (!ok) { toast('YouTube-Player lädt nicht. Prüfe die Internetverbindung. Nächster Song.'); startNext(); return; }
+    if (gen !== playGen || !H.current) return;   // inzwischen übersprungen
     try { player.loadVideoById(H.current.video.id); } catch { toast('Player nicht bereit'); }
   }
   function loadYT() {
