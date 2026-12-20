@@ -201,6 +201,8 @@ dialog label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var
 .g-who b{color:var(--accent);font-weight:700}
 .g-names{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:84px;overflow:hidden}
 .g-names span{font-size:14px;font-weight:500;padding:3px 11px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.85);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.startbtn{align-self:flex-start;margin:4px 0 2px;padding:14px 28px;font-size:17px}
+@media (max-width:900px){.startbtn{align-self:center}}
 </style>
 </head>
 <body>
@@ -257,7 +259,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-20-1525';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-20-1530';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -490,7 +492,7 @@ function createController(api, { isHost }) {
 
 /* ---------- Host ---------- */
 function startHost() {
-  const H = { queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: LS.get('kc_cd', 10), vol: LS.get('kc_vol', 100), stats: LS.get('kc_stats', {}), pop: LS.get('kc_pop', {}) };
+  const H = { started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: LS.get('kc_cd', 10), vol: LS.get('kc_vol', 100), stats: LS.get('kc_stats', {}), pop: LS.get('kc_pop', {}) };
   const users = new Map();
   let code = LS.get('kc_room', null) || genCode(); LS.set('kc_room', code);
   let net = null, ready = false, player = null, ytReady = null, cdTimer = null, ctl = null;
@@ -523,6 +525,7 @@ function startHost() {
                 <li>Namen eingeben</li>
                 <li>Song suchen und in die Warteschlange legen</li>
               </ol>
+              <button class="btn startbtn" id="b-start" type="button">Session starten</button>
               <p class="hintline" id="roomstate">Verbinde …</p>
               <p class="hintline">Klappt der QR-Code nicht? Öffne <b>vnhngy.github.io/karaoke/?j=1</b> am Handy und gib den Code ein.</p>
             </div>
@@ -661,7 +664,7 @@ function startHost() {
       }
     }
     H.queue.splice(at, 0, item);
-    notifyAdded(item, H.status === 'idle' ? -1 : at);
+    notifyAdded(item, H.status === 'idle' && H.started ? -1 : at);
     if (H.status === 'idle') startNext(); else broadcast();
     return { ok: true };
   }
@@ -696,7 +699,7 @@ function startHost() {
     clearInterval(cdTimer); playGen++;
     try { player?.stopVideo(); } catch {}   // alter Song sofort aus, auch beim Überspringen
     if (H.ext) { H.ext = false; $('#stage').classList.remove('ext'); window.karaokeDesktop?.stopExternal(); }
-    if (!H.queue.length) { H.current = null; H.status = 'idle'; H.countdown = 0; try { player?.stopVideo(); } catch {} broadcast(); return; }
+    if (!H.queue.length || !H.started) { H.current = null; H.status = 'idle'; H.countdown = 0; try { player?.stopVideo(); } catch {} broadcast(); return; }
     H.current = H.queue.shift();
     if (H.cd <= 0) { playCurrent(); return; }
     H.status = 'countdown'; H.countdown = H.cd; broadcast();
@@ -755,7 +758,8 @@ function startHost() {
       if (s.countdown >= total || ring.dataset.last === undefined || +ring.dataset.last < s.countdown) { ring.style.transition = 'none'; ring.style.strokeDashoffset = String(L * (1 - s.countdown / total)); void ring.getBoundingClientRect(); ring.style.transition = ''; }
       if (ring.dataset.last !== String(s.countdown)) { ring.dataset.last = String(s.countdown); ring.style.strokeDashoffset = String(L * (1 - Math.max(0, s.countdown - 1) / total)); }
     }
-    $('#now-t').textContent = c ? c.video.title : 'Noch nichts in der Warteschlange';
+    $('#now-t').textContent = c ? c.video.title : !H.started && s.queue.length ? `${s.queue.length} ${s.queue.length === 1 ? 'Song wartet' : 'Songs warten'} auf den Start` : 'Noch nichts in der Warteschlange';
+    { const sb = $('#b-start'); sb.hidden = H.started; if (!H.started) sb.textContent = s.queue.length ? `Session starten (${s.queue.length} ${s.queue.length === 1 ? 'Song' : 'Songs'})` : 'Session starten'; }
     { const cs = $('#cb-singer'); cs.hidden = !(c && (s.status === 'playing' || s.status === 'countdown')); if (c) cs.textContent = '♪ ' + c.singer; }
     $('#now-s').textContent = c ? `${c.singer} singt${s.queue.length ? ' · danach ' + s.queue[0].singer : ''}` : 'Scannt den QR-Code und sucht euch Songs aus.';
     $('#b-pp').innerHTML = ico(s.status === 'paused' ? 'play' : 'pause');
@@ -801,6 +805,8 @@ function startHost() {
   if (DESKTOP || CHROMEAPP) $('#unlock').hidden = true;
   const unlock = () => { H.unlocked = true; $('#unlock').hidden = true; try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {} };
   $('#unlock').onclick = unlock;
+  // Session starten: Gäste können vorher beitreten und Songs wählen, gespielt wird erst nach dem Klick
+  $('#b-start').onclick = () => { H.started = true; unlock(); toast(H.queue.length ? 'Los geht\'s!' : 'Session gestartet. Der erste Song startet, sobald jemand einen auswählt.'); startNext(); };
   addEventListener('pointerdown', unlock, { once: true });
 
   const dlg = $('#dlg');
@@ -881,7 +887,7 @@ function startHost() {
     n.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:80;box-shadow:0 8px 24px #0008';
     n.textContent = 'Neue Version verfügbar – jetzt neu laden';
     n.onclick = () => location.reload(); (document.fullscreenElement || document.body).appendChild(n);
-    if (H.status === 'idle' && !H.queue.length) location.reload();
+    if (!H.started && !H.queue.length) location.reload();
   });
   // Herzschlag: Gäste erkennen, dass der Raum lebt; abgemeldete Gäste entfernen
   setInterval(() => { const now = Date.now(); users.forEach((u, k) => { if (now - u.seen > 16000) users.delete(k); }); broadcast(); }, 5000);
