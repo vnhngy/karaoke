@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
 :root{
@@ -171,6 +171,23 @@ const genCode = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), x =
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => (x % 36).toString(36)).join('');
 const thumb = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 const LOGO = '<svg class="logo-i" viewBox="30 20 196 220" aria-hidden="true"><rect x="94" y="30" width="68" height="112" rx="34" fill="currentColor"/><path d="M66 118v8a62 62 0 0 0 124 0v-8M128 188v38M98 226h60" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round"/></svg>';
+/* ---------- Verbindung: Supabase Realtime (nur Nachrichtenkanal, keine Datenbank) ---------- */
+const SB_URL = 'https://mcihdwskqdljescdiinr.supabase.co';
+const SB_KEY = 'sb_publishable_ijaVxe5ZB9EP-11GiY9-cQ_VCOocDVo';
+const clientId = rid() + rid();
+function openChannel(code, role, onMsg, onStatus) {
+  const sb = supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 20 } } });
+  const ch = sb.channel('karaoke-' + code, { config: { broadcast: { self: false } } });
+  ch.on('broadcast', { event: 'm' }, ({ payload: p }) => {
+    if (!p || typeof p !== 'object') return;
+    if (role === 'host' ? p.to === 'host' : (p.to === 'all' || p.to === clientId)) onMsg(p);
+  });
+  ch.subscribe(st => onStatus(st));
+  return {
+    send: m => ch.send({ type: 'broadcast', event: 'm', payload: m }),
+    close: () => { try { sb.removeChannel(ch); } catch {} }
+  };
+}
 const ID_RE = /^[\w-]{11}$/;
 const I = {
   plus:'<path d="M12 5v14M5 12h14"/>', heart:'<path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>',
@@ -310,9 +327,10 @@ function createController(api, { isHost }) {
 
 /* ---------- Host ---------- */
 function startHost() {
-  const H = { queue: [], current: null, status: 'idle', countdown: 0, conns: new Map(), unlocked: false };
+  const H = { queue: [], current: null, status: 'idle', countdown: 0, unlocked: false };
+  const users = new Map();
   let code = LS.get('kc_room', null) || genCode(); LS.set('kc_room', code);
-  let peer = null, player = null, ytReady = null, cdTimer = null, ctl = null, tries = 0;
+  let net = null, ready = false, player = null, ytReady = null, cdTimer = null, ctl = null;
 
   const app = $('#app');
   app.innerHTML = `
@@ -389,49 +407,46 @@ function startHost() {
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) g.fillRect((x + quiet) * px, (y + quiet) * px, px, px);
   }
 
-  // PeerJS-Raum
+  // Raum über Supabase-Kanal
   function openRoom() {
-    drawQR();
+    drawQR(); ready = false; users.clear();
     $('#roomstate').textContent = 'Verbinde …';
-    peer = new Peer('kc-' + code);
-    peer.on('open', () => { $('#roomstate').textContent = 'Raum ist offen. Mitsänger können beitreten.'; tries = 0; });
-    peer.on('connection', c => {
-      c.on('open', () => H.conns.set(c.peer, { c, name: '', uid: '' }));
-      c.on('data', d => onMsg(c, d));
-      c.on('close', () => { H.conns.delete(c.peer); broadcast(); });
-      c.on('error', () => { H.conns.delete(c.peer); broadcast(); });
-    });
-    peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
-    peer.on('error', err => {
-      if (err.type === 'unavailable-id') { code = genCode(); LS.set('kc_room', code); peer.destroy(); openRoom(); }
-      else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') {
-        $('#roomstate').textContent = 'Keine Verbindung zum Vermittlungsserver. Neuer Versuch …';
-        if (tries++ < 20) setTimeout(() => { try { peer.destroy(); } catch {} openRoom(); }, 4000);
-      }
+    if (net) net.close();
+    net = openChannel(code, 'host', onMsg, st => {
+      if (st === 'SUBSCRIBED') { ready = true; $('#roomstate').textContent = 'Raum ist offen. Mitsänger können beitreten.'; broadcast(); }
+      else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { ready = false; $('#roomstate').textContent = 'Keine Verbindung zum Server. Neuer Versuch …'; }
     });
   }
 
-  async function onMsg(c, d) {
-    const u = H.conns.get(c.peer); if (!u || !d || typeof d !== 'object') return;
+  async function onMsg(d) {
+    const from = String(d.from || ''); if (!from) return;
+    const reply = m => net.send({ ...m, to: from });
+    let u = users.get(from);
     if (d.t === 'hello') {
-      u.name = String(d.name || 'Gast').slice(0, 20); u.uid = String(d.uid || '').slice(0, 16);
-      broadcast();
-    } else if (d.t === 'search') {
-      try { c.send({ t: 'results', rid: d.rid, items: await ytSearch(String(d.q || '').slice(0, 200)) }); }
-      catch (err) { c.send({ t: 'results', rid: d.rid, error: err.message }); }
+      const isNew = !u;
+      u = { name: String(d.name || 'Gast').slice(0, 20), uid: String(d.uid || '').slice(0, 16), seen: Date.now() };
+      users.set(from, u);
+      if (isNew) broadcast(); else reply({ t: 'state', s: snapshot() });
+      return;
+    }
+    if (!u) return;                      // erst hello, dann alles andere
+    u.seen = Date.now();
+    if (d.t === 'search') {
+      try { reply({ t: 'results', rid: d.rid, items: await ytSearch(String(d.q || '').slice(0, 200)) }); }
+      catch (err) { reply({ t: 'results', rid: d.rid, error: err.message }); }
     } else if (d.t === 'add') {
       const v = cleanVideo(d.video); if (!v) return;
-      const r = addToQueue(v, u.name || 'Gast', u.uid);
-      if (!r.ok) c.send({ t: 'err', msg: r.msg });
+      const r = addToQueue(v, u.name, u.uid);
+      if (!r.ok) reply({ t: 'err', msg: r.msg });
     } else if (d.t === 'remove') removeFromQueue(String(d.qid), u.uid);
   }
 
   function snapshot() {
-    return { queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: H.conns.size };
+    return { queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: users.size };
   }
   function broadcast() {
     const s = snapshot();
-    H.conns.forEach(({ c }) => { try { c.open && c.send({ t: 'state', s }); } catch {} });
+    if (ready && net) net.send({ t: 'state', to: 'all', s });
     ctl.update(s); renderStage(s);
   }
 
@@ -516,11 +531,12 @@ function startHost() {
   });
   $('#s-new').onclick = () => {
     code = genCode(); LS.set('kc_room', code);
-    H.conns.forEach(({ c }) => { try { c.close(); } catch {} }); H.conns.clear();
-    try { peer.destroy(); } catch {} openRoom(); dlg.close(); toast('Neuer Raumcode: ' + code);
+    openRoom(); dlg.close(); toast('Neuer Raumcode: ' + code);
   };
 
   loadYT(); openRoom(); broadcast();
+  // Herzschlag: Gäste erkennen, dass der Raum lebt; abgemeldete Gäste entfernen
+  setInterval(() => { const now = Date.now(); users.forEach((u, k) => { if (now - u.seen > 16000) users.delete(k); }); broadcast(); }, 5000);
 }
 
 /* ---------- Beitreten ---------- */
@@ -549,45 +565,42 @@ function renderJoin(prefill) {
 function renderGuest(code) {
   $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="Karaoke">${LOGO}</span><span class="chip">Raum <b>${esc(code)}</b></span><span class="spacer"></span><span class="status" id="gs">Verbinde …</span><span class="dot" id="gd"></span><a class="icon-btn" href="${esc(location.pathname)}" aria-label="Raum verlassen">✕</a></header></div>`;
   const pending = new Map();
-  let conn = null, peer = null, ctl = null, closed = false;
-  const setStatus = (ok, txt) => { $('#gd').classList.toggle('on', ok); $('#gd').classList.toggle('ok', ok); $('#gs').textContent = txt; };
+  let subscribed = false, lastState = 0, since = Date.now();
+  const alive = () => Date.now() - lastState < 13000;
 
-  const send = m => { if (conn && conn.open) { conn.send(m); return true; } toast('Keine Verbindung zum Raum.'); return false; };
+  const net = openChannel(code, 'guest', d => {
+    if (d.t === 'state') { lastState = Date.now(); ctl.update(d.s); }
+    else if (d.t === 'results') { const p = pending.get(d.rid); if (p) { pending.delete(d.rid); d.error ? p.rej(new Error(d.error)) : p.res(d.items); } }
+    else if (d.t === 'err') toast(d.msg);
+  }, st => { subscribed = st === 'SUBSCRIBED'; if (subscribed) hello(); });
+
+  const hello = () => net.send({ t: 'hello', from: clientId, to: 'host', name: me.name, uid: me.uid });
+  const send = m => {
+    if (!alive()) { toast('Keine Verbindung zum Raum.'); return false; }
+    net.send({ ...m, from: clientId, to: 'host' }); return true;
+  };
   const api = {
     search: q => new Promise((res, rej) => {
-      const id = rid();
-      if (!conn || !conn.open) return rej(new Error('Keine Verbindung zum Raum.'));
-      pending.set(id, { res, rej });
-      conn.send({ t: 'search', q, rid: id });
+      if (!alive()) return rej(new Error('Keine Verbindung zum Raum. Warte kurz oder prüfe den Raumcode.'));
+      const id = rid(); pending.set(id, { res, rej });
+      net.send({ t: 'search', q, rid: id, from: clientId, to: 'host' });
       setTimeout(() => { if (pending.delete(id)) rej(new Error('Keine Antwort vom Raum. Versuch es noch einmal.')); }, 15000);
     }),
     add: v => { if (send({ t: 'add', video: v })) toast('In der Warteschlange'); },
     remove: qid => send({ t: 'remove', qid })
   };
-  ctl = createController(api, { isHost: false });
+  const ctl = createController(api, { isHost: false });
   $('.guest').appendChild(ctl.el);
 
-  let attempts = 0;
-  const connect = () => {
-    if (closed) return;
-    setStatus(false, 'Verbinde …');
-    peer = new Peer();
-    const fail = setTimeout(() => { if (!conn || !conn.open) { setStatus(false, 'Raum nicht gefunden'); try { peer.destroy(); } catch {} retry(); } }, 12000);
-    peer.on('open', () => {
-      conn = peer.connect('kc-' + code, { reliable: true });
-      conn.on('open', () => { clearTimeout(fail); attempts = 0; setStatus(true, 'Verbunden'); conn.send({ t: 'hello', name: me.name, uid: me.uid }); });
-      conn.on('data', d => {
-        if (d.t === 'state') ctl.update(d.s);
-        else if (d.t === 'results') { const p = pending.get(d.rid); if (p) { pending.delete(d.rid); d.error ? p.rej(new Error(d.error)) : p.res(d.items); } }
-        else if (d.t === 'err') toast(d.msg);
-      });
-      conn.on('close', () => { setStatus(false, 'Getrennt'); retry(); });
-      conn.on('error', () => { setStatus(false, 'Getrennt'); });
-    });
-    peer.on('error', err => { if (err.type === 'peer-unavailable') { clearTimeout(fail); setStatus(false, 'Raum nicht gefunden'); try { peer.destroy(); } catch {} retry(); } });
-  };
-  const retry = () => { if (closed || attempts++ > 30) return; setTimeout(connect, 3000); };
-  connect();
+  // Anmelden, bis der Host antwortet, danach alle 5 s melden
+  let tk = 0;
+  setInterval(() => { tk++; if (subscribed && (!alive() || tk % 3 === 0)) hello(); }, 2000);
+  setInterval(() => {
+    const ok = alive();
+    $('#gd').classList.toggle('ok', ok);
+    $('#gs').textContent = ok ? 'Verbunden' : !subscribed ? 'Verbinde …' : Date.now() - since > 12000 ? 'Raum nicht gefunden' : 'Suche Raum …';
+    if (ok) since = Date.now();
+  }, 1000);
 }
 
 /* ---------- Start ---------- */
