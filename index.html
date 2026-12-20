@@ -208,7 +208,9 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 const params = new URLSearchParams(location.search);
 const DESKTOP = params.has('desktop');
-const joinUrl = code => location.origin + location.pathname + '?r=' + code;
+const PUBLIC_URL = 'https://vnhngy.github.io/karaoke/';
+// Läuft die Seite in einer Vorschau (Adresse „null“) oder als Datei, zeigt der QR-Code trotzdem die echte, öffentliche Adresse
+const joinUrl = code => ((/^https?:$/.test(location.protocol) && location.origin !== 'null' && !/^(localhost|127\.)/.test(location.hostname)) ? location.origin + location.pathname : PUBLIC_URL) + '?r=' + code;
 
 /* ---------- YouTube: Suche & Links ---------- */
 function parseId(q) {
@@ -239,12 +241,12 @@ async function ytSearch(q, page = '') {
   const key = LS.get('kc_key', '');
   if (!key) throw new Error('Suche nicht möglich: Im Host-Fenster unter Einstellungen fehlt der YouTube-API-Schlüssel. Du kannst aber einen YouTube-Link einfügen.');
   const term = /karaok/i.test(q) ? q : q + ' karaoke';
-  const ck = term.toLowerCase() + '|' + page, hit = cacheGet(ck);
+  const ck = (DESKTOP ? 'd|' : '') + term.toLowerCase() + '|' + page, hit = cacheGet(ck);
   if (hit) return hit;
   const items = [], seen = new Set();
   let token = page, pages = 0;
   while (pages < 3 && items.length < 20) {
-    const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoSyndicated=true&maxResults=50&q='
+    const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video' + (DESKTOP ? '' : '&videoEmbeddable=true&videoSyndicated=true') + '&maxResults=50&q='
       + encodeURIComponent(term) + (token ? '&pageToken=' + encodeURIComponent(token) : '') + '&key=' + encodeURIComponent(key);
     const r = await fetch(url);
     const j = await r.json();
@@ -507,6 +509,7 @@ function startHost() {
   /* Ablauf: Countdown -> Song -> nächster */
   function startNext() {
     clearInterval(cdTimer);
+    if (H.ext) { H.ext = false; window.karaokeDesktop?.stopExternal(); }
     if (!H.queue.length) { H.current = null; H.status = 'idle'; H.countdown = 0; try { player?.stopVideo(); } catch {} broadcast(); return; }
     H.current = H.queue.shift(); H.status = 'countdown'; H.countdown = 10; broadcast();
     cdTimer = setInterval(() => { H.countdown--; if (H.countdown <= 0) { clearInterval(cdTimer); playCurrent(); } else broadcast(); }, 1000);
@@ -529,7 +532,13 @@ function startHost() {
               else if (e.data === 1 && H.status === 'paused') { H.status = 'playing'; broadcast(); }
               else if (e.data === 2 && H.status === 'playing') { H.status = 'paused'; broadcast(); }
             },
-            onError: () => { toast('Dieses Video lässt sich nicht einbetten. Nächster Song.'); startNext(); }
+            onError: e => {
+              // Einbetten verboten: in der Desktop-App direkt auf youtube.com abspielen
+              if (window.karaokeDesktop && [100, 101, 150, 153].includes(e.data) && H.current) {
+                H.ext = true; H.status = 'playing'; broadcast(); window.karaokeDesktop.playExternal(H.current.video.id); return;
+              }
+              toast('Dieses Video lässt sich nicht einbetten. Nächster Song.'); startNext();
+            }
           }
         });
       };
@@ -555,6 +564,7 @@ function startHost() {
   $('#b-skip').onclick = () => { if (H.current || H.queue.length) startNext(); };
   $('#b-pp').onclick = () => {
     if (H.status === 'countdown') { H.countdown = 1; return; }
+    if (H.ext) { window.karaokeDesktop.toggleExternal(); return; }
     try { H.status === 'paused' ? player.playVideo() : player.pauseVideo(); } catch {}
   };
   $('#b-full').onclick = () => { const s = $('#stage'); document.fullscreenElement ? document.exitFullscreen() : s.requestFullscreen?.(); };
@@ -578,6 +588,11 @@ function startHost() {
     openRoom(); dlg.close(); toast('Neuer Raumcode: ' + code);
   };
 
+  window.karaokeDesktop?.onExternal(ev => {
+    if (!H.ext) return;
+    if (ev === 'failed') toast('Dieses Video lässt sich nicht abspielen. Nächster Song.');
+    H.ext = false; startNext();
+  });
   loadYT(); openRoom(); broadcast();
   // Herzschlag: Gäste erkennen, dass der Raum lebt; abgemeldete Gäste entfernen
   setInterval(() => { const now = Date.now(); users.forEach((u, k) => { if (now - u.seen > 16000) users.delete(k); }); broadcast(); }, 5000);
