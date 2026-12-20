@@ -392,7 +392,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-21-0010';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-0015';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -1675,7 +1675,7 @@ function langButton() {
 function route() {
   startI18n();
   if (params.has('admin')) renderAdmin();
-  else if (params.has('remote')) renderRemote();
+  else if (params.has('remote')) { renderRemote(); watchVersion(() => { const u = new URL(location.href); u.searchParams.set('v', Date.now()); location.replace(u); }); }   // Tablet holt neue Versionen von selbst
   else if (/^[A-Za-z0-9]{6}$/.test(params.get('r') || '')) renderJoin(params.get('r').toUpperCase());
   else if (params.has('j') || params.has('r')) renderJoin('');
   else hostGate(startHost);
