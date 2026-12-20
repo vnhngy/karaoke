@@ -84,7 +84,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .cdring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .cdring circle{fill:none;stroke-width:5}
 .cdring .cd-bg{stroke:rgba(255,255,255,.12)}
-.cdring .cd-fg{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:289;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear}
+.cdring .cd-fg{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:289;stroke-dashoffset:0}
 .cdnum{position:relative;font:700 clamp(34px,4.2vw,54px)/1 var(--display);color:#fff;font-variant-numeric:tabular-nums}
 #ov-count{padding-top:64px}
 .cdwho{font:800 clamp(30px,5vw,64px)/1.1 var(--display);color:var(--accent);max-width:92%;text-align:center;overflow-wrap:anywhere}
@@ -295,7 +295,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-20-1715';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-20-1705b';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -801,19 +801,31 @@ function startHost() {
     });
   }
 
+  // Countdown-Kreis: läuft flüssig mit jedem Bildschirmbild ab (nicht sekundenweise)
+  let ringEnd = 0, ringTotal = 1, ringRaf = 0;
+  function ringFrame() {
+    const ring = $('#cd-ring'); if (!ring) return;
+    const left = Math.max(0, ringEnd - performance.now());
+    ring.style.strokeDashoffset = String(289 * (1 - left / (ringTotal * 1000)));
+    ringRaf = left > 0 ? requestAnimationFrame(ringFrame) : 0;
+  }
+  function ringRun(secLeft, total) {
+    const expected = performance.now() + secLeft * 1000;
+    // Neu starten bei neuem Countdown oder Sprung (z. B. „Jetzt starten“); sonst ungestört weiterlaufen
+    if (!ringRaf || Math.abs(expected - ringEnd) > 1100 || total !== ringTotal) { ringEnd = expected; ringTotal = total; }
+    if (!ringRaf) ringRaf = requestAnimationFrame(ringFrame);
+  }
+  function ringStop() { if (ringRaf) cancelAnimationFrame(ringRaf); ringRaf = 0; const r = $('#cd-ring'); if (r) r.style.strokeDashoffset = '0'; }
   function renderStage(s) {
     const st = $('#stage');
     st.classList.toggle('idle', s.status === 'idle');
     st.classList.toggle('countdown', s.status === 'countdown');
     $('#users-chip').textContent = s.n + (s.n === 1 ? ' verbunden' : ' verbunden');
     const c = s.current;
-    if (s.status !== 'countdown') delete $('#cd-ring').dataset.last;
+    if (s.status !== 'countdown') ringStop();
     if (s.status === 'countdown' && c) {
       $('#cd-who').textContent = c.singer; $('#cd-num').textContent = s.countdown; $('#cd-title').textContent = c.video.title;
-      // Kreis läuft gleichmäßig ab: jede Sekunde ein Stück weiter bis leer
-      const ring = $('#cd-ring'), total = Math.max(H.cd, s.countdown, 1), L = 289;
-      if (s.countdown >= total || ring.dataset.last === undefined || +ring.dataset.last < s.countdown) { ring.style.transition = 'none'; ring.style.strokeDashoffset = String(L * (1 - s.countdown / total)); void ring.getBoundingClientRect(); ring.style.transition = ''; }
-      if (ring.dataset.last !== String(s.countdown)) { ring.dataset.last = String(s.countdown); ring.style.strokeDashoffset = String(L * (1 - Math.max(0, s.countdown - 1) / total)); }
+      ringRun(s.countdown, Math.max(H.cd, s.countdown, 1));
     }
     $('#now-t').textContent = c ? c.video.title : !H.started && s.queue.length ? `${s.queue.length} ${s.queue.length === 1 ? 'Song wartet' : 'Songs warten'} auf den Start` : 'Noch nichts in der Warteschlange';
     { const sb = $('#b-start'); sb.hidden = H.started; if (!H.started) sb.textContent = s.queue.length ? `Session starten (${s.queue.length} ${s.queue.length === 1 ? 'Song' : 'Songs'})` : 'Session starten'; }
