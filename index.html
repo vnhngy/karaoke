@@ -207,6 +207,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 const params = new URLSearchParams(location.search);
+const DESKTOP = params.has('desktop');
 const joinUrl = code => location.origin + location.pathname + '?r=' + code;
 
 /* ---------- YouTube: Suche & Links ---------- */
@@ -220,20 +221,48 @@ async function oembed(id) {
   const j = await r.json();
   return { id, title: j.title, channel: j.author_name };
 }
-async function ytSearch(q) {
+const isKaraoke = t => /karaok|カラオケ/i.test(t);
+function cacheGet(k) {
+  const c = LS.get('kc_cache', {}), e = c[k];
+  return e && Date.now() - e.t < 6 * 3600e3 ? e.v : null;
+}
+function cacheSet(k, v) {
+  const c = LS.get('kc_cache', {}); c[k] = { t: Date.now(), v };
+  const keys = Object.keys(c).sort((a, b) => c[a].t - c[b].t);
+  while (keys.length > 40) delete c[keys.shift()];
+  LS.set('kc_cache', c);
+}
+/* Liefert { items, next }. Holt bei Bedarf mehrere Ergebnisseiten, bis genug echte Karaoke-Videos da sind. */
+async function ytSearch(q, page = '') {
   const id = parseId(q);
-  if (id) return [await oembed(id)];
+  if (id) return { items: [await oembed(id)], next: '' };
   const key = LS.get('kc_key', '');
   if (!key) throw new Error('Suche nicht möglich: Im Host-Fenster unter Einstellungen fehlt der YouTube-API-Schlüssel. Du kannst aber einen YouTube-Link einfügen.');
-  const term = /karaoke/i.test(q) ? q : q + ' karaoke';
-  const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=50&q=' + encodeURIComponent(term) + '&key=' + encodeURIComponent(key);
-  const r = await fetch(url);
-  const j = await r.json();
-  if (!r.ok) throw new Error(j?.error?.message ? 'YouTube: ' + j.error.message : 'YouTube-Suche fehlgeschlagen.');
-  return (j.items || [])
-    .map(i => ({ id: i.id.videoId, title: decodeHtml(i.snippet.title), channel: decodeHtml(i.snippet.channelTitle) }))
-    .filter(v => /karaok/i.test(v.title))
-    .slice(0, 20);
+  const term = /karaok/i.test(q) ? q : q + ' karaoke';
+  const ck = term.toLowerCase() + '|' + page, hit = cacheGet(ck);
+  if (hit) return hit;
+  const items = [], seen = new Set();
+  let token = page, pages = 0;
+  while (pages < 3 && items.length < 20) {
+    const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoSyndicated=true&maxResults=50&q='
+      + encodeURIComponent(term) + (token ? '&pageToken=' + encodeURIComponent(token) : '') + '&key=' + encodeURIComponent(key);
+    const r = await fetch(url);
+    const j = await r.json();
+    if (!r.ok) {
+      if (items.length) break;
+      const msg = j?.error?.message || '';
+      throw new Error(/quota/i.test(msg) ? 'Das Tageslimit der YouTube-Suche ist erreicht. Morgen geht es weiter, oder füge einen YouTube-Link ein.' : (msg ? 'YouTube: ' + msg : 'YouTube-Suche fehlgeschlagen.'));
+    }
+    for (const i of j.items || []) {
+      const v = { id: i.id?.videoId, title: decodeHtml(i.snippet?.title || ''), channel: decodeHtml(i.snippet?.channelTitle || '') };
+      if (v.id && !seen.has(v.id) && isKaraoke(v.title)) { seen.add(v.id); items.push(v); }
+    }
+    token = j.nextPageToken || ''; pages++;
+    if (!token) break;
+  }
+  const out = { items, next: token };
+  if (items.length) cacheSet(ck, out);
+  return out;
 }
 
 /* ---------- Controller (Suche / Warteschlange / Playlist) ---------- */
@@ -267,9 +296,12 @@ function createController(api, { isHost }) {
       <div class="a"><button class="btn sm" data-a="sing" data-id="${v.id}" aria-label="In die Warteschlange">${ico('plus')}Singen</button>
       <button class="icon-btn ${inPl(v.id) ? 'on' : ''}" data-a="pl" data-id="${v.id}" aria-label="Playlist" aria-pressed="${inPl(v.id)}">${ico('heart')}</button></div></div>`;
   };
-  let lastResults = [];
+  let lastResults = [], curQ = '', nextTok = '';
   const results = $('#results', root);
-  const renderResults = () => { results.innerHTML = lastResults.length ? lastResults.map(songRow).join('') : results.innerHTML; };
+  const moreBtn = () => nextTok ? '<button class="btn ghost" data-a="more" style="margin:14px auto">Mehr Ergebnisse laden</button>' : '';
+  const renderResults = () => {
+    if (lastResults.length) results.innerHTML = lastResults.map(songRow).join('') + moreBtn();
+  };
 
   const renderPl = () => {
     const el = $('#pl', root);
@@ -311,14 +343,25 @@ function createController(api, { isHost }) {
     }
     else if (a === 'plall') { playlist.forEach(v => api.add(v)); showTab('queue'); }
     else if (a === 'rm') api.remove(b.dataset.qid);
+    else if (a === 'more') {
+      b.disabled = true; b.textContent = 'Lade …';
+      api.search(curQ, nextTok).then(r => {
+        const have = new Set(lastResults.map(x => x.id));
+        lastResults.push(...r.items.map(cleanVideo).filter(x => x && !have.has(x.id)));
+        nextTok = r.next || ''; renderResults();
+      }).catch(err => { b.disabled = false; b.textContent = 'Mehr Ergebnisse laden'; toast(err.message); });
+    }
   });
   $('form', root).addEventListener('submit', async e => {
     e.preventDefault();
     const q = $('input', root).value.trim(); if (!q) return;
     results.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
     try {
-      lastResults = (await api.search(q)).map(cleanVideo).filter(Boolean);
-      results.innerHTML = lastResults.length ? lastResults.map(songRow).join('') : '<div class="empty"><b>Nichts gefunden</b>Keine Karaoke-Videos dazu. Probier einen anderen Suchbegriff.</div>';
+      const r = await api.search(q, '');
+      curQ = q; nextTok = r.next || '';
+      lastResults = r.items.map(cleanVideo).filter(Boolean);
+      if (lastResults.length) renderResults();
+      else results.innerHTML = '<div class="empty"><b>Nichts gefunden</b>Keine Karaoke-Videos dazu. Probier einen anderen Suchbegriff.</div>';
     } catch (err) { results.innerHTML = `<div class="empty"><b>Das hat nicht geklappt</b>${esc(err.message)}</div>`; }
   });
   renderPl(); renderQueue();
@@ -432,7 +475,7 @@ function startHost() {
     if (!u) return;                      // erst hello, dann alles andere
     u.seen = Date.now();
     if (d.t === 'search') {
-      try { reply({ t: 'results', rid: d.rid, items: await ytSearch(String(d.q || '').slice(0, 200)) }); }
+      try { const r = await ytSearch(String(d.q || '').slice(0, 200), String(d.page || '').slice(0, 120)); reply({ t: 'results', rid: d.rid, items: r.items, next: r.next }); }
       catch (err) { reply({ t: 'results', rid: d.rid, error: err.message }); }
     } else if (d.t === 'add') {
       const v = cleanVideo(d.video); if (!v) return;
@@ -515,6 +558,7 @@ function startHost() {
     try { H.status === 'paused' ? player.playVideo() : player.pauseVideo(); } catch {}
   };
   $('#b-full').onclick = () => { const s = $('#stage'); document.fullscreenElement ? document.exitFullscreen() : s.requestFullscreen?.(); };
+  if (DESKTOP) $('#unlock').hidden = true;
   const unlock = () => { H.unlocked = true; $('#unlock').hidden = true; try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {} };
   $('#unlock').onclick = unlock;
   addEventListener('pointerdown', unlock, { once: true });
@@ -570,7 +614,7 @@ function renderGuest(code) {
 
   const net = openChannel(code, 'guest', d => {
     if (d.t === 'state') { lastState = Date.now(); ctl.update(d.s); }
-    else if (d.t === 'results') { const p = pending.get(d.rid); if (p) { pending.delete(d.rid); d.error ? p.rej(new Error(d.error)) : p.res(d.items); } }
+    else if (d.t === 'results') { const p = pending.get(d.rid); if (p) { pending.delete(d.rid); d.error ? p.rej(new Error(d.error)) : p.res({ items: d.items || [], next: d.next || '' }); } }
     else if (d.t === 'err') toast(d.msg);
   }, st => { subscribed = st === 'SUBSCRIBED'; if (subscribed) hello(); });
 
@@ -580,10 +624,10 @@ function renderGuest(code) {
     net.send({ ...m, from: clientId, to: 'host' }); return true;
   };
   const api = {
-    search: q => new Promise((res, rej) => {
+    search: (q, page = '') => new Promise((res, rej) => {
       if (!alive()) return rej(new Error('Keine Verbindung zum Raum. Warte kurz oder prüfe den Raumcode.'));
       const id = rid(); pending.set(id, { res, rej });
-      net.send({ t: 'search', q, rid: id, from: clientId, to: 'host' });
+      net.send({ t: 'search', q, page, rid: id, from: clientId, to: 'host' });
       setTimeout(() => { if (pending.delete(id)) rej(new Error('Keine Antwort vom Raum. Versuch es noch einmal.')); }, 15000);
     }),
     add: v => { if (send({ t: 'add', video: v })) toast('In der Warteschlange'); },
@@ -609,9 +653,11 @@ else if (params.has('j')) renderJoin('');
 else {
   startHost();
   // Link zum Beitreten per Code
+  if (!DESKTOP) {
   const j = document.createElement('a');
   j.href = '?j=1'; j.className = 'chip'; j.textContent = 'Raum beitreten'; j.style.textDecoration = 'none';
   $('.topbar .spacer').after(j);
+  }
 }
 </script>
 </body>

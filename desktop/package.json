@@ -1,0 +1,27 @@
+{
+  "name": "karaoke-desktop",
+  "version": "1.0.0",
+  "description": "Karaoke Raum als Desktop-App",
+  "author": "vnhngy",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "de.vnhngy.karaoke",
+    "productName": "Karaoke",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "offline.html", "icon.png"],
+    "win": {
+      "icon": "icon.png",
+      "target": ["portable", "nsis"],
+      "artifactName": "Karaoke-${version}-${target}.${ext}"
+    },
+    "nsis": { "oneClick": true, "perMachine": false }
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  }
+}
