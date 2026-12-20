@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
 :root{
@@ -692,6 +693,7 @@ function renderJoin(prefill) {
     ${prefill ? `<p class="muted">Raum <b style="letter-spacing:.14em;color:var(--text)">${esc(prefill)}</b></p>` : `<input class="field codeinput" id="jc" maxlength="6" placeholder="······" aria-label="6-stelliger Raumcode" autocapitalize="characters" spellcheck="false">`}
     <input class="field" id="jn" maxlength="20" placeholder="Dein Name" aria-label="Dein Name" value="${esc(me.name)}">
     <button class="btn" type="submit">Beitreten</button>
+    ${!prefill ? '<button class="btn ghost" type="button" id="scanbtn">QR-Code scannen</button>' : ''}
     ${!prefill && LS.get('kc_last_room') ? `<a class="btn ghost" href="?r=${esc(LS.get('kc_last_room'))}">Wieder in Raum ${esc(LS.get('kc_last_room'))}</a>` : ''}
     <a class="muted" href="${esc(location.pathname)}">Eigenen Raum erstellen</a>
   </form></div>`;
@@ -704,7 +706,37 @@ function renderJoin(prefill) {
     me.name = name; LS.set('kc_name', name);
     renderGuest(code);
   };
+  if (!prefill) $('#scanbtn').onclick = () => scanQR(code => renderJoin(code));
   (prefill ? $('#jn') : $('#jc')).focus();
+}
+
+/* QR-Scanner (Kamera) – liest ?r=CODE oder einen 6-stelligen Code */
+function scanQR(onCode) {
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px';
+  ov.innerHTML = '<video playsinline muted style="width:100%;max-width:420px;border-radius:16px;background:#111"></video><p class="muted" id="sq-m">Halte die Kamera auf den QR-Code am Bildschirm.</p><button class="btn ghost" id="sq-x">Abbrechen</button>';
+  document.body.appendChild(ov);
+  const v = ov.querySelector('video'), msg = ov.querySelector('#sq-m');
+  let stream, stop = false;
+  const close = () => { stop = true; if (stream) stream.getTracks().forEach(t => t.stop()); ov.remove(); };
+  ov.querySelector('#sq-x').onclick = close;
+  const parse = t => { let m = /[?&]r=([A-Za-z0-9]{6})(?![A-Za-z0-9])/.exec(t); if (!m && /^[A-Za-z0-9]{6}$/.test(t.trim())) m = [0, t.trim()]; return m ? m[1].toUpperCase() : null; };
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof jsQR === 'undefined') { msg.textContent = 'Kamera nicht verfügbar. Gib den Code per Hand ein.'; return; }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(s => {
+    stream = s; v.srcObject = s; v.play();
+    const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+    const tick = () => {
+      if (stop) return;
+      if (v.readyState >= 2 && v.videoWidth) {
+        const w = Math.min(640, v.videoWidth), h = Math.round(w * v.videoHeight / v.videoWidth);
+        cv.width = w; cv.height = h; cx.drawImage(v, 0, 0, w, h);
+        const r = jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'attemptBoth' });
+        if (r) { const c = parse(r.data); if (c) { close(); onCode(c); return; } msg.textContent = 'Das ist kein Karaoke-QR-Code.'; }
+      }
+      setTimeout(tick, 120);
+    };
+    tick();
+  }).catch(() => { msg.textContent = 'Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder gib den Code per Hand ein.'; });
 }
 
 /* ---------- Gast ---------- */
