@@ -59,7 +59,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .logo-i{width:32px;height:36px;display:block}
 .chip{white-space:nowrap;padding:6px 12px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);font-size:13px;color:var(--muted)}
 .remote{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;background:var(--surface);border:1px solid var(--accent);border-radius:var(--r);margin:0 0 10px}.remote[hidden]{display:none}.remote .rt{flex:1 1 100%;font-size:13px;color:var(--muted)}.remote .rt b{color:var(--accent)}
-#b-skip.armed{background:var(--danger);color:#fff;border-color:var(--danger)}#b-vol{width:90px;accent-color:var(--accent)}.duet{margin-top:8px;font-size:14px}
+#b-skip.armed{background:var(--danger);color:#fff;border-color:var(--danger)}#b-vol{width:90px;accent-color:var(--accent)}
 .notice{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#2a1f12;border:1px solid #6b4a1e;color:#ffd9a0;font-size:13px}
 .chip b{color:var(--text);letter-spacing:.14em;font-family:var(--display)}
 .spacer{flex:1}
@@ -316,7 +316,6 @@ function createController(api, { isHost }) {
         <input class="field" type="search" placeholder="Song oder YouTube-Link …" aria-label="Song suchen" enterkeyhint="search">
         <button class="btn" type="submit" aria-label="Suchen">${ico('search')}</button>
       </form>
-      <label class="duet">Duett? <input class="field" id="duet" maxlength="14" placeholder="Name des zweiten Sängers (optional)" autocomplete="off"></label>
       <div class="notice" id="notice" hidden></div>
       <div class="list" id="results"><div class="empty"><b>Was singst du heute?</b>Suche nach Titel oder Künstler. Es erscheinen nur Videos mit „Karaoke“ im Titel.</div></div>
     </div>
@@ -329,8 +328,6 @@ function createController(api, { isHost }) {
   let hist = LS.get('kc_hist_' + me.uid, []);
   const pushHist = v => { hist = [v, ...hist.filter(x => x.id !== v.id)].slice(0, 30); LS.set('kc_hist_' + me.uid, hist); renderPl(); };
   const inPl = id => playlist.some(v => v.id === id);
-  const duetName = () => ($('#duet', root).value || '').trim().slice(0, 14);
-  const clearDuet = () => { $('#duet', root).value = ''; };
   let searched = false;
 
   const songRow = v => {
@@ -404,13 +401,13 @@ function createController(api, { isHost }) {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a, v = vmap.get(b.dataset.id);
     if (a === 'tab') showTab(b.dataset.t);
-    else if (a === 'sing' && v) { if (api.add(v, duetName()) !== false) { pushHist(v); clearDuet(); } }
+    else if (a === 'sing' && v) { if (api.add(v) !== false) pushHist(v); }
     else if (a === 'pl' && v) {
       if (inPl(v.id)) playlist = playlist.filter(x => x.id !== v.id); else playlist.push(v);
       savePl(); renderPl(); renderResults();
       toast(inPl(v.id) ? 'In deiner Playlist gespeichert' : 'Aus Playlist entfernt');
     }
-    else if (a === 'plall') { const du = duetName(); playlist.forEach(v => { if (api.add(v, du) !== false) pushHist(v); }); clearDuet(); showTab('queue'); }
+    else if (a === 'plall') { playlist.forEach(v => { if (api.add(v) !== false) pushHist(v); }); showTab('queue'); }
     else if (a.startsWith('r-')) {
       if (a === 'r-skip' && !confirm('Deinen Song wirklich überspringen?')) return;
       api.ctl?.(a === 'r-pause' ? 'pause' : a === 'r-skip' ? 'skip' : 'vol', a === 'r-volu' ? 1 : a === 'r-vold' ? -1 : 0);
@@ -525,7 +522,7 @@ function startHost() {
   // Controller rechts
   const api = {
     search: ytSearch,
-    add: (v, duet) => { const r = addToQueue(v, duet ? myName() + ' & ' + duet : myName(), me.uid); if (!r.ok) toast(r.msg); else toast('In der Warteschlange'); return r.ok; },
+    add: v => { const r = addToQueue(v, myName(), me.uid); if (!r.ok) toast(r.msg); else toast('In der Warteschlange'); return r.ok; },
     remove: qid => removeFromQueue(qid, null),
     move: (qid, dir) => moveInQueue(qid, dir),
     moveTo: (qid, idx) => moveToIndex(qid, idx)
@@ -579,8 +576,7 @@ function startHost() {
     } else if (d.t === 'add') {
       if (!String(d.name || '').trim()) { reply({ t: 'err', msg: 'Bitte gib zuerst deinen Namen ein.' }); return; }
       const v = cleanVideo(d.video); if (!v) return;
-      const du = String(d.duet || '').trim().slice(0, 14);
-      const r = addToQueue(v, du ? u.name + ' & ' + du : u.name, u.uid);
+      const r = addToQueue(v, u.name, u.uid);
       if (!r.ok) reply({ t: 'err', msg: r.msg });
     } else if (d.t === 'ctl') {
       if (!H.current || H.current.uid !== u.uid) { reply({ t: 'err', msg: 'Nur wer gerade singt, kann den Song steuern.' }); return; }
@@ -933,7 +929,7 @@ function renderGuest(code) {
       net.send({ t: 'search', q, page, rid: id, from: clientId, to: 'host', name: me.name, uid: me.uid });
       setTimeout(() => { if (pending.delete(id)) rej(new Error('Keine Antwort vom Raum. Versuch es noch einmal.')); }, 15000);
     }),
-    add: (v, duet) => { if (send({ t: 'add', video: v, duet })) { toast('In der Warteschlange'); return true; } return false; },
+    add: v => { if (send({ t: 'add', video: v })) { toast('In der Warteschlange'); return true; } return false; },
     ctl: (a, v) => { send({ t: 'ctl', a, v }); },
     remove: qid => send({ t: 'remove', qid })
   };
