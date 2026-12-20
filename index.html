@@ -80,7 +80,12 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .qrwrap canvas{display:block;image-rendering:pixelated;width:clamp(150px,30vh,260px);height:auto;aspect-ratio:1}
 .bigcode{font:800 clamp(34px,5vw,60px)/1 var(--display);letter-spacing:.16em;color:var(--accent)}
 .hintline{font-size:14px;color:var(--muted);margin:0}
-.cdnum{font:800 clamp(90px,18vw,200px)/1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
+.cdring{position:relative;width:clamp(96px,11vw,140px);aspect-ratio:1;margin-top:10px;display:grid;place-items:center}
+.cdring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.cdring circle{fill:none;stroke-width:5}
+.cdring .cd-bg{stroke:rgba(255,255,255,.12)}
+.cdring .cd-fg{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:289;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear}
+.cdnum{position:relative;font:700 clamp(34px,4.2vw,54px)/1 var(--display);color:#fff;font-variant-numeric:tabular-nums}
 #ov-count{padding-top:64px}
 .cdwho{font:800 clamp(30px,5vw,64px)/1.1 var(--display);color:var(--accent);max-width:92%;text-align:center;overflow-wrap:anywhere}
 .cdsong{font:500 clamp(14px,1.8vw,22px)/1.3 var(--body);color:#fff;max-width:80%;text-align:center}
@@ -507,7 +512,7 @@ function startHost() {
           <div class="hintline">Mach dich bereit</div>
           <div class="cdwho" id="cd-who"></div>
           <div class="cdsong" id="cd-title"></div>
-          <div class="cdnum" id="cd-num">10</div>
+          <div class="cdring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="cd-bg" cx="50" cy="50" r="46"/><circle class="cd-fg" id="cd-ring" cx="50" cy="50" r="46"/></svg><div class="cdnum" id="cd-num">10</div></div>
         </div>
       </div>
       <div class="nowbar">
@@ -712,8 +717,13 @@ function startHost() {
     st.classList.toggle('countdown', s.status === 'countdown');
     $('#users-chip').textContent = s.n + (s.n === 1 ? ' verbunden' : ' verbunden');
     const c = s.current;
+    if (s.status !== 'countdown') delete $('#cd-ring').dataset.last;
     if (s.status === 'countdown' && c) {
       $('#cd-who').textContent = c.singer; $('#cd-num').textContent = s.countdown; $('#cd-title').textContent = c.video.title;
+      // Kreis läuft gleichmäßig ab: jede Sekunde ein Stück weiter bis leer
+      const ring = $('#cd-ring'), total = Math.max(H.cd, s.countdown, 1), L = 289;
+      if (s.countdown >= total || ring.dataset.last === undefined || +ring.dataset.last < s.countdown) { ring.style.transition = 'none'; ring.style.strokeDashoffset = String(L * (1 - s.countdown / total)); void ring.getBoundingClientRect(); ring.style.transition = ''; }
+      if (ring.dataset.last !== String(s.countdown)) { ring.dataset.last = String(s.countdown); ring.style.strokeDashoffset = String(L * (1 - Math.max(0, s.countdown - 1) / total)); }
     }
     $('#now-t').textContent = c ? c.video.title : 'Noch nichts in der Warteschlange';
     { const cs = $('#cb-singer'); cs.hidden = !(c && (s.status === 'playing' || s.status === 'countdown')); if (c) cs.textContent = '♪ ' + c.singer; }
