@@ -177,6 +177,15 @@ dialog label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var
   .song .m b{-webkit-line-clamp:3}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.qnote-wrap{position:fixed;top:16px;right:16px;z-index:70;display:flex;flex-direction:column;gap:10px;pointer-events:none;max-width:min(380px,calc(100vw - 32px))}
+.qnote{display:flex;gap:12px;align-items:center;background:rgba(14,18,16,.94);border:1px solid var(--line,#2a302c);border-left:4px solid var(--accent);border-radius:14px;padding:10px 14px 10px 10px;box-shadow:0 10px 30px rgba(0,0,0,.45);color:var(--text,#fff);animation:qn-in .35s ease-out;transition:opacity .4s,transform .4s}
+.qnote.out{opacity:0;transform:translateX(30px)}
+.qnote img{width:72px;height:40px;object-fit:cover;border-radius:8px;flex:none;background:#000}
+.qnote .qn-tag{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.qnote .qn-title{font-weight:700;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qnote .qn-name{font-size:13px;opacity:.8;margin-top:2px}
+@keyframes qn-in{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -609,8 +618,20 @@ function startHost() {
       }
     }
     H.queue.splice(at, 0, item);
+    notifyAdded(item, H.status === 'idle' ? -1 : at);
     if (H.status === 'idle') startNext(); else broadcast();
     return { ok: true };
+  }
+  // Hinweis oben rechts: neuer Song mit Titel, darunter der Name der Person
+  function notifyAdded(item, at) {
+    const host = document.fullscreenElement || document.body;
+    let w = host.querySelector(':scope > .qnote-wrap');
+    if (!w) { w = document.createElement('div'); w.className = 'qnote-wrap'; w.setAttribute('aria-live', 'polite'); host.appendChild(w); }
+    const n = document.createElement('div'); n.className = 'qnote';
+    n.innerHTML = `<img alt="" onerror="this.remove()" src="https://i.ytimg.com/vi/${esc(item.video.id)}/mqdefault.jpg"><div><div class="qn-tag">${at < 0 ? 'Startet gleich' : at === 0 ? 'Als Nächstes' : 'Neu in der Warteschlange · Platz ' + (at + 1)}</div><div class="qn-title">${esc(item.video.title || "Unbekannter Song")}</div><div class="qn-name">🎤 ${esc(item.singer)}</div></div>`;
+    w.appendChild(n);
+    while (w.children.length > 3) w.firstChild.remove();
+    setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 450); }, 6000);
   }
   function moveToIndex(qid, idx) {
     const i = H.queue.findIndex(x => x.qid === qid); if (i < 0) return;
