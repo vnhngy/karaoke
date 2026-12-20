@@ -260,8 +260,16 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-20-1510';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-20-1515';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
+// Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
+function watchVersion(onNew) {
+  if (window.__kcVerCheck || !/^https?:$/.test(location.protocol)) return; window.__kcVerCheck = true;
+  let done = false;
+  const check = () => { if (done || document.visibilityState !== 'visible') return;
+    fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/const APP_V = '([^']+)'/); if (m && m[1] !== APP_V) { done = true; onNew(); } }).catch(() => {}); };
+  document.addEventListener('visibilitychange', check); setInterval(check, 2 * 60 * 1000); setTimeout(check, 3000);
+}
 const DESKTOP = params.has('desktop');          // Electron-App
 const CHROMEAPP = params.has('app');            // Chrome-Fenster (Premium-Anmeldung möglich)
 const PUBLIC_URL = 'https://vnhngy.github.io/karaoke/';
@@ -873,6 +881,14 @@ function startHost() {
     H.ext = false; $('#stage').classList.remove('ext'); startNext();
   });
   loadYT(); openRoom(); broadcast();
+  // Neue Version online: Hinweis zum Neuladen (nicht automatisch, damit kein Song abbricht)
+  watchVersion(() => {
+    const n = document.createElement('button'); n.className = 'btn';
+    n.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:80;box-shadow:0 8px 24px #0008';
+    n.textContent = 'Neue Version verfügbar – jetzt neu laden';
+    n.onclick = () => location.reload(); (document.fullscreenElement || document.body).appendChild(n);
+    if (H.status === 'idle' && !H.queue.length) location.reload();
+  });
   // Herzschlag: Gäste erkennen, dass der Raum lebt; abgemeldete Gäste entfernen
   setInterval(() => { const now = Date.now(); users.forEach((u, k) => { if (now - u.seen > 16000) users.delete(k); }); broadcast(); }, 5000);
 }
@@ -965,10 +981,7 @@ function scanQR(onCode) {
 function renderGuest(code) {
   if (!me.name) return renderName(code);   // ohne Namen keine Songwahl
   // Veraltete Seite (z. B. alter Safari-Tab): beim Zurückkehren neu laden, dann greift auch die Namensabfrage
-  if (!window.__kcVerCheck) { window.__kcVerCheck = true;
-    const check = () => { if (document.visibilityState !== 'visible' || !/^https?:$/.test(location.protocol)) return;
-      fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/const APP_V = '([^']+)'/); if (m && m[1] !== APP_V) location.reload(); }).catch(() => {}); };
-    document.addEventListener('visibilitychange', check); setInterval(check, 5 * 60 * 1000); }
+  watchVersion(() => location.reload());
   $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="Karaoke">${LOGO}</span><button class="chip" id="gcode" aria-label="Raumcode zeigen">Raum <b>${esc(code)}</b> ▾</button><span class="spacer"></span><span class="status" id="gs">Verbinde …</span><span class="dot" id="gd"></span><a class="icon-btn" href="${esc(location.pathname)}" aria-label="Raum verlassen">✕</a></header><div class="notice" id="gconn" hidden style="margin:8px 12px 0"></div></div>`;
   LS.set('kc_last_room', code);
   $('#gcode').onclick = () => {
