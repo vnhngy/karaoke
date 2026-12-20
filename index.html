@@ -73,7 +73,10 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .hintline{font-size:14px;color:var(--muted);margin:0}
 .cdnum{font:800 clamp(90px,18vw,200px)/1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
 .cdwho{font:700 clamp(20px,3vw,34px) var(--display)}
-.codepill{position:absolute;right:12px;top:12px;z-index:3;padding:5px 10px;border-radius:999px;background:#000a;font-size:12px;color:#cfe;letter-spacing:.14em;pointer-events:none}
+.codepill{position:absolute;right:12px;top:12px;z-index:5;display:flex;align-items:center;gap:9px;padding:6px 12px 6px 6px;border-radius:14px;background:#000b;color:#cfe;pointer-events:none;backdrop-filter:blur(4px)}
+.codepill img{border-radius:8px;background:#fff;display:block}
+.codepill small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#9ab;margin-bottom:2px}
+.codepill b{font-size:17px;letter-spacing:.16em;color:#fff}
 .nowbar{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
 .nowbar .t{min-width:0;flex:1}
 .nowbar .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -425,7 +428,7 @@ function startHost() {
       </div>
       <div class="main">
       <div class="stage idle" id="stage">
-        <span class="codepill" id="pill"></span>
+        <span class="codepill" id="pill"><img id="pill-qr" alt="" width="58" height="58"><span><small>Beitreten</small><b id="pill-code"></b></span></span>
         <div id="player"></div>
         <div class="overlay" id="ov-idle">
           <div class="joinbox">
@@ -482,12 +485,13 @@ function startHost() {
 
   // QR + Code
   function drawQR() {
-    $('#code-chip').textContent = code; $('#bigcode').textContent = code; $('#pill').textContent = code;
+    $('#code-chip').textContent = code; $('#bigcode').textContent = code; $('#pill-code').textContent = code;
     const qr = qrcode(0, 'M'); qr.addData(joinUrl(code)); qr.make();
     const n = qr.getModuleCount(), px = 8, quiet = 2, size = (n + quiet * 2) * px;
     const c = $('#qr'); c.width = c.height = size;
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); g.fillStyle = '#000';
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) g.fillRect((x + quiet) * px, (y + quiet) * px, px, px);
+    $('#pill-qr').src = c.toDataURL();
   }
 
   // Raum über Supabase-Kanal
