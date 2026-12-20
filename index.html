@@ -360,7 +360,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-20-2020';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-20-2030';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -1587,6 +1587,14 @@ if (!LANG) langPicker(route); else route();
 /* ---------- Admin-Seite: Schlüssel anlegen, sperren, löschen ----------
    Alle Aktionen laufen über die Supabase-Funktion karapro_admin und brauchen das Admin-Passwort.
    Nach 10 falschen Passwörtern in 15 Minuten ist die Anmeldung 15 Minuten gesperrt. */
+function noAutofill(el) {
+  if (!el) return;
+  let typed = false;
+  ['keydown', 'paste', 'drop'].forEach(ev => el.addEventListener(ev, () => { typed = true; }));
+  const clear = () => { if (!typed && el.value) el.value = ''; };
+  el.addEventListener('focus', clear);
+  [50, 300, 800, 1500].forEach(t => setTimeout(clear, t));
+}
 function renderAdmin() {
   document.title = 'KaraPro Admin';
   let pw = LS.get('kc_admin_pw', '') || SS.get('kc_admin_pw') || '';
@@ -1601,7 +1609,7 @@ function renderAdmin() {
       <span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
       <h1 class="display">KaraPro Admin</h1>
       <p class="muted">Hier verwaltest du die Schlüssel für KaraPro.</p>
-      <input class="field" id="apw" type="password" placeholder="Admin-Passwort" aria-label="Admin-Passwort" autocomplete="current-password">
+      <input class="field" id="apw" type="password" placeholder="Admin-Passwort" aria-label="Admin-Passwort" autocomplete="off" data-lpignore="true">
       <label class="chk"><input type="checkbox" id="arem"> Auf diesem Gerät angemeldet bleiben</label>
       <p class="muted" id="amsg" style="color:var(--danger)">${esc(msg || '')}</p>
       <button class="btn" type="submit">Anmelden</button>
@@ -1616,6 +1624,8 @@ function renderAdmin() {
         panel(r.keys);
       }).catch(() => { b.disabled = false; b.textContent = 'Anmelden'; $('#amsg').textContent = errText('net'); });
     };
+    // Vom Browser gespeichertes (altes) Passwort nicht vorausfüllen: sonst stehen mehr Punkte drin als getippt
+    noAutofill($('#apw'));
     $('#apw').focus();
   }
 
@@ -1663,7 +1673,7 @@ function renderAdmin() {
     $('#app').innerHTML = `<div class="center"><form class="card" id="pf" autocomplete="off">
       <span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
       <h1 class="display">Passwort ändern</h1>
-      <input class="field" id="p0" type="password" placeholder="Aktuelles Passwort" aria-label="Aktuelles Passwort" autocomplete="current-password">
+      <input class="field" id="p0" type="password" placeholder="Aktuelles Passwort" aria-label="Aktuelles Passwort" autocomplete="off">
       <input class="field" id="p1" type="password" placeholder="Neues Passwort (mindestens 8 Zeichen)" aria-label="Neues Passwort" autocomplete="new-password">
       <input class="field" id="p2" type="password" placeholder="Neues Passwort wiederholen" aria-label="Neues Passwort wiederholen" autocomplete="new-password">
       <p class="muted" id="pmsg" style="color:var(--danger)"></p>
@@ -1685,7 +1695,7 @@ function renderAdmin() {
         toast('Neues Passwort gespeichert'); panel(keys);
       }).catch(() => { pw = keep; b.disabled = false; b.textContent = 'Passwort speichern'; m.textContent = errText('net'); });
     };
-    $('#p0').focus();
+    noAutofill($('#p0')); $('#p0').focus();
   }
   if (!pw) return login();
   call('list').then(r => r.error ? login(r.error === 'gesperrt' ? errText(r.error) : '') : panel(r.keys)).catch(() => login(errText('net')));
