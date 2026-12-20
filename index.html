@@ -63,7 +63,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .spacer{flex:1}
 .stage{position:relative;aspect-ratio:16/9;width:min(100%,calc((100vh - 190px)*16/9));margin-inline:auto;background:#000;border-radius:20px;overflow:hidden;border:1px solid var(--line)}
 .stage:fullscreen{width:100%;border-radius:0;border:0}
-.stage.idle .codepill{display:none}
+.stage.idle .codebar{display:none}
 #player,#player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px;background:radial-gradient(120% 120% at 50% 0%,#0f2a1d 0%,#070908 60%)}
 .stage.idle #ov-idle{display:flex}
@@ -80,10 +80,16 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .hintline{font-size:14px;color:var(--muted);margin:0}
 .cdnum{font:800 clamp(90px,18vw,200px)/1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
 .cdwho{font:700 clamp(20px,3vw,34px) var(--display)}
-.codepill{position:absolute;right:12px;top:12px;z-index:5;display:flex;align-items:center;gap:9px;padding:6px 12px 6px 6px;border-radius:14px;background:#000b;color:#cfe;pointer-events:none;backdrop-filter:blur(4px)}
-.codepill img{border-radius:8px;background:#fff;display:block}
-.codepill small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#9ab;margin-bottom:2px}
-.codepill b{font-size:17px;letter-spacing:.16em;color:#fff}
+.codebar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;padding:8px 20px;border-radius:16px;background:#000d;border:1px solid #ffffff26;color:#cfe;pointer-events:none;box-shadow:0 4px 18px #0008;transition:padding .2s}
+.codebar b{font:800 26px/1 var(--display);letter-spacing:.2em;color:#fff;padding-left:.2em}
+.codebar .cb-l{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#9ab}
+.codebar img{display:none;border-radius:8px;background:#fff}
+.codebar .cb-h{display:none;white-space:nowrap;letter-spacing:.04em;text-transform:none}
+.stage.awake .codebar{padding:10px 22px}
+.stage.awake .codebar img,.stage.awake .codebar .cb-h{display:block}
+.stage.awake .codebar b{font-size:34px}
+.stage.ext .codebar{top:0;border-radius:0 0 16px 16px;border-top:0}
+.stage.ext.awake .codebar img,.stage.ext.awake .codebar .cb-h{display:none}
 .nowbar{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
 .nowbar .t{min-width:0;flex:1}
 .nowbar .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -436,7 +442,7 @@ function startHost() {
       </div>
       <div class="main">
       <div class="stage idle" id="stage">
-        <span class="codepill" id="pill"><img id="pill-qr" alt="" width="58" height="58"><span><small>Beitreten</small><b id="pill-code"></b></span></span>
+        <div class="codebar" id="pill"><img id="pill-qr" alt="" width="64" height="64"><span class="cb-l">Raum</span><b id="pill-code"></b><span class="cb-l cb-h">Zum Beitreten scannen</span></div>
         <div id="player"></div>
         <div class="overlay" id="ov-idle">
           <div class="joinbox">
@@ -582,7 +588,7 @@ function startHost() {
   /* Ablauf: Countdown -> Song -> nächster */
   function startNext() {
     clearInterval(cdTimer);
-    if (H.ext) { H.ext = false; window.karaokeDesktop?.stopExternal(); }
+    if (H.ext) { H.ext = false; $('#stage').classList.remove('ext'); window.karaokeDesktop?.stopExternal(); }
     if (!H.queue.length) { H.current = null; H.status = 'idle'; H.countdown = 0; try { player?.stopVideo(); } catch {} broadcast(); return; }
     H.current = H.queue.shift(); H.status = 'countdown'; H.countdown = 10; broadcast();
     cdTimer = setInterval(() => { H.countdown--; if (H.countdown <= 0) { clearInterval(cdTimer); playCurrent(); } else broadcast(); }, 1000);
@@ -608,7 +614,7 @@ function startHost() {
             onError: e => {
               // Einbetten verboten: in der Desktop-App direkt auf youtube.com abspielen
               if (window.karaokeDesktop && [100, 101, 150, 153].includes(e.data) && H.current) {
-                H.ext = true; H.status = 'playing'; broadcast(); window.karaokeDesktop.setExternalBounds?.((r => ({ x: r.x, y: r.y, width: r.width, height: r.height }))($('#stage').getBoundingClientRect())); window.karaokeDesktop.playExternal(H.current.video.id); return;
+                H.ext = true; H.status = 'playing'; broadcast(); $('#stage').classList.add('ext'); sendBounds(); window.karaokeDesktop.playExternal(H.current.video.id); return;
               }
               toast('Dieses Video lässt sich nicht einbetten. Nächster Song.'); startNext();
             }
@@ -659,7 +665,8 @@ function startHost() {
     $('#s-yt-btn').onclick = () => { dlg.close('cancel'); window.open('https://accounts.google.com/ServiceLogin?service=youtube&continue=' + encodeURIComponent('https://www.youtube.com/'), '_blank', 'popup,width=520,height=760'); };
   }
   /* Videos ohne Einbettung laufen in der Bühne: App meldet dem Fenster, wo die Bühne liegt */
-  function sendBounds() { const r = $('#stage').getBoundingClientRect(); KD?.setExternalBounds?.({ x: r.x, y: r.y, width: r.width, height: r.height }); }
+  function extRect() { const r = $('#stage').getBoundingClientRect(), band = 58; return { x: r.x, y: r.y + band, width: r.width, height: Math.max(50, r.height - band) }; }
+  function sendBounds() { KD?.setExternalBounds?.(extRect()); }
   if (KD?.setExternalBounds) {
     new ResizeObserver(() => { if (H.ext) sendBounds(); }).observe($('#stage'));
     addEventListener('resize', () => { if (H.ext) sendBounds(); });
@@ -680,7 +687,7 @@ function startHost() {
   window.karaokeDesktop?.onExternal(ev => {
     if (!H.ext) return;
     if (ev === 'failed') toast('Dieses Video lässt sich nicht abspielen. Nächster Song.');
-    H.ext = false; startNext();
+    H.ext = false; $('#stage').classList.remove('ext'); startNext();
   });
   loadYT(); openRoom(); broadcast();
   // Herzschlag: Gäste erkennen, dass der Raum lebt; abgemeldete Gäste entfernen
@@ -807,6 +814,8 @@ function renderGuest(code) {
 }
 
 /* ---------- Start ---------- */
+{ let awakeT; const wake = () => { const s = document.getElementById('stage'); if (!s) return; s.classList.add('awake'); clearTimeout(awakeT); awakeT = setTimeout(() => s.classList.remove('awake'), 5000); };
+  addEventListener('mousemove', wake); addEventListener('keydown', wake); addEventListener('touchstart', wake, { passive: true }); }
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !DESKTOP) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (params.get('r')) renderJoin(params.get('r').toUpperCase().slice(0, 6));
 else if (params.has('j')) renderJoin('');
