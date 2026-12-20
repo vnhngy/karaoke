@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070908">
+<title>Karaoke Raum</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%2730 20 196 220%27%3E%3Crect x=%2794%27 y=%2730%27 width=%2768%27 height=%27112%27 rx=%2734%27 fill=%27%2334e58a%27/%3E%3Cpath d=%27M66 118v8a62 62 0 0 0 124 0v-8M128 188v38M98 226h60%27 fill=%27none%27 stroke=%27%2334e58a%27 stroke-width=%2714%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{
+  --bg:#070908; --surface:#0e1311; --surface2:#151c18; --line:#22302a;
+  --text:#eaf3ee; --muted:#86a095; --accent:#34e58a; --accent-ink:#04180d; --danger:#ff6b6b;
+  --display:'Syne',system-ui,sans-serif; --body:'DM Sans',system-ui,sans-serif;
+  --r:16px;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:400 15px/1.45 var(--body);-webkit-font-smoothing:antialiased;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#app{height:100%}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;transition:transform .12s,filter .12s}
+.btn:hover{filter:brightness(1.08)} .btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
+.btn.sm{padding:7px 12px;font-size:13px}
+.icon-btn{color:var(--text);text-decoration:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--line)}
+.icon-btn:hover{border-color:var(--accent)}
+.icon-btn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.field{width:100%;padding:13px 18px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);outline:none}
+.field:focus{border-color:var(--accent)}
+.display{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
+
+/* Einstieg / Beitreten */
+.center{height:100%;display:grid;place-items:center;padding:20px;overflow:auto}
+.card{width:min(440px,100%);background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:16px}
+.card h1{font-size:30px;line-height:1.05}
+.muted{color:var(--muted)}
+.codeinput{text-align:center;font:800 32px var(--display);letter-spacing:.3em;text-transform:uppercase;padding-left:calc(16px + .3em)}
+
+/* Host */
+.host{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 420px}
+.stagecol{display:flex;flex-direction:column;min-width:0;padding:20px 24px;gap:16px;min-height:0}
+.main{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{display:inline-flex;align-items:center;color:var(--accent)}
+.logo-i{width:32px;height:36px;display:block}
+.chip{white-space:nowrap;padding:6px 12px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+.chip b{color:var(--text);letter-spacing:.14em;font-family:var(--display)}
+.spacer{flex:1}
+.stage{position:relative;aspect-ratio:16/9;width:min(100%,calc((100vh - 190px)*16/9));margin-inline:auto;background:#000;border-radius:20px;overflow:hidden;border:1px solid var(--line)}
+.stage:fullscreen{width:100%;border-radius:0;border:0}
+.stage.idle .codepill{display:none}
+#player,#player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px;background:radial-gradient(120% 120% at 50% 0%,#0f2a1d 0%,#070908 60%)}
+.stage.idle #ov-idle{display:flex}
+.stage.countdown #ov-count{display:flex}
+.joinbox{display:flex;gap:clamp(24px,5vw,64px);align-items:center;justify-content:center;text-align:left}
+.joininfo{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.eyebrow{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.steps{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s;font-size:15px}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:center}
+.steps li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--line);font:700 12px var(--display);color:var(--accent)}
+.qrwrap{background:#fff;padding:14px;border-radius:18px}
+.qrwrap canvas{display:block;width:clamp(150px,30vh,260px);height:auto;aspect-ratio:1}
+.bigcode{font:800 clamp(34px,5vw,60px)/1 var(--display);letter-spacing:.16em;color:var(--accent)}
+.hintline{font-size:14px;color:var(--muted);margin:0}
+.cdnum{font:800 clamp(90px,18vw,200px)/1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
+.cdwho{font:700 clamp(20px,3vw,34px) var(--display)}
+.codepill{position:absolute;right:12px;top:12px;z-index:3;padding:5px 10px;border-radius:999px;background:#000a;font-size:12px;color:#cfe;letter-spacing:.14em;pointer-events:none}
+.nowbar{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.nowbar .t{min-width:0;flex:1}
+.nowbar .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nowbar .t span{font-size:13px;color:var(--muted)}
+.unlock{background:var(--accent);color:var(--accent-ink);padding:8px 14px;border-radius:12px;font-weight:700;font-size:14px}
+
+/* Controller */
+.ctl{display:flex;flex-direction:column;min-height:0;height:100%;background:var(--surface);border-left:1px solid var(--line)}
+.guest .ctl{border:0;background:var(--bg)}
+.tabs{display:flex;gap:4px;padding:12px 12px 0;border-bottom:1px solid var(--line)}
+.tab{flex:1;display:flex;align-items:center;justify-content:center;white-space:nowrap;padding:10px 6px;border-radius:12px;color:var(--muted);font-weight:700;font-size:14px;position:relative}
+.tab{border-radius:0;border-bottom:2px solid transparent}
+.tab[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+.badge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:12px;line-height:20px}
+.pane{display:none;flex:1;min-height:0;overflow:auto;padding:16px;flex-direction:column;gap:12px}
+.pane.on{display:flex}
+.searchrow{display:flex;gap:8px;position:sticky;top:-16px;background:var(--surface);padding:16px 0 10px;margin-top:-16px;z-index:2}
+.guest .searchrow{background:var(--bg)}
+.list{display:flex;flex-direction:column}
+.song{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
+.song img{width:84px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#000}
+.song .m b{display:block;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.song .m span{font-size:12px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .a{display:flex;gap:6px;align-items:center}
+.song .m .singer{display:inline-block;color:var(--accent-ink);margin-top:4px;padding:1px 9px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:700}
+.pos{font:800 18px var(--display);color:var(--muted);width:24px;text-align:center}
+.song.q{grid-template-columns:24px 84px minmax(0,1fr) auto}
+.song.now{border:1px solid var(--accent);border-radius:14px;padding:10px;margin-bottom:8px;background:linear-gradient(90deg,#34e58a1f,transparent)}
+.empty{color:var(--muted);text-align:center;padding:48px 16px;max-width:320px;margin:0 auto}
+.empty b{display:block;color:var(--text);font:700 17px var(--display);margin-bottom:4px}
+.skel{height:62px;border-radius:14px;background:linear-gradient(90deg,var(--surface2),#1c2621,var(--surface2));background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.mini{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.mini input{accent-color:var(--accent)}
+.rowbtns{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Gast-Kopf */
+.guest{height:100%;display:flex;flex-direction:column}
+.ghead{display:flex;align-items:center;gap:10px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid var(--line)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--danger)}
+.dot.ok{background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.guest .ctl{flex:1}
+.status{font-size:13px;color:var(--muted)}
+
+dialog{border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--text);padding:24px;width:min(460px,92vw)}
+dialog::backdrop{background:#000a}
+dialog form{display:flex;flex-direction:column;gap:14px}
+dialog label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;transition:.25s;pointer-events:none;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:900px){
+  body{overflow:auto}
+  .host{grid-template-columns:1fr;grid-template-rows:auto minmax(520px,1fr);height:auto;min-height:100%}
+  .stagecol{padding:14px}
+  .main{justify-content:flex-start}
+  .ctl{border-left:0;border-top:1px solid var(--line);height:auto;min-height:520px}
+  .stage{width:100%}
+  .stage.idle{aspect-ratio:auto}
+  .stage.idle #ov-idle{position:relative;inset:auto;padding:28px 18px}
+  .joinbox{flex-direction:column;gap:18px;text-align:center}
+  .joininfo{align-items:center}
+  .steps{text-align:left}
+  .qrwrap canvas{width:min(56vw,230px)}
+  #users-chip{display:none}
+  .song{grid-template-columns:72px minmax(0,1fr) auto}
+  .song img{width:72px}
+  .song.q{grid-template-columns:22px 72px minmax(0,1fr) auto}
+}
+@media (max-width:560px){
+  .song:not(.q){grid-template-columns:72px minmax(0,1fr);grid-template-areas:"i m" "i a";row-gap:8px}
+  .song:not(.q) img{grid-area:i;align-self:start}
+  .song:not(.q) .m{grid-area:m}
+  .song:not(.q) .a{grid-area:a}
+  .song .m b{-webkit-line-clamp:3}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ---------- Helfer ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const genCode = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), x => ALPHA[x % ALPHA.length]).join('');
+const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => (x % 36).toString(36)).join('');
+const thumb = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+const LOGO = '<svg class="logo-i" viewBox="30 20 196 220" aria-hidden="true"><rect x="94" y="30" width="68" height="112" rx="34" fill="currentColor"/><path d="M66 118v8a62 62 0 0 0 124 0v-8M128 188v38M98 226h60" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round"/></svg>';
+const ID_RE = /^[\w-]{11}$/;
+const I = {
+  plus:'<path d="M12 5v14M5 12h14"/>', heart:'<path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', skip:'<path d="M5 5l10 7-10 7zM19 5v14"/>',
+  play:'<path d="M7 4l13 8-13 8z"/>', pause:'<path d="M7 5v14M17 5v14"/>', full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.2-1.3L14 3h-4l-.4 2.5a7 7 0 0 0-2.2 1.3l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2.6l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.2 1.3L10 21h4l.4-2.5a7 7 0 0 0 2.2-1.3l2.3 1 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'
+};
+const ico = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+let toastT;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400);
+}
+const decodeHtml = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
+const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
+
+const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
+const params = new URLSearchParams(location.search);
+const joinUrl = code => location.origin + location.pathname + '?r=' + code;
+
+/* ---------- YouTube: Suche & Links ---------- */
+function parseId(q) {
+  const m = q.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+async function oembed(id) {
+  const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id));
+  if (!r.ok) throw new Error('Video nicht gefunden oder nicht abspielbar.');
+  const j = await r.json();
+  return { id, title: j.title, channel: j.author_name };
+}
+async function ytSearch(q) {
+  const id = parseId(q);
+  if (id) return [await oembed(id)];
+  const key = LS.get('kc_key', '');
+  if (!key) throw new Error('Suche nicht möglich: Im Host-Fenster unter Einstellungen fehlt der YouTube-API-Schlüssel. Du kannst aber einen YouTube-Link einfügen.');
+  const term = /karaoke/i.test(q) ? q : q + ' karaoke';
+  const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=50&q=' + encodeURIComponent(term) + '&key=' + encodeURIComponent(key);
+  const r = await fetch(url);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j?.error?.message ? 'YouTube: ' + j.error.message : 'YouTube-Suche fehlgeschlagen.');
+  return (j.items || [])
+    .map(i => ({ id: i.id.videoId, title: decodeHtml(i.snippet.title), channel: decodeHtml(i.snippet.channelTitle) }))
+    .filter(v => /karaok/i.test(v.title))
+    .slice(0, 20);
+}
+
+/* ---------- Controller (Suche / Warteschlange / Playlist) ---------- */
+function createController(api, { isHost }) {
+  const root = document.createElement('section');
+  root.className = 'ctl';
+  root.innerHTML = `
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-a="tab" data-t="search" aria-selected="true">Suche</button>
+      <button class="tab" role="tab" data-a="tab" data-t="queue" aria-selected="false">Warteschlange<span class="badge" hidden>0</span></button>
+      <button class="tab" role="tab" data-a="tab" data-t="pl" aria-selected="false">Meine Playlist</button>
+    </nav>
+    <div class="pane on" data-p="search">
+      <form class="searchrow" autocomplete="off">
+        <input class="field" type="search" placeholder="Song oder YouTube-Link …" aria-label="Song suchen" enterkeyhint="search">
+        <button class="btn" type="submit" aria-label="Suchen">${ico('search')}</button>
+      </form>
+      <div class="list" id="results"><div class="empty"><b>Was singst du heute?</b>Suche nach Titel oder Künstler. Es erscheinen nur Videos mit „Karaoke“ im Titel.</div></div>
+    </div>
+    <div class="pane" data-p="queue"><div class="list" id="queue"></div></div>
+    <div class="pane" data-p="pl"><div class="list" id="pl"></div></div>`;
+  const vmap = new Map();
+  let state = { queue: [], current: null, status: 'idle', countdown: 0 };
+  let playlist = LS.get('kc_pl_' + me.uid, []);
+  const savePl = () => LS.set('kc_pl_' + me.uid, playlist);
+  const inPl = id => playlist.some(v => v.id === id);
+
+  const songRow = v => {
+    vmap.set(v.id, v);
+    return `<div class="song"><img loading="lazy" alt="" src="${thumb(v.id)}"><div class="m"><b>${esc(v.title)}</b><span>${esc(v.channel)}</span></div>
+      <div class="a"><button class="btn sm" data-a="sing" data-id="${v.id}" aria-label="In die Warteschlange">${ico('plus')}Singen</button>
+      <button class="icon-btn ${inPl(v.id) ? 'on' : ''}" data-a="pl" data-id="${v.id}" aria-label="Playlist" aria-pressed="${inPl(v.id)}">${ico('heart')}</button></div></div>`;
+  };
+  let lastResults = [];
+  const results = $('#results', root);
+  const renderResults = () => { results.innerHTML = lastResults.length ? lastResults.map(songRow).join('') : results.innerHTML; };
+
+  const renderPl = () => {
+    const el = $('#pl', root);
+    el.innerHTML = playlist.length
+      ? `<div class="rowbtns"><button class="btn sm" data-a="plall">Alle in die Warteschlange</button></div>` + playlist.map(songRow).join('')
+      : `<div class="empty"><b>Deine Playlist ist leer</b>Tippe bei einem Song auf das Herz, um ihn hier zu speichern. Die Playlist gehört nur dir.</div>`;
+  };
+  const renderQueue = () => {
+    const el = $('#queue', root), q = state.queue, cur = state.current;
+    let h = '';
+    if (cur) {
+      const label = state.status === 'countdown' ? `Gleich: ${state.countdown}s` : state.status === 'paused' ? 'Pausiert' : 'Auf der Bühne';
+      h += `<div class="song q now"><span class="pos">♪</span><img alt="" src="${thumb(cur.video.id)}"><div class="m"><b>${esc(cur.video.title)}</b><span>${label}</span><span class="singer">${esc(cur.singer)}</span></div><span></span></div>`;
+    }
+    const mine = q.findIndex(x => x.uid === me.uid);
+    if (!isHost && mine >= 0) h += `<p class="status">Dein nächster Song ist an Position ${mine + 1}.</p>`;
+    h += q.map((x, i) => `<div class="song q"><span class="pos">${i + 1}</span><img loading="lazy" alt="" src="${thumb(x.video.id)}"><div class="m"><b>${esc(x.video.title)}</b><span class="singer">${esc(x.singer)}</span></div>
+      <div class="a">${(isHost || x.uid === me.uid) ? `<button class="icon-btn" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : ''}</div></div>`).join('');
+    if (!cur && !q.length) h = `<div class="empty"><b>Noch niemand dran</b>Such dir einen Song aus, du kannst gleich loslegen.</div>`;
+    el.innerHTML = h;
+    const badge = $('.badge', root), n = q.length;
+    badge.hidden = !n; badge.textContent = n;
+  };
+
+  const showTab = t => {
+    root.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+    root.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.p === t));
+  };
+
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a, v = vmap.get(b.dataset.id);
+    if (a === 'tab') showTab(b.dataset.t);
+    else if (a === 'sing' && v) api.add(v);
+    else if (a === 'pl' && v) {
+      if (inPl(v.id)) playlist = playlist.filter(x => x.id !== v.id); else playlist.push(v);
+      savePl(); renderPl(); renderResults();
+      toast(inPl(v.id) ? 'In deiner Playlist gespeichert' : 'Aus Playlist entfernt');
+    }
+    else if (a === 'plall') { playlist.forEach(v => api.add(v)); showTab('queue'); }
+    else if (a === 'rm') api.remove(b.dataset.qid);
+  });
+  $('form', root).addEventListener('submit', async e => {
+    e.preventDefault();
+    const q = $('input', root).value.trim(); if (!q) return;
+    results.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    try {
+      lastResults = (await api.search(q)).map(cleanVideo).filter(Boolean);
+      results.innerHTML = lastResults.length ? lastResults.map(songRow).join('') : '<div class="empty"><b>Nichts gefunden</b>Keine Karaoke-Videos dazu. Probier einen anderen Suchbegriff.</div>';
+    } catch (err) { results.innerHTML = `<div class="empty"><b>Das hat nicht geklappt</b>${esc(err.message)}</div>`; }
+  });
+  renderPl(); renderQueue();
+  return { el: root, update(s) { state = s; renderQueue(); }, showTab };
+}
+
+/* ---------- Host ---------- */
+function startHost() {
+  const H = { queue: [], current: null, status: 'idle', countdown: 0, conns: new Map(), unlocked: false };
+  let code = LS.get('kc_room', null) || genCode(); LS.set('kc_room', code);
+  let peer = null, player = null, ytReady = null, cdTimer = null, ctl = null, tries = 0;
+
+  const app = $('#app');
+  app.innerHTML = `
+  <div class="host">
+    <div class="stagecol">
+      <div class="topbar">
+        <span class="logo" role="img" aria-label="Karaoke">${LOGO}</span>
+        <span class="chip">Raum <b id="code-chip">······</b></span>
+        <span class="chip" id="users-chip">0 verbunden</span>
+        <span class="spacer"></span>
+        <button class="unlock" id="unlock">Ton aktivieren</button>
+        <button class="icon-btn" id="settings" aria-label="Einstellungen">${ico('gear')}</button>
+      </div>
+      <div class="main">
+      <div class="stage idle" id="stage">
+        <span class="codepill" id="pill"></span>
+        <div id="player"></div>
+        <div class="overlay" id="ov-idle">
+          <div class="joinbox">
+            <div class="qrwrap"><canvas id="qr" width="10" height="10" aria-label="QR-Code zum Beitreten"></canvas></div>
+            <div class="joininfo">
+              <div class="eyebrow">Raumcode</div>
+              <div class="bigcode" id="bigcode">······</div>
+              <ol class="steps">
+                <li>QR-Code mit der Handykamera scannen</li>
+                <li>Namen eingeben</li>
+                <li>Song suchen und in die Warteschlange legen</li>
+              </ol>
+              <p class="hintline" id="roomstate">Verbinde …</p>
+            </div>
+          </div>
+        </div>
+        <div class="overlay" id="ov-count">
+          <div class="hintline">Mach dich bereit</div>
+          <div class="cdwho" id="cd-who"></div>
+          <div class="cdnum" id="cd-num">10</div>
+          <div class="hintline" id="cd-title"></div>
+        </div>
+      </div>
+      <div class="nowbar">
+        <div class="t"><b id="now-t">Noch nichts in der Warteschlange</b><span id="now-s">Scannt den QR-Code und sucht euch Songs aus.</span></div>
+        <button class="icon-btn" id="b-pp" aria-label="Pause / Weiter">${ico('pause')}</button>
+        <button class="icon-btn" id="b-skip" aria-label="Überspringen">${ico('skip')}</button>
+        <button class="icon-btn" id="b-full" aria-label="Vollbild">${ico('full')}</button>
+      </div>
+      </div>
+    </div>
+  </div>
+  <dialog id="dlg"><form method="dialog">
+    <h2 class="display">Einstellungen</h2>
+    <label>Dein Name im Raum<input class="field" id="s-name" maxlength="20"></label>
+    <label>YouTube-API-Schlüssel (nur für die Suche, bleibt auf diesem Gerät)<input class="field" id="s-key" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
+    <button class="btn ghost" type="button" id="s-new">Neuen Raumcode erzeugen</button>
+    <div class="rowbtns"><button class="btn" value="ok">Speichern</button></div>
+  </form></dialog>`;
+
+  // Controller rechts
+  const api = {
+    search: ytSearch,
+    add: v => { const r = addToQueue(v, myName(), me.uid); if (!r.ok) toast(r.msg); else toast('In der Warteschlange'); },
+    remove: qid => removeFromQueue(qid, null)
+  };
+  const myName = () => me.name || 'Host';
+  ctl = createController(api, { isHost: true });
+  $('.host').appendChild(ctl.el);
+
+  // QR + Code
+  function drawQR() {
+    $('#code-chip').textContent = code; $('#bigcode').textContent = code; $('#pill').textContent = code;
+    const qr = qrcode(0, 'M'); qr.addData(joinUrl(code)); qr.make();
+    const n = qr.getModuleCount(), px = 8, quiet = 2, size = (n + quiet * 2) * px;
+    const c = $('#qr'); c.width = c.height = size;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); g.fillStyle = '#000';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) g.fillRect((x + quiet) * px, (y + quiet) * px, px, px);
+  }
+
+  // PeerJS-Raum
+  function openRoom() {
+    drawQR();
+    $('#roomstate').textContent = 'Verbinde …';
+    peer = new Peer('kc-' + code);
+    peer.on('open', () => { $('#roomstate').textContent = 'Raum ist offen. Mitsänger können beitreten.'; tries = 0; });
+    peer.on('connection', c => {
+      c.on('open', () => H.conns.set(c.peer, { c, name: '', uid: '' }));
+      c.on('data', d => onMsg(c, d));
+      c.on('close', () => { H.conns.delete(c.peer); broadcast(); });
+      c.on('error', () => { H.conns.delete(c.peer); broadcast(); });
+    });
+    peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
+    peer.on('error', err => {
+      if (err.type === 'unavailable-id') { code = genCode(); LS.set('kc_room', code); peer.destroy(); openRoom(); }
+      else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') {
+        $('#roomstate').textContent = 'Keine Verbindung zum Vermittlungsserver. Neuer Versuch …';
+        if (tries++ < 20) setTimeout(() => { try { peer.destroy(); } catch {} openRoom(); }, 4000);
+      }
+    });
+  }
+
+  async function onMsg(c, d) {
+    const u = H.conns.get(c.peer); if (!u || !d || typeof d !== 'object') return;
+    if (d.t === 'hello') {
+      u.name = String(d.name || 'Gast').slice(0, 20); u.uid = String(d.uid || '').slice(0, 16);
+      broadcast();
+    } else if (d.t === 'search') {
+      try { c.send({ t: 'results', rid: d.rid, items: await ytSearch(String(d.q || '').slice(0, 200)) }); }
+      catch (err) { c.send({ t: 'results', rid: d.rid, error: err.message }); }
+    } else if (d.t === 'add') {
+      const v = cleanVideo(d.video); if (!v) return;
+      const r = addToQueue(v, u.name || 'Gast', u.uid);
+      if (!r.ok) c.send({ t: 'err', msg: r.msg });
+    } else if (d.t === 'remove') removeFromQueue(String(d.qid), u.uid);
+  }
+
+  function snapshot() {
+    return { queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: H.conns.size };
+  }
+  function broadcast() {
+    const s = snapshot();
+    H.conns.forEach(({ c }) => { try { c.open && c.send({ t: 'state', s }); } catch {} });
+    ctl.update(s); renderStage(s);
+  }
+
+  function addToQueue(video, singer, uid) {
+    if (H.queue.filter(x => x.uid === uid).length >= 10) return { ok: false, msg: 'Maximal 10 Songs gleichzeitig in der Warteschlange.' };
+    H.queue.push({ qid: rid(), video, singer, uid });
+    if (H.status === 'idle') startNext(); else broadcast();
+    return { ok: true };
+  }
+  function removeFromQueue(qid, uid) {
+    const i = H.queue.findIndex(x => x.qid === qid && (uid === null || x.uid === uid));
+    if (i >= 0) { H.queue.splice(i, 1); broadcast(); }
+  }
+
+  /* Ablauf: Countdown -> Song -> nächster */
+  function startNext() {
+    clearInterval(cdTimer);
+    if (!H.queue.length) { H.current = null; H.status = 'idle'; H.countdown = 0; try { player?.stopVideo(); } catch {} broadcast(); return; }
+    H.current = H.queue.shift(); H.status = 'countdown'; H.countdown = 10; broadcast();
+    cdTimer = setInterval(() => { H.countdown--; if (H.countdown <= 0) { clearInterval(cdTimer); playCurrent(); } else broadcast(); }, 1000);
+  }
+  async function playCurrent() {
+    if (!H.current) return;
+    H.status = 'playing'; H.countdown = 0; broadcast();
+    await ytReady;
+    try { player.loadVideoById(H.current.video.id); } catch { toast('Player nicht bereit'); }
+  }
+  function loadYT() {
+    ytReady = new Promise(res => {
+      window.onYouTubeIframeAPIReady = () => {
+        player = new YT.Player('player', {
+          width: '100%', height: '100%', playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+          events: {
+            onReady: res,
+            onStateChange: e => {
+              if (e.data === 0) startNext();
+              else if (e.data === 1 && H.status === 'paused') { H.status = 'playing'; broadcast(); }
+              else if (e.data === 2 && H.status === 'playing') { H.status = 'paused'; broadcast(); }
+            },
+            onError: () => { toast('Dieses Video lässt sich nicht einbetten. Nächster Song.'); startNext(); }
+          }
+        });
+      };
+      const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+    });
+  }
+
+  function renderStage(s) {
+    const st = $('#stage');
+    st.classList.toggle('idle', s.status === 'idle');
+    st.classList.toggle('countdown', s.status === 'countdown');
+    $('#users-chip').textContent = s.n + (s.n === 1 ? ' verbunden' : ' verbunden');
+    const c = s.current;
+    if (s.status === 'countdown' && c) {
+      $('#cd-who').textContent = c.singer; $('#cd-num').textContent = s.countdown; $('#cd-title').textContent = c.video.title;
+    }
+    $('#now-t').textContent = c ? c.video.title : 'Noch nichts in der Warteschlange';
+    $('#now-s').textContent = c ? `${c.singer} singt${s.queue.length ? ' · danach ' + s.queue[0].singer : ''}` : 'Scannt den QR-Code und sucht euch Songs aus.';
+    $('#b-pp').innerHTML = ico(s.status === 'paused' ? 'play' : 'pause');
+  }
+
+  // Bedienung
+  $('#b-skip').onclick = () => { if (H.current || H.queue.length) startNext(); };
+  $('#b-pp').onclick = () => {
+    if (H.status === 'countdown') { H.countdown = 1; return; }
+    try { H.status === 'paused' ? player.playVideo() : player.pauseVideo(); } catch {}
+  };
+  $('#b-full').onclick = () => { const s = $('#stage'); document.fullscreenElement ? document.exitFullscreen() : s.requestFullscreen?.(); };
+  const unlock = () => { H.unlocked = true; $('#unlock').hidden = true; try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {} };
+  $('#unlock').onclick = unlock;
+  addEventListener('pointerdown', unlock, { once: true });
+
+  const dlg = $('#dlg');
+  $('#settings').onclick = () => {
+    $('#s-name').value = me.name; $('#s-key').value = LS.get('kc_key', ''); dlg.showModal();
+  };
+  dlg.addEventListener('close', () => {
+    if (dlg.returnValue !== 'ok') return;
+    me.name = $('#s-name').value.trim(); LS.set('kc_name', me.name);
+    LS.set('kc_key', $('#s-key').value.trim());
+    toast('Gespeichert');
+  });
+  $('#s-new').onclick = () => {
+    code = genCode(); LS.set('kc_room', code);
+    H.conns.forEach(({ c }) => { try { c.close(); } catch {} }); H.conns.clear();
+    try { peer.destroy(); } catch {} openRoom(); dlg.close(); toast('Neuer Raumcode: ' + code);
+  };
+
+  loadYT(); openRoom(); broadcast();
+}
+
+/* ---------- Beitreten ---------- */
+function renderJoin(prefill) {
+  $('#app').innerHTML = `<div class="center"><form class="card" id="jf" autocomplete="off">
+    <span class="logo" role="img" aria-label="Karaoke">${LOGO}</span>
+    <h1 class="display">Raum beitreten</h1>
+    ${prefill ? `<p class="muted">Raum <b style="letter-spacing:.14em;color:var(--text)">${esc(prefill)}</b></p>` : `<input class="field codeinput" id="jc" maxlength="6" placeholder="······" aria-label="6-stelliger Raumcode" autocapitalize="characters" spellcheck="false">`}
+    <input class="field" id="jn" maxlength="20" placeholder="Dein Name" aria-label="Dein Name" value="${esc(me.name)}">
+    <button class="btn" type="submit">Beitreten</button>
+    <a class="muted" href="${esc(location.pathname)}">Eigenen Raum erstellen</a>
+  </form></div>`;
+  $('#jf').onsubmit = e => {
+    e.preventDefault();
+    const code = (prefill || $('#jc').value).trim().toUpperCase();
+    const name = $('#jn').value.trim();
+    if (!/^[A-Z0-9]{6}$/.test(code)) return toast('Der Raumcode hat 6 Zeichen.');
+    if (!name) return toast('Bitte gib deinen Namen ein.');
+    me.name = name; LS.set('kc_name', name);
+    renderGuest(code);
+  };
+  (prefill ? $('#jn') : $('#jc')).focus();
+}
+
+/* ---------- Gast ---------- */
+function renderGuest(code) {
+  $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="Karaoke">${LOGO}</span><span class="chip">Raum <b>${esc(code)}</b></span><span class="spacer"></span><span class="status" id="gs">Verbinde …</span><span class="dot" id="gd"></span><a class="icon-btn" href="${esc(location.pathname)}" aria-label="Raum verlassen">✕</a></header></div>`;
+  const pending = new Map();
+  let conn = null, peer = null, ctl = null, closed = false;
+  const setStatus = (ok, txt) => { $('#gd').classList.toggle('on', ok); $('#gd').classList.toggle('ok', ok); $('#gs').textContent = txt; };
+
+  const send = m => { if (conn && conn.open) { conn.send(m); return true; } toast('Keine Verbindung zum Raum.'); return false; };
+  const api = {
+    search: q => new Promise((res, rej) => {
+      const id = rid();
+      if (!conn || !conn.open) return rej(new Error('Keine Verbindung zum Raum.'));
+      pending.set(id, { res, rej });
+      conn.send({ t: 'search', q, rid: id });
+      setTimeout(() => { if (pending.delete(id)) rej(new Error('Keine Antwort vom Raum. Versuch es noch einmal.')); }, 15000);
+    }),
+    add: v => { if (send({ t: 'add', video: v })) toast('In der Warteschlange'); },
+    remove: qid => send({ t: 'remove', qid })
+  };
+  ctl = createController(api, { isHost: false });
+  $('.guest').appendChild(ctl.el);
+
+  let attempts = 0;
+  const connect = () => {
+    if (closed) return;
+    setStatus(false, 'Verbinde …');
+    peer = new Peer();
+    const fail = setTimeout(() => { if (!conn || !conn.open) { setStatus(false, 'Raum nicht gefunden'); try { peer.destroy(); } catch {} retry(); } }, 12000);
+    peer.on('open', () => {
+      conn = peer.connect('kc-' + code, { reliable: true });
+      conn.on('open', () => { clearTimeout(fail); attempts = 0; setStatus(true, 'Verbunden'); conn.send({ t: 'hello', name: me.name, uid: me.uid }); });
+      conn.on('data', d => {
+        if (d.t === 'state') ctl.update(d.s);
+        else if (d.t === 'results') { const p = pending.get(d.rid); if (p) { pending.delete(d.rid); d.error ? p.rej(new Error(d.error)) : p.res(d.items); } }
+        else if (d.t === 'err') toast(d.msg);
+      });
+      conn.on('close', () => { setStatus(false, 'Getrennt'); retry(); });
+      conn.on('error', () => { setStatus(false, 'Getrennt'); });
+    });
+    peer.on('error', err => { if (err.type === 'peer-unavailable') { clearTimeout(fail); setStatus(false, 'Raum nicht gefunden'); try { peer.destroy(); } catch {} retry(); } });
+  };
+  const retry = () => { if (closed || attempts++ > 30) return; setTimeout(connect, 3000); };
+  connect();
+}
+
+/* ---------- Start ---------- */
+if (params.get('r')) renderJoin(params.get('r').toUpperCase().slice(0, 6));
+else if (params.has('j')) renderJoin('');
+else {
+  startHost();
+  // Link zum Beitreten per Code
+  const j = document.createElement('a');
+  j.href = '?j=1'; j.className = 'chip'; j.textContent = 'Raum beitreten'; j.style.textDecoration = 'none';
+  $('.topbar .spacer').after(j);
+}
+</script>
+</body>
+</html>
