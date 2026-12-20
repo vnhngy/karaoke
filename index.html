@@ -135,7 +135,13 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .icon-btn.sm{width:32px;height:32px}
 .song.drag{cursor:grab}
 .song.drag.dragging{opacity:.4}
-.song.drag.over{box-shadow:0 -2px 0 var(--accent)}
+.song.drag.over-top{box-shadow:inset 0 3px 0 var(--accent)}
+.song.drag.over-bot{box-shadow:inset 0 -3px 0 var(--accent)}
+.song.drag:active{cursor:grabbing}
+.song.drag .pos{cursor:grab;display:flex;flex-direction:column;align-items:center;gap:2px}
+.song.drag .pos::before{content:'⋮⋮';font-size:12px;letter-spacing:-3px;color:var(--muted);opacity:.7;line-height:1}
+.song.drag:hover{background:rgba(255,255,255,.03)}
+.qhint{font-size:12px;color:var(--muted);padding:6px 4px 2px}
 .icon-btn.sm .i{width:15px;height:15px}
 .sect{margin:18px 4px 4px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--text)}
@@ -277,7 +283,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-20-1645';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-20-1650';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -426,8 +432,9 @@ function createController(api, { isHost }) {
     }
     const mine = q.findIndex(x => x.uid === me.uid);
     if (!isHost && mine >= 0) h += `<p class="status">Dein nächster Song ist an Position ${mine + 1}.</p>`;
-    h += q.map((x, i) => `<div class="song q${isHost ? ' drag' : ''}"${isHost ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos">${i + 1}</span><img loading="lazy" alt="" src="${thumb(x.video.id)}"><div class="m"><b>${esc(x.video.title)}</b><span class="singer">${esc(x.singer)}</span></div>
+    h += q.map((x, i) => `<div class="song q${isHost ? ' drag' : ''}"${isHost ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos" title="Zum Verschieben ziehen">${i + 1}</span><img loading="lazy" alt="" draggable="false" src="${thumb(x.video.id)}"><div class="m"><b>${esc(x.video.title)}</b><span class="singer">${esc(x.singer)}</span></div>
       <div class="a">${isHost && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button><button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${isHost && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${(isHost || x.uid === me.uid) ? `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : ''}</div></div>`).join('');
+    if (isHost && q.length > 1) h += `<p class="qhint">Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.</p>`;
     if (!cur && !q.length) h = `<div class="empty"><b>Noch niemand dran</b>Such dir einen Song aus, du kannst gleich loslegen.</div>`;
     el.innerHTML = h;
     const badge = $('.badge', root), n = q.length;
@@ -442,19 +449,22 @@ function createController(api, { isHost }) {
   /* Host: Songs in der Warteschlange per Ziehen umsortieren */
   let dragging = null, pendingState = null;
   const rows = () => [...root.querySelectorAll('#queue .song.drag')];
-  const clearOver = () => rows().forEach(r => r.classList.remove('over'));
+  const clearOver = () => rows().forEach(r => r.classList.remove('over-top', 'over-bot'));
+  const isAfter = (r, e) => { const b = r.getBoundingClientRect(); return e.clientY > b.top + b.height / 2; };
   root.addEventListener('dragstart', e => {
     const r = e.target.closest?.('.song.drag'); if (!r) return;
     dragging = r.dataset.qid; r.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragging);
   });
   root.addEventListener('dragover', e => {
     const r = e.target.closest?.('.song.drag'); if (!r || !dragging) return;
-    e.preventDefault(); clearOver(); if (r.dataset.qid !== dragging) r.classList.add('over');
+    e.preventDefault(); e.dataTransfer.dropEffect = 'move'; clearOver(); if (r.dataset.qid !== dragging) r.classList.add(isAfter(r, e) ? 'over-bot' : 'over-top');
   });
   root.addEventListener('drop', e => {
     const r = e.target.closest?.('.song.drag'); if (!r || !dragging) return;
-    e.preventDefault(); const to = rows().findIndex(x => x.dataset.qid === r.dataset.qid);
-    if (to >= 0 && r.dataset.qid !== dragging) api.moveTo?.(dragging, to);
+    e.preventDefault(); const list = rows(), from = list.findIndex(x => x.dataset.qid === dragging);
+    let to = list.findIndex(x => x.dataset.qid === r.dataset.qid); if (to < 0 || from < 0 || r.dataset.qid === dragging) return;
+    if (isAfter(r, e)) to++; if (from < to) to--;   // Position nach dem Herausnehmen
+    if (to !== from) api.moveTo?.(dragging, to);
   });
   root.addEventListener('dragend', () => { dragging = null; clearOver(); if (pendingState) { state = pendingState; pendingState = null; renderQueue(); } else renderQueue(); });
 
