@@ -202,6 +202,25 @@ dialog label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var
 .g-names{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:84px;overflow:hidden}
 .g-names span{font-size:14px;font-weight:500;padding:3px 11px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.85);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}
 .startbtn{align-self:center;margin-top:clamp(8px,2vh,22px);padding:14px 34px;font-size:17px}
+
+.adm{width:min(720px,100%)}
+.adm-head{display:flex;align-items:center;gap:12px}
+.adm-new{display:flex;gap:8px}
+.adm-new .field{flex:1}
+.adm-res{background:var(--surface2);border:1px solid var(--accent);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.adm-res b{font:800 22px/1 var(--code);letter-spacing:.04em;color:var(--accent)}
+.adm-list{display:flex;flex-direction:column}
+.adm-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.adm-row .who{flex:1;min-width:0}
+.adm-row .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm-row .ky{font:600 14px var(--code);letter-spacing:.03em;color:var(--muted);cursor:pointer}
+.adm-row .lu{font-size:12px;color:var(--muted)}
+.adm-row.off .nm,.adm-row.off .ky{opacity:.45;text-decoration:line-through}
+.st{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.st.on{background:rgba(52,229,138,.14);color:var(--accent)}
+.st.off{background:rgba(255,90,90,.14);color:var(--danger)}
+.btn.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
+@media (max-width:560px){.adm-row{flex-wrap:wrap}.adm-row .who{flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -258,7 +277,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-20-1630';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-20-1640';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -559,6 +578,7 @@ function startHost() {
     <button class="btn ghost" type="button" id="s-pin-rm" hidden>PIN entfernen</button>
     <span class="muted" id="s-quota"></span>
     <button class="btn ghost" type="button" id="s-stats">Wer hat wie oft gesungen?</button>
+    <a class="btn ghost" href="?admin=1" style="text-decoration:none">Schlüssel verwalten (Admin)</a>
     <div id="s-yt" hidden style="display:grid;gap:8px"><span class="muted" id="s-yt-state"></span><button class="btn ghost" type="button" id="s-yt-btn">Bei YouTube anmelden</button></div>
     <button class="btn ghost" type="button" id="s-new">Neuen Zufallscode erzeugen</button>
     <div class="rowbtns"><button class="btn" value="ok">Speichern</button></div>
@@ -1050,13 +1070,91 @@ function renderGuest(code) {
 { let awakeT; const wake = () => { const s = document.getElementById('stage'); if (!s) return; s.classList.add('awake'); window.__kcOnAwake?.(); clearTimeout(awakeT); awakeT = setTimeout(() => { s.classList.remove('awake'); window.__kcOnAwake?.(); }, 4000); };
   addEventListener('mousemove', wake); addEventListener('keydown', wake); addEventListener('touchstart', wake, { passive: true }); }
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !DESKTOP) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (/^[A-Za-z0-9]{6}$/.test(params.get('r') || '')) renderJoin(params.get('r').toUpperCase());
+if (params.has('admin')) renderAdmin();
+else if (/^[A-Za-z0-9]{6}$/.test(params.get('r') || '')) renderJoin(params.get('r').toUpperCase());
 else if (params.has('j') || params.has('r')) renderJoin('');
 else hostGate(startHost);
 
 /* ---------- Schlüssel für den PC (Host) ----------
    Jede Person bekommt einen eigenen Schlüssel (Tabelle karapro_keys in Supabase, active=false sperrt ihn).
    Die Prüfung läuft im Browser: hält normale Nutzer ab, ist aber kein echter Kopierschutz. */
+/* ---------- Admin-Seite: Schlüssel anlegen, sperren, löschen ----------
+   Alle Aktionen laufen über die Supabase-Funktion karapro_admin und brauchen das Admin-Passwort.
+   Nach 10 falschen Passwörtern in 15 Minuten ist die Anmeldung 15 Minuten gesperrt. */
+function renderAdmin() {
+  document.title = 'KaraPro Admin';
+  let pw = LS.get('kc_admin_pw', '') || SS.get('kc_admin_pw') || '';
+  const call = (action, extra = {}) => fetch(SB_URL + '/rest/v1/rpc/karapro_admin', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ pw, action, ...extra }) })
+    .then(r => { if (!r.ok) throw new Error('net'); return r.json(); });
+  const errText = e => e === 'gesperrt' ? 'Zu viele falsche Versuche. Bitte warte 15 Minuten.' : e === 'falsch' ? 'Das Passwort stimmt nicht.' : e === 'name' ? 'Bitte gib einen Namen ein.' : 'Keine Verbindung. Prüfe das Internet.';
+  const ago = t => { if (!t) return 'noch nie gestartet'; const m = Math.round((Date.now() - new Date(t)) / 60000); return 'zuletzt gestartet ' + (m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' Min.' : m < 1440 ? 'vor ' + Math.round(m / 60) + ' Std.' : 'am ' + new Date(t).toLocaleDateString('de-DE')); };
+  const copy = t => { navigator.clipboard?.writeText(t).then(() => toast('Kopiert: ' + t), () => toast(t)); };
+
+  function login(msg) {
+    $('#app').innerHTML = `<div class="center"><form class="card" id="af" autocomplete="off">
+      <span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
+      <h1 class="display">KaraPro Admin</h1>
+      <p class="muted">Hier verwaltest du die Schlüssel für KaraPro.</p>
+      <input class="field" id="apw" type="password" placeholder="Admin-Passwort" aria-label="Admin-Passwort" autocomplete="current-password">
+      <label class="chk"><input type="checkbox" id="arem"> Auf diesem Gerät angemeldet bleiben</label>
+      <p class="muted" id="amsg" style="color:var(--danger)">${esc(msg || '')}</p>
+      <button class="btn" type="submit">Anmelden</button>
+      <a class="muted" href="${esc(location.pathname)}">Zurück zu KaraPro</a>
+    </form></div>`;
+    $('#af').onsubmit = e => {
+      e.preventDefault(); pw = $('#apw').value.trim(); if (!pw) return;
+      const b = $('#af button'); b.disabled = true; b.textContent = 'Prüfe …';
+      call('list').then(r => {
+        if (r.error) { pw = ''; b.disabled = false; b.textContent = 'Anmelden'; $('#amsg').textContent = errText(r.error); return; }
+        if ($('#arem').checked) LS.set('kc_admin_pw', pw); else SS.set('kc_admin_pw', pw);
+        panel(r.keys);
+      }).catch(() => { b.disabled = false; b.textContent = 'Anmelden'; $('#amsg').textContent = errText('net'); });
+    };
+    $('#apw').focus();
+  }
+
+  let lastNew = null;
+  function panel(keys) {
+    const active = keys.filter(k => k.active).length;
+    $('#app').innerHTML = `<div class="center"><div class="card adm">
+      <div class="adm-head"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><h1 class="display" style="flex:1">Schlüssel</h1>
+        <button class="btn ghost sm" id="aout">Abmelden</button></div>
+      <form class="adm-new" id="anf" autocomplete="off"><input class="field" id="anm" maxlength="40" placeholder="Name der Person" aria-label="Name der Person"><button class="btn" type="submit">Schlüssel erstellen</button></form>
+      ${lastNew ? `<div class="adm-res"><div style="flex:1"><div class="muted" style="font-size:13px">Neuer Schlüssel für ${esc(lastNew.name)}</div><b>${esc(lastNew.key)}</b></div><button class="btn sm" data-copy="${esc(lastNew.key)}">Kopieren</button></div>` : ''}
+      <div class="muted" style="font-size:13px">${keys.length} ${keys.length === 1 ? 'Schlüssel' : 'Schlüssel'}, davon ${active} aktiv. Tipp auf einen Schlüssel, um ihn zu kopieren.</div>
+      <div class="adm-list">${keys.length ? keys.map(k => `<div class="adm-row ${k.active ? '' : 'off'}">
+        <div class="who"><div class="nm">${esc(k.name)}</div><div class="ky" data-copy="${esc(k.key)}">${esc(k.key)}</div><div class="lu">${esc(ago(k.last_used))}</div></div>
+        <span class="st ${k.active ? 'on' : 'off'}">${k.active ? 'Aktiv' : 'Gesperrt'}</span>
+        <button class="btn ghost sm" data-set="${esc(k.key)}" data-on="${k.active ? '0' : '1'}">${k.active ? 'Sperren' : 'Entsperren'}</button>
+        <button class="btn ghost sm" data-del="${esc(k.key)}">Löschen</button></div>`).join('') : '<div class="empty"><b>Noch keine Schlüssel</b>Gib oben einen Namen ein und erstelle den ersten.</div>'}</div>
+      <a class="muted" href="${esc(location.pathname)}">Zurück zu KaraPro</a>
+    </div></div>`;
+    const run = (p, after) => p.then(r => { if (r.error) { if (r.error === 'falsch' || r.error === 'gesperrt') { LS.set('kc_admin_pw', ''); SS.set('kc_admin_pw', ''); return login(errText(r.error)); } return toast(errText(r.error)); } after?.(r); panel(r.keys || keys); }).catch(() => toast(errText('net')));
+    $('#anf').onsubmit = e => {
+      e.preventDefault(); const name = $('#anm').value.trim(); if (!name) return toast(errText('name'));
+      call('create', { person: name }).then(r => {
+        if (r.error) return toast(errText(r.error));
+        lastNew = { key: r.key, name }; copy(r.key);
+        return run(call('list'));
+      }).catch(() => toast(errText('net')));
+    };
+    $('#aout').onclick = () => { LS.set('kc_admin_pw', ''); SS.set('kc_admin_pw', ''); pw = ''; lastNew = null; login(); };
+    let armed = null, armT;
+    $('.adm').onclick = e => {
+      const c = e.target.closest('[data-copy]'); if (c) return copy(c.dataset.copy);
+      const st = e.target.closest('[data-set]');
+      if (st) return run(call('set', { k: st.dataset.set, on_: st.dataset.on === '1' }), () => toast(st.dataset.on === '1' ? 'Entsperrt' : 'Gesperrt. Beim nächsten Start ist die Person ausgesperrt.'));
+      const d = e.target.closest('[data-del]');
+      if (d) {
+        if (armed !== d) { armed = d; d.classList.add('armed'); d.textContent = 'Wirklich?'; clearTimeout(armT); armT = setTimeout(() => { d.classList.remove('armed'); d.textContent = 'Löschen'; armed = null; }, 3000); return; }
+        armed = null; if (lastNew && lastNew.key === d.dataset.del) lastNew = null;
+        run(call('delete', { k: d.dataset.del }), () => toast('Gelöscht'));
+      }
+    };
+  }
+  if (!pw) return login();
+  call('list').then(r => r.error ? login(r.error === 'gesperrt' ? errText(r.error) : '') : panel(r.keys)).catch(() => login(errText('net')));
+}
 function hostGate(start) {
   const saved = LS.get('kc_hostkey', ''), okAt = LS.get('kc_hostkey_ok', 0);
   const check = k => fetch(SB_URL + '/rest/v1/rpc/karapro_check_key', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ k }) })
