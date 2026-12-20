@@ -371,7 +371,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-20-2120';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-20-2150';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -401,12 +401,12 @@ async function oembed(id) {
 const isKaraoke = t => /karaok|カラオケ/i.test(t);
 function cacheGet(k) {
   const c = LS.get('kc_cache', {}), e = c[k];
-  return e && Date.now() - e.t < 6 * 3600e3 ? e.v : null;
+  return e && Date.now() - e.t < 7 * 864e5 ? e.v : null;
 }
 function cacheSet(k, v) {
   const c = LS.get('kc_cache', {}); c[k] = { t: Date.now(), v };
   const keys = Object.keys(c).sort((a, b) => c[a].t - c[b].t);
-  while (keys.length > 40) delete c[keys.shift()];
+  while (keys.length > 150) delete c[keys.shift()];
   LS.set('kc_cache', c);
 }
 function quotaDay() { return new Date(Date.now() - 8 * 36e5).toISOString().slice(0, 10); }
@@ -418,12 +418,20 @@ async function ytSearch(q, page = '') {
   if (id) return { items: [await oembed(id)], next: '' };
   const key = LS.get('kc_key', '');
   if (!key) throw new Error('Suche nicht möglich: Im Host-Fenster unter Einstellungen fehlt der YouTube-API-Schlüssel. Du kannst aber einen YouTube-Link einfügen.');
-  const term = /karaok/i.test(q) ? q : q + ' karaoke';
-  const ck = (DESKTOP ? 'd|' : '') + term.toLowerCase() + '|' + page, hit = cacheGet(ck);
+  // Gleiche Suche = gleicher Eintrag: Groß/klein, Satzzeichen und doppelte Leerzeichen zählen nicht
+  const norm = q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const term = /karaok/i.test(q) ? q.trim() : q.trim() + ' karaoke';
+  const ck = (DESKTOP ? 'd|' : '') + (/karaok/.test(norm) ? norm : norm + ' karaoke') + '|' + page, hit = cacheGet(ck);
   if (hit) return hit;
+  // Gemeinsamer Speicher aller KaraPro-Geräte: was schon jemand gesucht hat, kostet kein YouTube-Kontingent
+  try {
+    const shared = await Promise.race([rpc('karapro_cache_get', { q: ck }), new Promise(r => setTimeout(() => r(null), 2500))]);
+    if (shared && Array.isArray(shared.items) && shared.items.length) { cacheSet(ck, shared); return shared; }
+  } catch {}
   const items = [], seen = new Set();
   let token = page, pages = 0;
-  while (pages < 3 && items.length < 20) {
+  // Eine Seite (50 Treffer) reicht fast immer; eine zweite nur, wenn kaum Karaoke-Videos dabei sind
+  while (pages < 2 && items.length < 8) {
     const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video' + (DESKTOP ? '' : '&videoEmbeddable=true&videoSyndicated=true') + '&maxResults=50&q='
       + encodeURIComponent(term) + (token ? '&pageToken=' + encodeURIComponent(token) : '') + '&key=' + encodeURIComponent(key);
     if (quotaAdd(100) >= 9000) toast('Achtung: Das Tageslimit der YouTube-Suche ist fast erreicht (' + quotaUsed() + ' von 10.000).');
@@ -442,7 +450,7 @@ async function ytSearch(q, page = '') {
     if (!token) break;
   }
   const out = { items, next: token };
-  if (items.length) cacheSet(ck, out);
+  if (items.length) { cacheSet(ck, out); const hk = LS.get('kc_hostkey', ''); if (hk) rpc('karapro_cache_put', { k: hk, q: ck, data: out }).catch(() => {}); }
   return out;
 }
 
