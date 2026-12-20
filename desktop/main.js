@@ -1,49 +1,96 @@
-const { app, BrowserWindow, Menu, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, WebContentsView, Menu, shell, ipcMain, session } = require('electron');
 const path = require('path');
 
 // Die App lädt die Karaoke-Seite von GitHub Pages. So bleibt sie immer aktuell,
 // und der QR-Code im Fenster zeigt auf dieselbe Adresse, die auch das Handy öffnet.
 const APP_URL = 'https://vnhngy.github.io/karaoke/?desktop=1';
 
-let mainWin = null, extWin = null, extTimer = null;
+let mainWin = null, extView = null, extTimer = null;
+let extBounds = { x: 0, y: 0, width: 640, height: 360 };
 
-/* Videos, die das Einbetten verbieten, laufen in einem zweiten Fenster direkt auf youtube.com
-   (mit derselben Anmeldung wie das Hauptfenster). Das Hauptfenster erfährt, wann das Video endet. */
+/* ---------- Videos ohne Einbettung: laufen IM Hauptfenster über der Bühne ---------- */
 function extSend(ev) { if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('ext:event', ev); }
+function applyBounds() { if (extView && !extView.webContents.isDestroyed()) extView.setBounds(extBounds); }
 function extStop() {
   clearTimeout(extTimer);
-  if (extWin && !extWin.isDestroyed()) { extWin.loadURL('about:blank'); extWin.hide(); }
+  if (extView && !extView.webContents.isDestroyed()) { extView.webContents.loadURL('about:blank'); extView.setVisible(false); }
 }
+function ensureView() {
+  if (extView && !extView.webContents.isDestroyed()) return;
+  extView = new WebContentsView({ webPreferences: { contextIsolation: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required' } });
+  extView.setBackgroundColor('#000000');
+  mainWin.contentView.addChildView(extView);
+  extView.webContents.on('console-message', (e, level, message) => {
+    const msg = typeof message === 'string' ? message : e.message;
+    if (msg === 'KC:ended') { clearTimeout(extTimer); extStop(); extSend('ended'); }
+    else if (msg === 'KC:started') clearTimeout(extTimer);
+  });
+  extView.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+}
+// Nur der Player bleibt sichtbar, ausgefüllt in der Bühne (kein YouTube-Drumherum)
+const PLAYER_CSS = `
+  ytd-masthead, #masthead-container, #secondary, #below, #related, #comments, ytd-miniplayer, tp-yt-app-drawer,
+  ytd-consent-bump-v2-lightbox, tp-yt-iron-overlay-backdrop, ytd-popup-container, #guide, #guide-wrapper {display:none !important}
+  html, body {overflow:hidden !important; background:#000 !important}
+  #movie_player {position:fixed !important; inset:0 !important; width:100vw !important; height:100vh !important; z-index:2147483000 !important}
+  #movie_player .html5-video-container, #movie_player video {width:100% !important; height:100% !important; left:0 !important; top:0 !important; object-fit:contain !important}
+  #movie_player .ytp-chrome-bottom {width:calc(100% - 24px) !important; left:12px !important}`;
+ipcMain.on('ext:bounds', (_e, r) => {
+  if (!r) return;
+  extBounds = { x: Math.round(r.x), y: Math.round(r.y), width: Math.max(1, Math.round(r.width)), height: Math.max(1, Math.round(r.height)) };
+  applyBounds();
+});
 ipcMain.on('ext:stop', extStop);
 ipcMain.on('ext:toggle', () => {
-  if (extWin && !extWin.isDestroyed()) extWin.webContents.executeJavaScript("(()=>{const v=document.querySelector('video');if(v){v.paused?v.play():v.pause()}})()").catch(() => {});
+  if (extView && !extView.webContents.isDestroyed()) extView.webContents.executeJavaScript("(()=>{const v=document.querySelector('video');if(v){v.paused?v.play():v.pause()}})()").catch(() => {});
 });
 ipcMain.on('ext:play', (_e, id) => {
-  if (!/^[\w-]{11}$/.test(id)) return;
-  if (!extWin || extWin.isDestroyed()) {
-    extWin = new BrowserWindow({
-      width: 1280, height: 760, backgroundColor: '#000', title: 'Karaoke – Video', autoHideMenuBar: true,
-      icon: path.join(__dirname, 'icon.png'), parent: mainWin || undefined,
-      webPreferences: { contextIsolation: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required' }
-    });
-    extWin.webContents.setUserAgent(extWin.webContents.getUserAgent().replace(/ Electron\/\S+/, '').replace(/ karaoke-desktop\/\S+/i, ''));
-    extWin.webContents.on('console-message', (e, level, message) => {
-      const msg = typeof message === 'string' ? message : e.message;
-      if (msg === 'KC:ended') { clearTimeout(extTimer); extStop(); extSend('ended'); }
-      else if (msg === 'KC:started') clearTimeout(extTimer);
-    });
-    extWin.on('close', e => { if (!app.isQuitting) { e.preventDefault(); extStop(); extSend('ended'); } });
-  }
+  if (!/^[\w-]{11}$/.test(id) || !mainWin) return;
+  ensureView();
   clearTimeout(extTimer);
-  extWin.loadURL('https://www.youtube.com/watch?v=' + id);
-  extWin.show();
-  extWin.webContents.once('did-finish-load', () => {
-    extWin.webContents.executeJavaScript(`(()=>{const iv=setInterval(()=>{const v=document.querySelector('video');if(!v)return;clearInterval(iv);v.addEventListener('ended',()=>console.log('KC:ended'));v.addEventListener('playing',()=>console.log('KC:started'),{once:true});v.play().catch(()=>{});},500)})()`).catch(() => {});
-  });
-  // Läuft nach 25 Sekunden nichts, gilt das Video als nicht abspielbar
-  extTimer = setTimeout(() => { extStop(); extSend('failed'); }, 25000);
+  const wc = extView.webContents;
+  applyBounds();
+  extView.setVisible(true);
+  wc.loadURL('https://www.youtube.com/watch?v=' + id);
+  const prepare = () => {
+    wc.insertCSS(PLAYER_CSS).catch(() => {});
+    wc.executeJavaScript(`(()=>{if(window.__kc)return;window.__kc=1;const iv=setInterval(()=>{const v=document.querySelector('video');if(!v)return;clearInterval(iv);v.addEventListener('ended',()=>console.log('KC:ended'));v.addEventListener('playing',()=>console.log('KC:started'),{once:true});v.play().catch(()=>{});window.dispatchEvent(new Event('resize'));},500)})()`).catch(() => {});
+  };
+  wc.once('did-finish-load', prepare);
+  // Läuft nach 30 Sekunden nichts, gilt das Video als nicht abspielbar
+  extTimer = setTimeout(() => { extStop(); extSend('failed'); }, 30000);
 });
 app.on('before-quit', () => { app.isQuitting = true; });
+
+/* ---------- YouTube-Anmeldung: einmal anmelden, danach bleibt sie gespeichert ---------- */
+async function loggedIn() {
+  try {
+    const c = await session.defaultSession.cookies.get({ name: 'SAPISID' });
+    return c.some(x => /(youtube|google)\.com$/.test(x.domain));
+  } catch { return false; }
+}
+ipcMain.handle('yt:state', loggedIn);
+function openLogin() {
+  if (!mainWin) return;
+  const w = new BrowserWindow({
+    width: 540, height: 760, parent: mainWin, modal: true, title: 'Bei YouTube anmelden', autoHideMenuBar: true,
+    icon: path.join(__dirname, 'icon.png'),
+    webPreferences: { contextIsolation: true, nodeIntegration: false }
+  });
+  w.loadURL('https://accounts.google.com/ServiceLogin?service=youtube&continue=' + encodeURIComponent('https://www.youtube.com/'));
+  const done = url => { if (/^https:\/\/www\.youtube\.com\//.test(url)) setTimeout(() => { if (!w.isDestroyed()) w.close(); }, 1200); };
+  w.webContents.on('did-navigate', (_e, url) => done(url));
+  w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  w.on('closed', async () => {
+    try { await session.defaultSession.cookies.flushStore(); } catch {}
+    const ok = await loggedIn();
+    if (mainWin && !mainWin.isDestroyed()) {
+      mainWin.webContents.send('yt:login', ok);
+      if (ok) mainWin.webContents.reload(); // damit auch der eingebettete Player die Anmeldung nutzt
+    }
+  });
+}
+ipcMain.on('yt:login', openLogin);
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -61,8 +108,8 @@ function createWindow() {
   });
 
   // Als normaler Chrome-Browser auftreten (YouTube-Player und Google-Anmeldung mögen das lieber)
-  const ua = win.webContents.getUserAgent().replace(/ Electron\/\S+/, '').replace(/ karaoke-desktop\/\S+/i, '');
-  win.webContents.setUserAgent(ua);
+  const ses = session.defaultSession;
+  ses.setUserAgent(ses.getUserAgent().replace(/ Electron\/\S+/, '').replace(/ karaoke-desktop\/\S+/i, ''));
 
   mainWin = win;
   win.loadURL(APP_URL);
@@ -81,7 +128,7 @@ function createWindow() {
     { label: 'Karaoke', submenu: [
       { label: 'Neu laden', accelerator: 'F5', click: () => win.loadURL(APP_URL) },
       { label: 'Vollbild', accelerator: 'F11', click: () => win.setFullScreen(!win.isFullScreen()) },
-      { label: 'Bei YouTube anmelden', click: () => win.loadURL('https://accounts.google.com/ServiceLogin?service=youtube&continue=' + encodeURIComponent(APP_URL)) },
+      { label: 'Bei YouTube anmelden', click: openLogin },
       { type: 'separator' },
       { role: 'quit', label: 'Beenden' }
     ] }

@@ -428,6 +428,7 @@ function startHost() {
     <h2 class="display">Einstellungen</h2>
     <label>Dein Name im Raum<input class="field" id="s-name" maxlength="20"></label>
     <label>YouTube-API-Schlüssel (nur für die Suche, bleibt auf diesem Gerät)<input class="field" id="s-key" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
+    <div id="s-yt" hidden style="display:grid;gap:8px"><span class="muted" id="s-yt-state"></span><button class="btn ghost" type="button" id="s-yt-btn">Bei YouTube anmelden</button></div>
     <button class="btn ghost" type="button" id="s-new">Neuen Raumcode erzeugen</button>
     <div class="rowbtns"><button class="btn" value="ok">Speichern</button></div>
   </form></dialog>`;
@@ -535,7 +536,7 @@ function startHost() {
             onError: e => {
               // Einbetten verboten: in der Desktop-App direkt auf youtube.com abspielen
               if (window.karaokeDesktop && [100, 101, 150, 153].includes(e.data) && H.current) {
-                H.ext = true; H.status = 'playing'; broadcast(); window.karaokeDesktop.playExternal(H.current.video.id); return;
+                H.ext = true; H.status = 'playing'; broadcast(); window.karaokeDesktop.setExternalBounds?.((r => ({ x: r.x, y: r.y, width: r.width, height: r.height }))($('#stage').getBoundingClientRect())); window.karaokeDesktop.playExternal(H.current.video.id); return;
               }
               toast('Dieses Video lässt sich nicht einbetten. Nächster Song.'); startNext();
             }
@@ -575,8 +576,28 @@ function startHost() {
 
   const dlg = $('#dlg');
   $('#settings').onclick = () => {
-    $('#s-name').value = me.name; $('#s-key').value = LS.get('kc_key', ''); dlg.showModal();
+    $('#s-name').value = me.name; $('#s-key').value = LS.get('kc_key', ''); dlg.showModal(); ytState();
   };
+  /* Desktop-App: YouTube-Anmeldung (bleibt gespeichert) */
+  const KD = window.karaokeDesktop;
+  async function ytState() {
+    if (!DESKTOP || !KD?.loginState) return null;
+    $('#s-yt').hidden = false;
+    let ok = false; try { ok = await KD.loginState(); } catch {}
+    $('#s-yt-state').textContent = ok ? 'YouTube-Konto: angemeldet ✓ (bleibt gespeichert)' : 'YouTube-Konto: nicht angemeldet';
+    $('#s-yt-btn').textContent = ok ? 'Mit anderem Konto anmelden' : 'Bei YouTube anmelden';
+    return ok;
+  }
+  $('#s-yt-btn').onclick = () => { dlg.close('cancel'); KD?.login?.(); };
+  KD?.onLogin?.(ok => toast(ok ? 'Bei YouTube angemeldet' : 'Anmeldung nicht abgeschlossen'));
+  if (DESKTOP && KD?.loginState) ytState().then(ok => { if (ok === false) toast('Tipp: Einstellungen → „Bei YouTube anmelden“ (für Premium ohne Werbung)'); });
+  /* Videos ohne Einbettung laufen in der Bühne: App meldet dem Fenster, wo die Bühne liegt */
+  function sendBounds() { const r = $('#stage').getBoundingClientRect(); KD?.setExternalBounds?.({ x: r.x, y: r.y, width: r.width, height: r.height }); }
+  if (KD?.setExternalBounds) {
+    new ResizeObserver(() => { if (H.ext) sendBounds(); }).observe($('#stage'));
+    addEventListener('resize', () => { if (H.ext) sendBounds(); });
+    document.addEventListener('fullscreenchange', () => { if (H.ext) setTimeout(sendBounds, 80); });
+  }
   dlg.addEventListener('close', () => {
     if (dlg.returnValue !== 'ok') return;
     me.name = $('#s-name').value.trim(); LS.set('kc_name', me.name);
