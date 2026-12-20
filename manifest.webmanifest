@@ -1,6 +1,6 @@
 {
- "name": "Karaoke Raum",
- "short_name": "Karaoke",
+ "name": "KaraPro",
+ "short_name": "KaraPro",
  "start_url": "./?j=1",
  "scope": "./",
  "display": "standalone",

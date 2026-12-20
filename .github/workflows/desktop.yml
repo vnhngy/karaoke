@@ -23,6 +23,6 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: desktop-${{ github.run_number }}
-          name: Karaoke für Windows (Build ${{ github.run_number }})
+          name: KaraPro für Windows (Build ${{ github.run_number }})
           files: |
             desktop/dist/*.exe

@@ -1,5 +1,7 @@
 const { app, BrowserWindow, WebContentsView, Menu, shell, ipcMain, session } = require('electron');
 const path = require('path');
+// Alte Einstellungen (Raumcode usw.) behalten: Datenordner heißt weiter "Karaoke"
+app.setPath('userData', path.join(app.getPath('appData'), 'Karaoke'));
 
 // Die App lädt die Karaoke-Seite von GitHub Pages. So bleibt sie immer aktuell,
 // und der QR-Code im Fenster zeigt auf dieselbe Adresse, die auch das Handy öffnet.
@@ -96,7 +98,7 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1440, height: 880, minWidth: 900, minHeight: 600,
     backgroundColor: '#070908',
-    title: 'Karaoke',
+    title: 'KaraPro',
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
@@ -129,7 +131,7 @@ function createWindow() {
   });
 
   const menu = Menu.buildFromTemplate([
-    { label: 'Karaoke', submenu: [
+    { label: 'KaraPro', submenu: [
       { label: 'Neu laden', accelerator: 'F5', click: () => win.loadURL(APP_URL) },
       { label: 'Vollbild', accelerator: 'F11', click: () => win.setFullScreen(!win.isFullScreen()) },
       { label: 'Bei YouTube anmelden', click: openLogin },

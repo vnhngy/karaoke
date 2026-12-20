@@ -1,7 +1,7 @@
 {
   "name": "karaoke-desktop",
   "version": "1.0.0",
-  "description": "Karaoke Raum als Desktop-App",
+  "description": "KaraPro als Desktop-App",
   "author": "vnhngy",
   "main": "main.js",
   "scripts": {
@@ -10,7 +10,7 @@
   },
   "build": {
     "appId": "de.vnhngy.karaoke",
-    "productName": "Karaoke",
+    "productName": "KaraPro",
     "directories": {
       "output": "dist"
     },
@@ -30,10 +30,10 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "artifactName": "Karaoke-Setup.${ext}"
+      "artifactName": "KaraPro-Setup.${ext}"
     },
     "portable": {
-      "artifactName": "Karaoke-Portable.${ext}"
+      "artifactName": "KaraPro-Portable.${ext}"
     }
   },
   "devDependencies": {
