@@ -823,6 +823,11 @@ function renderJoin(prefill) {
     proceedJoin(code);
   };
   $('#scanbtn').onclick = () => scanQR(code => proceedJoin(code));
+  // Beim sechsten Zeichen automatisch weiter, ohne extra Tippen
+  $('#jc').addEventListener('input', e => {
+    const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); e.target.value = v;
+    if (v.length === 6) proceedJoin(v);
+  });
   $('#jc').focus();
 }
 /* Name wird nur einmal pro Gerät abgefragt, danach merkt sich die App ihn */
