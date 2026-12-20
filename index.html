@@ -244,7 +244,7 @@ dialog label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var
 .langbtn{justify-content:flex-start;gap:12px;font-size:16px;padding:14px 20px}
 .langchip{cursor:pointer;color:var(--text);display:inline-flex;align-items:center;gap:7px}
 .flag{width:22px;height:15px;border-radius:3px;flex:none;box-shadow:0 0 0 1px #ffffff26;display:block}
-.langbtn{display:flex;align-items:center;justify-content:flex-start;gap:14px;padding-left:26px}
+.langbtn{display:flex;align-items:center;justify-content:center}
 .langbtn .flag{width:30px;height:20px}
 .langtitle{margin:4px 0 6px;font:800 26px/1.2 'DM Sans',system-ui,sans-serif;display:flex;flex-direction:column;gap:6px}
 .langtitle span{font-size:15px;font-weight:500;color:var(--muted)}
@@ -365,7 +365,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-20-2040';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-20-2045';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -1566,7 +1566,7 @@ function langPicker(onDone) {
   const ov = document.createElement('div'); ov.className = 'langov';
   ov.innerHTML = `<div class="card" style="text-align:center"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
     <h1 class="langtitle" data-notr>Sprache wählen<span>Choose language · Chọn ngôn ngữ</span></h1>
-    ${LANGS.map(([c, n]) => `<button class="btn ${c === (LANG || 'de') && LANG ? '' : 'ghost'} langbtn" data-lang="${c}" data-notr>${FLAG[c]}<span>${n}</span></button>`).join('')}
+    ${LANGS.map(([c, n]) => `<button class="btn ${c === (LANG || 'de') && LANG ? '' : 'ghost'} langbtn" data-lang="${c}" data-notr><span>${n}</span></button>`).join('')}
   </div>`;
   ov.onclick = e => { const b = e.target.closest('[data-lang]'); if (!b) { if (LANG && e.target === ov) ov.remove(); return; }
     const was = LANG; LANG = b.dataset.lang; LS.set('kc_lang', LANG); ov.remove();
@@ -1576,7 +1576,7 @@ function langPicker(onDone) {
 function langButton() {
   const cur = LANGS.find(l => l[0] === (LANG || 'de'));
   const b = document.createElement('button'); b.className = 'chip langchip'; b.setAttribute('data-notr', ''); b.type = 'button';
-  b.title = PICK_T[LANG || 'de']; b.innerHTML = FLAG[cur[0]] + '<span>' + cur[0].toUpperCase() + '</span>';
+  b.title = PICK_T[LANG || 'de']; b.textContent = cur[0].toUpperCase();
   b.onclick = () => langPicker(); return b;
 }
 function route() {
