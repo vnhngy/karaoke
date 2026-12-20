@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070908">
 <link rel="manifest" href="manifest.webmanifest">
+<script>if (/[?&]remote/.test(location.search)) document.querySelector('link[rel=manifest]').href = 'manifest-remote.webmanifest';</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -272,6 +273,37 @@ body:has(.topbar) .langchip.fab,body:has(.ghead) .langchip.fab{display:none}
 .uc-name{font:800 18px/1.2 var(--display);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .uc-song{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qnote-wrap{top:100px}
+
+/* Tablet-Fernbedienung */
+.remotepage{min-height:100vh;display:flex;flex-direction:column}
+.rgrid{flex:1;display:grid;grid-template-columns:minmax(300px,1fr) minmax(320px,1.15fr);gap:16px;padding:16px;align-items:start}
+.rcol{display:flex;flex-direction:column;gap:16px;min-width:0}
+.rcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:12px}
+.rnow #r-title{font:700 22px/1.25 var(--display)}
+.rnow #r-singer{color:var(--accent);font-weight:700}
+.rseek{display:flex;align-items:center;gap:10px;font:700 13px var(--code);font-variant-numeric:tabular-nums;color:var(--muted)}
+.rseek[hidden]{display:none}
+.rseek input{flex:1;accent-color:var(--accent);height:28px}
+.rbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rbtns .btn{padding:16px;font-size:17px}
+.rbtns .btn[hidden]{display:none}
+.rvol{display:flex;align-items:center;gap:10px}
+.rvol input{flex:1;accent-color:var(--accent);height:28px}
+.rvol #r-vn{min-width:34px;text-align:right;font:700 14px var(--code);color:var(--muted)}
+.rguests{display:flex;flex-direction:column;gap:8px}
+.rg{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
+.rg .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rg .btn.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
+.rctl .ctl{position:static;height:auto;max-height:none;border:1px solid var(--line);border-radius:var(--r)}
+@media (max-width:820px){.rgrid{grid-template-columns:1fr}}
+.breakhead{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.breakhead b{font:800 clamp(22px,3.2vw,40px)/1 var(--display);color:var(--accent)}
+.breakhead span{color:var(--muted)}
+.breakhead[hidden]{display:none}
+#b-brk{white-space:nowrap}
+#b-brk[hidden]{display:none}
+.stage.brk .steps,.stage.brk #roomstate{display:none}
+#b-brk.on{background:var(--accent);color:#000;border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -328,7 +360,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-20-1840';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-20-1930';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -579,8 +611,10 @@ function createController(api, { isHost }) {
 
 /* ---------- Host ---------- */
 function startHost() {
-  const H = { started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: LS.get('kc_cd', 20), vol: LS.get('kc_vol', 100), stats: LS.get('kc_stats', {}), pop: LS.get('kc_pop', {}) };
+  const H = { brk: false, norep: LS.get('kc_norep', true) !== false, sung: {}, banned: new Set(), started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: LS.get('kc_cd', 20), vol: LS.get('kc_vol', 100), stats: LS.get('kc_stats', {}), pop: LS.get('kc_pop', {}) };
   const users = new Map();
+  const admins = new Map();   // Tablet-Fernbedienungen (mit gültigem Schlüssel)
+  const okKeys = new Set();
   // Neuer Raumcode bei jedem Start der App; Neuladen im selben Fenster behält ihn (sonst fliegen Gäste raus)
   let code = SS.get('kc_room_s') || genCode(); SS.set('kc_room_s', code);
   let net = null, ready = false, player = null, ytReady = null, cdTimer = null, ctl = null;
@@ -604,6 +638,7 @@ function startHost() {
         <div id="player"></div>
         <div class="seekrow" id="seekrow" hidden><span id="seek-cur">0:00</span><input type="range" id="b-seek" min="0" max="100" step="1" value="0" aria-label="Position im Song" title="Position im Song"><span id="seek-dur">0:00</span></div>
         <div class="overlay" id="ov-idle">
+          <div class="breakhead" id="breakhead" hidden><b>Kurze Pause</b><span>Gleich geht es weiter. Ihr könnt schon Songs aussuchen.</span></div>
           <div class="joinbox">
             <div class="qrcol"><div class="qrwrap"><canvas id="qr" width="10" height="10" aria-label="QR-Code zum Beitreten"></canvas></div>
               <div class="guests"><div class="g-who" id="g-who"></div><div class="g-names" id="g-names"></div></div></div>
@@ -631,6 +666,7 @@ function startHost() {
       <div class="nowbar">
         <div class="t"><b id="now-t">Noch nichts in der Warteschlange</b><span id="now-s">Scannt den QR-Code und sucht euch Songs aus.</span></div>
         <input type="range" id="b-vol" min="0" max="100" step="5" aria-label="Lautstärke" title="Lautstärke">
+        <button class="btn sm ghost" id="b-brk" type="button" hidden>Pause nach diesem Song</button>
         <button class="icon-btn" id="b-pp" aria-label="Pause / Weiter">${ico('pause')}</button>
         <button class="icon-btn" id="b-skip" aria-label="Überspringen">${ico('skip')}</button>
         <button class="icon-btn" id="b-full" aria-label="Vollbild">${ico('full')}</button>
@@ -643,6 +679,8 @@ function startHost() {
     <label>Dein Name im Raum<input class="field" id="s-name" maxlength="20"></label>
     <label>YouTube-API-Schlüssel (nur für die Suche, bleibt auf diesem Gerät)<input class="field" id="s-key" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
     <label class="chk"><input type="checkbox" id="s-fair"> Fairer Wechsel zwischen Sängern</label>
+    <label class="chk"><input type="checkbox" id="s-norep"> Gleichen Song nicht doppelt erlauben</label>
+    <p class="muted" style="font-size:13px">Fernbedienung fürs Tablet: <b>vnhngy.github.io/karaoke/?remote=1</b> öffnen und mit deinem Schlüssel anmelden.</p>
     <label>Countdown vor jedem Song<select class="field" id="s-cd"><option value="0">Aus</option><option value="5">5 Sekunden</option><option value="10">10 Sekunden</option><option value="15">15 Sekunden</option><option value="20">20 Sekunden</option><option value="30">30 Sekunden</option></select></label>
     <label>Host-PIN (optional, schützt die Einstellungen; leer lassen = unverändert)<input class="field" id="s-pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="z. B. 1234"></label>
     <button class="btn ghost" type="button" id="s-pin-rm" hidden>PIN entfernen</button>
@@ -693,6 +731,9 @@ function startHost() {
   async function onMsg(d) {
     const from = String(d.from || ''); if (!from) return;
     const reply = m => net.send({ ...m, to: from });
+    if (d.t === 'admin-hello') { adminHello(from, String(d.key || '').toUpperCase().trim()); return; }
+    if (admins.has(from)) { admins.get(from).seen = Date.now(); if (d.t === 'adm') adminCmd(from, d, reply); return; }
+    if (d.uid && H.banned.has(String(d.uid))) { reply({ t: 'kicked' }); return; }
     let u = users.get(from);
     if (d.t === 'hello') {
       const isNew = !u;
@@ -722,7 +763,59 @@ function startHost() {
   }
 
   function snapshot() {
-    return { queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, pop: Object.values(H.pop).sort((a, b) => b.c - a.c).slice(0, 8).map(x => x.v) };
+    return { queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, pop: Object.values(H.pop).sort((a, b) => b.c - a.c).slice(0, 8).map(x => x.v) };
+  }
+  /* Tablet-Fernbedienung: meldet sich mit dem KaraPro-Schlüssel an, danach darf sie alles steuern */
+  async function adminHello(from, key) {
+    const reply = m => net.send({ ...m, to: from });
+    if (!okKeys.has(key)) {
+      try {
+        const r = await fetch(SB_URL + '/rest/v1/rpc/karapro_check_key', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ k: key }) }).then(r => r.json());
+        if (!(r && r.ok)) { reply({ t: 'admin-no' }); return; }
+        okKeys.add(key);
+      } catch { reply({ t: 'admin-no', net: true }); return; }
+    }
+    const isNew = !admins.has(from);
+    admins.set(from, { seen: Date.now() });
+    reply({ t: 'admin-ok' }); reply({ t: 'state', s: snapshot() }); adminInfo();
+    if (isNew) toast('Tablet-Fernbedienung verbunden');
+  }
+  function guestList() {
+    return [...new Map([...users.values()].map(u => [u.uid || u.name, { uid: u.uid, name: u.name }])).values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  }
+  function adminInfo() {
+    if (!admins.size || !ready) return;
+    let t = 0, d = 0; try { if (!H.ext && (H.status === 'playing' || H.status === 'paused')) { d = player.getDuration() || 0; t = player.getCurrentTime() || 0; } } catch {}
+    const now = Date.now();
+    admins.forEach((a, id) => { if (now - a.seen > 20000) { admins.delete(id); return; } net.send({ t: 'adm-info', to: id, users: guestList(), pos: { t, d }, vol: H.vol, code }); });
+  }
+  setInterval(adminInfo, 1000);
+  function kickGuest(uid) {
+    if (!uid) return;
+    H.banned.add(uid);
+    users.forEach((u, k) => { if (u.uid === uid) { users.delete(k); net.send({ t: 'kicked', to: k }); } });
+    H.queue = H.queue.filter(x => x.uid !== uid);
+    broadcast(); adminInfo();
+  }
+  async function adminCmd(from, d, reply) {
+    const a = String(d.a || '');
+    if (a === 'ping') return;
+    if (a === 'pause') doPause();
+    else if (a === 'skip') startNext();
+    else if (a === 'vol') setVol(+d.v || 0);
+    else if (a === 'seek') { try { player.seekTo(Math.max(0, +d.v || 0), true); } catch {} }
+    else if (a === 'start') startSession();
+    else if (a === 'brk') toggleBreak();
+    else if (a === 'move') moveInQueue(String(d.qid), String(d.dir));
+    else if (a === 'moveTo') moveToIndex(String(d.qid), +d.idx || 0);
+    else if (a === 'remove') removeFromQueue(String(d.qid), null);
+    else if (a === 'kick') kickGuest(String(d.uid || ''));
+    else if (a === 'add') { const v = cleanVideo(d.video); if (!v) return; const r = addToQueue(v, String(d.name || 'Host').slice(0, 20) || 'Host', String(d.uid || 'host').slice(0, 16)); reply(r.ok ? { t: 'ok', msg: 'In der Warteschlange' } : { t: 'err', msg: r.msg }); }
+    else if (a === 'search') {
+      try { const r = await ytSearch(String(d.q || '').slice(0, 200), String(d.page || '').slice(0, 120)); reply({ t: 'results', rid: d.rid, items: r.items, next: r.next }); }
+      catch (err) { reply({ t: 'results', rid: d.rid, error: err.message }); }
+    }
+    setTimeout(adminInfo, 150);
   }
   function broadcast() {
     const s = snapshot();
@@ -739,6 +832,10 @@ function startHost() {
   }
 
   function addToQueue(video, singer, uid) {
+    if (H.norep) {
+      if ((H.current && H.current.video.id === video.id && H.status !== 'idle') || H.queue.some(x => x.video.id === video.id)) return { ok: false, msg: 'Dieser Song ist schon in der Warteschlange.' };
+      if (Date.now() - (H.sung[video.id] || 0) < 30 * 60e3) return { ok: false, msg: 'Dieser Song wurde gerade erst gesungen. Such dir einen anderen aus.' };
+    }
     if (H.queue.filter(x => x.uid === uid).length >= 10) return { ok: false, msg: 'Maximal 10 Songs gleichzeitig in der Warteschlange.' };
     const item = { qid: rid(), video, singer, uid };
     let at = H.queue.length;
@@ -854,6 +951,7 @@ function startHost() {
     if (gen !== playGen || !H.current) return;   // inzwischen übersprungen
     { const v = H.current.video, sg = H.current.singer; H.stats[sg] = (H.stats[sg] || 0) + 1; LS.set('kc_stats', H.stats);
       H.pop[v.id] = { v, c: (H.pop[v.id]?.c || 0) + 1 }; const ks = Object.keys(H.pop); if (ks.length > 60) { ks.sort((a, b) => H.pop[a].c - H.pop[b].c).slice(0, ks.length - 60).forEach(k => delete H.pop[k]); } LS.set('kc_pop', H.pop); }
+    H.sung[H.current.video.id] = Date.now();
     try { player.loadVideoById(H.current.video.id); } catch { toast('Player nicht bereit'); }
   }
   function loadYT() {
@@ -912,7 +1010,9 @@ function startHost() {
       ringRun(s.countdown, Math.max(H.cd, s.countdown, 1));
     }
     $('#now-t').textContent = c ? c.video.title : !H.started && s.queue.length ? `${s.queue.length} ${s.queue.length === 1 ? 'Song wartet' : 'Songs warten'} auf den Start` : 'Noch nichts in der Warteschlange';
-    { const sb = $('#b-start'); sb.hidden = H.started; if (!H.started) sb.textContent = s.queue.length ? `Session starten (${s.queue.length} ${s.queue.length === 1 ? 'Song' : 'Songs'})` : 'Session starten'; }
+    { const sb = $('#b-start'); sb.hidden = H.started; if (!H.started) { const w = H.brk ? 'Weiter singen' : 'Session starten'; sb.textContent = s.queue.length ? `${w} (${s.queue.length} ${s.queue.length === 1 ? 'Song' : 'Songs'})` : w; } }
+    $('#breakhead').hidden = !(H.brk && !H.started); st.classList.toggle('brk', H.brk && !H.started);
+    { const bb = $('#b-brk'), on = !!c && s.status !== 'idle'; bb.hidden = !(on && (H.started || H.brk)); bb.textContent = H.brk ? 'Pause aufheben' : 'Pause nach diesem Song'; bb.classList.toggle('on', H.brk); }
     { const cs = $('#cb-singer'); cs.hidden = !(c && (s.status === 'playing' || s.status === 'countdown')); if (c) cs.textContent = '♪ ' + c.singer; }
     $('#now-s').textContent = c ? `${c.singer} singt${s.queue.length ? ' · danach ' + s.queue[0].singer : ''}` : 'Scannt den QR-Code und sucht euch Songs aus.';
     $('#b-pp').innerHTML = ico(s.status === 'paused' ? 'play' : 'pause');
@@ -953,6 +1053,14 @@ function startHost() {
     try { H.status === 'paused' ? player.playVideo() : player.pauseVideo(); } catch {}
   }
   $('#b-pp').onclick = doPause;
+  // Pause nach diesem Song: der laufende Song spielt zu Ende, dann zeigt die Bühne den Pause-Bildschirm
+  function toggleBreak() {
+    if (H.brk) { H.brk = false; H.started = true; toast('Pause aufgehoben'); if (H.status === 'idle') startNext(); else broadcast(); return; }
+    if (!H.started) return;
+    H.brk = true; H.started = false; toast('Nach diesem Song ist Pause.'); broadcast();
+  }
+  function startSession() { if (H.started) return; H.started = true; H.brk = false; unlockAudio(); startNext(); }
+  $('#b-brk').onclick = toggleBreak;
   // Fortschrittsleiste: zeigt, wie weit der Song ist; ziehen oder klicken springt an die Stelle
   const fmtT = x => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
   let seekDrag = false;
@@ -972,10 +1080,11 @@ function startHost() {
   seekEl.addEventListener('pointerup', () => setTimeout(() => { seekDrag = false; $('#seekrow').classList.remove('drag'); }, 300));
   $('#b-full').onclick = () => { const s = $('#stage'); document.fullscreenElement ? document.exitFullscreen() : s.requestFullscreen?.(); };
   if (DESKTOP || CHROMEAPP) $('#unlock').hidden = true;
+  const unlockAudio = () => unlock();
   const unlock = () => { H.unlocked = true; $('#unlock').hidden = true; try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {} };
   $('#unlock').onclick = unlock;
   // Session starten: Gäste können vorher beitreten und Songs wählen, gespielt wird erst nach dem Klick
-  $('#b-start').onclick = () => { H.started = true; unlock(); toast(H.queue.length ? 'Los geht\'s!' : 'Session gestartet. Der erste Song startet, sobald jemand einen auswählt.'); startNext(); };
+  $('#b-start').onclick = () => { H.started = true; H.brk = false; unlock(); toast(H.queue.length ? 'Los geht\'s!' : 'Session gestartet. Der erste Song startet, sobald jemand einen auswählt.'); startNext(); };
   addEventListener('pointerdown', unlock, { once: true });
 
   const dlg = $('#dlg');
@@ -990,7 +1099,7 @@ function startHost() {
   $('#settings').onclick = async () => {
     const pin = LS.get('kc_pin', '');
     if (pin) { const v = await askPin(); if (v === null) return; if ((await sha(v)) !== pin) { toast('Falsche PIN.'); return; } }
-    $('#s-name').value = me.name; $('#s-key').value = LS.get('kc_key', ''); $('#s-fair').checked = H.fair;
+    $('#s-name').value = me.name; $('#s-key').value = LS.get('kc_key', ''); $('#s-fair').checked = H.fair; $('#s-norep').checked = H.norep;
     $('#s-cd').value = String(H.cd); $('#s-pin').value = ''; $('#s-pin-rm').hidden = !pin;
     $('#s-quota').textContent = 'Suchlimit heute: etwa ' + quotaUsed() + ' von 10.000 genutzt (eine Suche kostet 100).';
     dlg.showModal(); ytState();
@@ -1027,6 +1136,7 @@ function startHost() {
     me.name = $('#s-name').value.trim(); LS.set('kc_name', me.name);
     LS.set('kc_key', $('#s-key').value.trim());
     H.fair = $('#s-fair').checked; LS.set('kc_fair', H.fair);
+    H.norep = $('#s-norep').checked; LS.set('kc_norep', H.norep);
     H.cd = +$('#s-cd').value; LS.set('kc_cd', H.cd);
     { const pv = $('#s-pin').value.trim(); if (pv) sha(pv).then(h => LS.set('kc_pin', h)); }
     toast('Gespeichert');
@@ -1165,7 +1275,7 @@ function renderGuest(code) {
   };
   const pending = new Map();
   let lastNote = '';
-  let subscribed = false, lastState = 0, since = Date.now();
+  let subscribed = false, lastState = 0, since = Date.now(), kicked = false;
   const alive = () => Date.now() - lastState < 13000;
 
   const net = openChannel(code, 'guest', d => {
@@ -1177,10 +1287,15 @@ function renderGuest(code) {
     }
     else if (d.t === 'results') { const p = pending.get(d.rid); if (p) { pending.delete(d.rid); d.error ? p.rej(new Error(d.error)) : p.res({ items: d.items || [], next: d.next || '' }); } }
     else if (d.t === 'err') toast(d.msg);
-  }, st => { subscribed = st === 'SUBSCRIBED'; if (subscribed) hello(); });
+    else if (d.t === 'kicked' && !kicked) {
+      kicked = true; try { net.close(); } catch {}
+      $('#app').innerHTML = `<div class="center"><div class="card"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><h1 class="display">Du wurdest entfernt</h1><p class="muted">Der Host hat dich aus diesem Raum entfernt.</p><a class="btn" style="text-decoration:none" href="${esc(location.pathname)}?j=1">OK</a></div></div>`;
+    }
+  }, st => { subscribed = st === 'SUBSCRIBED'; if (subscribed && !kicked) hello(); });
 
-  const hello = () => net.send({ t: 'hello', from: clientId, to: 'host', name: me.name, uid: me.uid });
+  const hello = () => !kicked && net.send({ t: 'hello', from: clientId, to: 'host', name: me.name, uid: me.uid });
   const send = m => {
+    if (kicked) return false;
     if (!alive()) { toast('Keine Verbindung zum Raum.'); return false; }
     net.send({ ...m, from: clientId, to: 'host', name: me.name, uid: me.uid }); return true;
   };
@@ -1204,8 +1319,9 @@ function renderGuest(code) {
   addEventListener('online', () => { if (subscribed) hello(); });
   // Anmelden, bis der Host antwortet, danach alle 5 s melden
   let tk = 0;
-  setInterval(() => { tk++; if (subscribed && (!alive() || tk % 3 === 0)) hello(); }, 2000);
+  setInterval(() => { tk++; if (!kicked && subscribed && (!alive() || tk % 3 === 0)) hello(); }, 2000);
   setInterval(() => {
+    if (kicked) return;
     const ok = alive();
     $('#gd').classList.toggle('ok', ok);
     const gc = $('#gconn');
@@ -1220,6 +1336,151 @@ function renderGuest(code) {
   }, 1000);
 }
 
+/* ---------- Tablet-Fernbedienung für den Host ----------
+   Verbindet sich mit dem Raum am PC und meldet sich mit dem KaraPro-Schlüssel an.
+   Danach: Pause, Lautstärke, Position im Song, Überspringen, Session starten/Pause,
+   Warteschlange sortieren, Songs hinzufügen, Gäste sehen und entfernen. */
+function renderRemote(msg) {
+  document.title = 'KaraPro Fernbedienung';
+  const key = LS.get('kc_hostkey', ''), last = LS.get('kc_remote_room', '');
+  $('#app').innerHTML = `<div class="center"><form class="card" id="rf" autocomplete="off">
+    <span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
+    <h1 class="display">Fernbedienung</h1>
+    <p class="muted">Steuere KaraPro am PC von deinem Tablet aus.</p>
+    <label class="muted" style="font-size:13px">Raumcode (steht am PC)</label>
+    <input class="field codeinput" id="rc" maxlength="6" placeholder="······" aria-label="Raumcode" autocapitalize="characters" spellcheck="false" value="${esc(last)}">
+    <label class="muted" style="font-size:13px">Dein KaraPro-Schlüssel</label>
+    <input class="field" id="rk" maxlength="20" placeholder="KARA-0000-0000-0000" aria-label="Schlüssel" autocapitalize="characters" spellcheck="false" value="${esc(key)}" style="text-align:center;font:700 18px var(--code);letter-spacing:.05em;text-transform:uppercase">
+    <p class="muted" id="rmsg" style="color:var(--danger)">${esc(msg || '')}</p>
+    <button class="btn" type="submit">Verbinden</button>
+  </form></div>`;
+  const rc = $('#rc');
+  rc.addEventListener('input', () => { rc.value = rc.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); });
+  $('#rf').onsubmit = e => {
+    e.preventDefault();
+    const code = rc.value.trim().toUpperCase(), k = $('#rk').value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(code)) return void ($('#rmsg').textContent = 'Der Raumcode hat 6 Zeichen.');
+    if (!/^KARA-\d{4}-\d{4}-\d{4}$/.test(k)) return void ($('#rmsg').textContent = 'Der Schlüssel sieht so aus: KARA-1234-5678-9012');
+    LS.set('kc_remote_room', code); LS.set('kc_hostkey', k);
+    remoteConnect(code, k);
+  };
+  if (!last) rc.focus();
+}
+function remoteConnect(code, key) {
+  $('#rmsg').textContent = 'Verbinde …'; $('#rmsg').style.color = 'var(--muted)';
+  let done = false, built = null, lastSeen = 0;
+  const pending = new Map();
+  const net = openChannel(code, 'guest', d => {
+    if (d.t === 'admin-ok') { lastSeen = Date.now(); if (!done) { done = true; built = buildRemote(code, key, net, pending, () => lastSeen); } }
+    else if (d.t === 'admin-no' && !done) { done = true; net.close(); renderRemote(d.net ? 'Der PC konnte deinen Schlüssel nicht prüfen. Prüfe das Internet am PC.' : 'Dieser Schlüssel ist ungültig oder gesperrt.'); }
+    else if (!built) return;
+    else if (d.t === 'state') { lastSeen = Date.now(); built.state(d.s); }
+    else if (d.t === 'adm-info') { lastSeen = Date.now(); built.info(d); }
+    else if (d.t === 'results') { const p = pending.get(d.rid); if (p) { pending.delete(d.rid); d.error ? p.rej(new Error(d.error)) : p.res({ items: d.items || [], next: d.next || '' }); } }
+    else if (d.t === 'err') toast(d.msg);
+    else if (d.t === 'ok') toast(d.msg);
+  }, st => { if (st === 'SUBSCRIBED') net.send({ t: 'admin-hello', key, from: clientId, to: 'host' }); });
+  setTimeout(() => { if (!done) { done = true; net.close(); renderRemote('Kein KaraPro mit diesem Raumcode gefunden. Läuft KaraPro am PC?'); } }, 9000);
+}
+function buildRemote(code, key, net, pending, seen) {
+  const cmd = (a, x = {}) => net.send({ t: 'adm', a, ...x, from: clientId, to: 'host' });
+  $('#app').innerHTML = `<div class="remotepage">
+    <header class="ghead"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><span class="chip">Raum <b>${esc(code)}</b></span><span class="chip">Fernbedienung</span><span class="spacer"></span><span class="dot" id="rd"></span><span id="langslot"></span><a class="icon-btn" href="?remote=1" aria-label="Trennen">✕</a></header>
+    <div class="rgrid">
+      <div class="rcol">
+        <div class="rcard rnow">
+          <div class="eyebrow" id="r-stat">Bereit</div>
+          <b id="r-title">Noch nichts in der Warteschlange</b>
+          <span id="r-singer" data-notr></span>
+          <div class="rseek" id="r-seekrow"><span id="r-cur">0:00</span><input type="range" id="r-seek" min="0" max="100" value="0" aria-label="Position im Song"><span id="r-dur">0:00</span></div>
+          <div class="rbtns">
+            <button class="btn" id="r-pp">Pause</button>
+            <button class="btn ghost" id="r-skip">Überspringen</button>
+          </div>
+          <div class="rvol"><button class="icon-btn" id="r-vd" aria-label="Leiser">−</button><input type="range" id="r-vol" min="0" max="100" step="5" aria-label="Lautstärke"><button class="icon-btn" id="r-vu" aria-label="Lauter">+</button><span id="r-vn">100</span></div>
+          <div class="rbtns">
+            <button class="btn" id="r-start">Session starten</button>
+            <button class="btn ghost" id="r-brk">Pause nach diesem Song</button>
+          </div>
+        </div>
+        <div class="rcard">
+          <div class="eyebrow" id="r-gh">Gäste</div>
+          <div class="rguests" id="r-guests"></div>
+        </div>
+      </div>
+      <div class="rcol rctl"></div>
+    </div>
+  </div>`;
+  $('#langslot')?.replaceWith(langButton());
+  let st = { queue: [], current: null, status: 'idle' }, pos = { t: 0, d: 0 }, dragSeek = false, dragVol = false, kickArm = '', kickT = 0;
+  const fmt = x => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
+  const api = {
+    roomCode: () => code,
+    search: (q, page = '') => new Promise((res, rej) => {
+      const id = rid(); pending.set(id, { res, rej });
+      cmd('search', { q, page, rid: id });
+      setTimeout(() => { if (pending.delete(id)) rej(new Error('Keine Antwort vom Raum. Versuch es noch einmal.')); }, 15000);
+    }),
+    add: v => { cmd('add', { video: v, name: me.name || 'Host', uid: me.uid }); return true; },
+    remove: qid => cmd('remove', { qid }),
+    move: (qid, dir) => cmd('move', { qid, dir }),
+    moveTo: (qid, idx) => cmd('moveTo', { qid, idx })
+  };
+  const ctl = createController(api, { isHost: true });
+  $('.rctl').appendChild(ctl.el);
+  const render = () => {
+    const c = st.current, live = !!c && st.status !== 'idle';
+    $('#r-stat').textContent = st.status === 'countdown' ? `Startet gleich (${st.countdown})` : st.status === 'paused' ? 'Pausiert' : live ? 'Läuft gerade' : st.brk ? 'Kurze Pause' : !st.started ? 'Session noch nicht gestartet' : 'Bereit';
+    $('#r-title').textContent = c ? c.video.title : 'Noch nichts in der Warteschlange';
+    $('#r-singer').textContent = c ? '♪ ' + c.singer : '';
+    $('#r-pp').textContent = st.status === 'paused' ? 'Weiter' : st.status === 'countdown' ? 'Jetzt starten' : 'Pause';
+    $('#r-pp').disabled = !live; $('#r-skip').disabled = !c && !st.queue.length;
+    const sb = $('#r-start'); sb.hidden = !!st.started; sb.textContent = (st.brk ? 'Weiter singen' : 'Session starten') + (st.queue.length ? ` (${st.queue.length} ${st.queue.length === 1 ? 'Song' : 'Songs'})` : '');
+    const bb = $('#r-brk'); bb.hidden = !(live && (st.started || st.brk)); bb.textContent = st.brk ? 'Pause aufheben' : 'Pause nach diesem Song';
+    $('#r-seekrow').hidden = !(live && st.status !== 'countdown' && pos.d > 0);
+  };
+  const renderPos = () => {
+    if (!dragSeek && pos.d > 0) { $('#r-seek').max = String(Math.floor(pos.d)); $('#r-seek').value = String(Math.floor(pos.t)); $('#r-cur').textContent = fmt(pos.t); $('#r-dur').textContent = fmt(pos.d); }
+    render();
+  };
+  const renderGuestsR = users => {
+    $('#r-gh').textContent = users.length ? `Gäste (${users.length})` : 'Gäste';
+    $('#r-guests').innerHTML = users.length ? users.map(u => `<div class="rg"><span class="nm">${esc(u.name)}</span><button class="btn sm ghost${kickArm === u.uid ? ' armed' : ''}" data-kick="${esc(u.uid)}">${kickArm === u.uid ? 'Wirklich entfernen?' : 'Entfernen'}</button></div>`).join('') : '<p class="muted">Noch niemand im Raum</p>';
+  };
+  let lastUsers = [];
+  $('#r-guests').onclick = e => {
+    const b = e.target.closest('[data-kick]'); if (!b) return;
+    const uid = b.dataset.kick;
+    if (kickArm !== uid || Date.now() > kickT) { kickArm = uid; kickT = Date.now() + 4000; renderGuestsR(lastUsers); setTimeout(() => { if (kickArm === uid && Date.now() > kickT) { kickArm = ''; renderGuestsR(lastUsers); } }, 4100); return; }
+    kickArm = ''; cmd('kick', { uid }); toast('Gast entfernt');
+  };
+  $('#r-pp').onclick = () => cmd('pause');
+  let skipArm = 0;
+  $('#r-skip').onclick = () => {
+    if ((st.status === 'playing' || st.status === 'paused') && Date.now() > skipArm) { skipArm = Date.now() + 3000; toast('Nochmal drücken zum Überspringen'); return; }
+    skipArm = 0; cmd('skip');
+  };
+  $('#r-start').onclick = () => cmd('start');
+  $('#r-brk').onclick = () => cmd('brk');
+  const vol = $('#r-vol');
+  const setV = v => { v = Math.max(0, Math.min(100, Math.round(v))); vol.value = v; $('#r-vn').textContent = v; cmd('vol', { v }); };
+  vol.oninput = () => { dragVol = true; $('#r-vn').textContent = vol.value; };
+  vol.onchange = () => { setV(+vol.value); setTimeout(() => { dragVol = false; }, 600); };
+  $('#r-vd').onclick = () => setV(+vol.value - 10);
+  $('#r-vu').onclick = () => setV(+vol.value + 10);
+  const sk = $('#r-seek');
+  sk.oninput = () => { dragSeek = true; $('#r-cur').textContent = fmt(+sk.value); };
+  sk.onchange = () => { cmd('seek', { v: +sk.value }); pos.t = +sk.value; setTimeout(() => { dragSeek = false; }, 1200); };
+  setInterval(() => { cmd('ping'); $('#rd').classList.toggle('ok', Date.now() - seen() < 5000); }, 2000);
+  setInterval(() => { if (Date.now() - seen() > 6000) net.send({ t: 'admin-hello', key, from: clientId, to: 'host' }); }, 3000);
+  try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {}
+  render();
+  return {
+    state(s) { st = s || st; ctl.update(st); render(); },
+    info(d) { pos = d.pos || pos; if (!dragVol) { vol.value = d.vol; $('#r-vn').textContent = d.vol; } const u = d.users || []; const k = JSON.stringify(u); if (k !== JSON.stringify(lastUsers)) { lastUsers = u; renderGuestsR(u); } renderPos(); }
+  };
+}
+
 /* ---------- Start ---------- */
 { let awakeT; const wake = () => { const s = document.getElementById('stage'); if (!s) return; s.classList.add('awake'); window.__kcOnAwake?.(); clearTimeout(awakeT); awakeT = setTimeout(() => { s.classList.remove('awake'); window.__kcOnAwake?.(); }, 4000); };
   addEventListener('mousemove', wake); addEventListener('keydown', wake); addEventListener('touchstart', wake, { passive: true }); }
@@ -1229,9 +1490,13 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !DESK
    (Textknoten und placeholder/aria-label/title). Songtitel und Namen werden nicht übersetzt. */
 const LANGS = [['de', 'Deutsch', '🇩🇪'], ['en', 'English', '🇬🇧'], ['vi', 'Tiếng Việt', '🇻🇳']];
 let LANG = LS.get('kc_lang', '');
-const I18N = { en: {"Abbrechen": "Cancel", "Abmelden": "Log out", "Admin-Passwort": "Admin password", "Aktuelles Passwort": "Current password", "Alle in die Warteschlange": "Add all to queue", "Als Nächstes": "Up next", "Als nächstes": "Play next", "Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.": "The host has no YouTube key yet: text search works once it is entered in the host settings. You can already paste a YouTube link.", "Anmelden": "Log in", "Auf der Bühne": "On stage", "Auf diesem Gerät angemeldet bleiben": "Stay logged in on this device", "Aus": "Off", "Aus Playlist entfernt": "Removed from playlist", "Bei YouTube anmelden": "Sign in to YouTube", "Beitreten": "Join", "Beliebt in diesem Raum": "Popular in this room", "Bitte gib deinen Namen ein.": "Please enter your name.", "Bitte gib einen Namen ein.": "Please enter a name.", "Code kopieren": "Copy code", "Code kopiert.": "Code copied.", "Countdown vor jedem Song": "Countdown before each song", "Das Passwort stimmt nicht.": "The password is wrong.", "Das Tageslimit der YouTube-Suche ist erreicht. Morgen geht es weiter, oder füge einen YouTube-Link ein.": "The daily YouTube search limit has been reached. It resets tomorrow, or paste a YouTube link.", "Das aktuelle Passwort stimmt nicht.": "The current password is wrong.", "Das hat nicht geklappt": "That didn't work", "Das ist kein KaraPro-QR-Code.": "This is not a KaraPro QR code.", "Das neue Passwort braucht mindestens 8 Zeichen.": "The new password needs at least 8 characters.", "Dein Name": "Your name", "Dein Name im Raum": "Your name in the room", "Deinen Song wirklich überspringen?": "Really skip your song?", "Der Raumcode hat 6 Zeichen.": "The room code has 6 characters.", "Der Schlüssel sieht so aus: KARA-1234-5678-9012": "The key looks like this: KARA-1234-5678-9012", "Die beiden neuen Passwörter sind nicht gleich.": "The two new passwords don't match.", "Dieser Schlüssel ist ungültig oder gesperrt.": "This key is invalid or blocked.", "Dieses Video lässt sich nicht abspielen. Nächster Song.": "This video can't be played. Next song.", "Dieses Video lässt sich nicht einbetten. Nächster Song.": "This video can't be embedded. Next song.", "Du bist als Nächster dran!": "You're up next!", "Du bist dran! Gleich geht es los.": "It's your turn! Starting soon.", "Du singst:": "You're singing:", "Du willst nur mitsingen? Scanne den QR-Code am Bildschirm oder öffne": "Just want to sing along? Scan the QR code on the screen or open", "Eigenen Raum erstellen": "Create your own room", "Einstellungen": "Settings", "Entfernen": "Remove", "Entsperren": "Unblock", "Entsperrt": "Unblocked", "Erneut verbinden": "Reconnect", "Fairer Wechsel zwischen Sängern": "Fair rotation between singers", "Falsche PIN.": "Wrong PIN.", "Favoriten": "Favorites", "Freigeschaltet": "Unlocked", "Freischalten": "Unlock", "Gast": "Guest", "Gelöscht": "Deleted", "Gesperrt": "Blocked", "Gesperrt. Beim nächsten Start ist die Person ausgesperrt.": "Blocked. This person is locked out from the next start.", "Gespeichert": "Saved", "Gesungen heute": "Sung today", "Gib deinen persönlichen Schlüssel ein. Du musst das nur einmal machen.": "Enter your personal key. You only need to do this once.", "Gib oben einen Namen ein und erstelle den ersten.": "Enter a name above and create the first one.", "Großen QR-Code zeigen (Taste Q)": "Show large QR code (key Q)", "Halte die Kamera auf den QR-Code am Bildschirm.": "Point the camera at the QR code on the screen.", "Hier verwaltest du die Schlüssel für KaraPro.": "Manage the keys for KaraPro here.", "Host-PIN (optional, schützt die Einstellungen; leer lassen = unverändert)": "Host PIN (optional, protects the settings; leave empty = unchanged)", "In deiner Playlist gespeichert": "Saved to your playlist", "In der Warteschlange": "Added to queue", "In die Warteschlange": "Add to queue", "Jetzt starten": "Start now", "Kamera nicht verfügbar. Gib den Code per Hand ein.": "Camera not available. Enter the code by hand.", "Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder gib den Code per Hand ein.": "Camera access not allowed. Allow the camera in the settings or enter the code by hand.", "KaraPro freischalten": "Unlock KaraPro", "Keine Antwort vom Raum. Versuch es noch einmal.": "No answer from the room. Please try again.", "Keine Karaoke-Videos dazu. Probier einen anderen Suchbegriff.": "No karaoke videos found. Try a different search.", "Keine Verbindung zum Raum": "No connection to room", "Keine Verbindung zum Raum.": "No connection to the room.", "Keine Verbindung zum Raum. Warte kurz oder prüfe den Raumcode.": "No connection to the room. Wait a moment or check the room code.", "Keine Verbindung zum Server. Neuer Versuch …": "No connection to the server. Retrying …", "Keine Verbindung zur Schlüsselprüfung.": "Can't reach the key check.", "Keine Verbindung. Prüfe das Internet und versuch es nochmal.": "No connection. Check the internet and try again.", "Keine Verbindung. Prüfe das Internet.": "No connection. Check the internet.", "Klappt der QR-Code nicht? Öffne": "QR code not working? Open", "Kopieren": "Copy", "Kopieren nicht möglich.": "Copying not possible.", "Lade …": "Loading …", "Lauter": "Louder", "Lautstärke": "Volume", "Leiser": "Quieter", "Link kopiert.": "Link copied.", "Los geht's": "Let's go", "Los geht's!": "Let's go!", "Löschen": "Delete", "Mach dich bereit": "Get ready", "Maximal 10 Songs gleichzeitig in der Warteschlange.": "At most 10 songs in the queue at once.", "Mehr Ergebnisse laden": "Load more results", "Meine Playlist": "My playlist", "Mit der Kamera scannen · zum Schließen klicken oder Esc": "Scan with the camera · click or press Esc to close", "Mit der Handykamera scannen": "Scan with your phone camera", "Nach oben": "Move up", "Nach unten": "Move down", "Name der Person": "Person's name", "Namen eingeben": "Enter your name", "Neue Version verfügbar – jetzt neu laden": "New version available – reload now", "Neuen Zufallscode erzeugen": "Create new random code", "Neues Passwort": "New password", "Neues Passwort (mindestens 8 Zeichen)": "New password (at least 8 characters)", "Neues Passwort gespeichert": "New password saved", "Neues Passwort wiederholen": "Repeat new password", "Nicht du? Tipp einfach deinen eigenen Namen ein.": "Not you? Just type your own name.", "Nichts gefunden": "Nothing found", "Noch keine Favoriten": "No favorites yet", "Noch keine Schlüssel": "No keys yet", "Noch nichts in der Warteschlange": "Nothing in the queue yet", "Noch niemand dran": "Nobody's up yet", "Noch niemand im Raum": "Nobody in the room yet", "Noch niemand.": "Nobody yet.", "Nochmal drücken zum Überspringen": "Press again to skip", "Nochmal klicken: alle Gäste brauchen dann den neuen Code": "Click again: all guests will need the new code", "Nur wer gerade singt, kann den Song steuern.": "Only the current singer can control the song.", "Oder": "Or", "PIN eingeben": "Enter PIN", "PIN entfernen": "Remove PIN", "PIN entfernt": "PIN removed", "Passwort speichern": "Save password", "Passwort ändern": "Change password", "Pause": "Pause", "Pause / Weiter": "Pause / Resume", "Pausiert": "Paused", "Person": "person", "Personen": "people", "Player nicht bereit": "Player not ready", "Playlist": "Playlist", "Premium: einmal bei YouTube anmelden, danach bleibt es in diesem Fenster gespeichert.": "Premium: sign in to YouTube once, then it stays saved in this window.", "Prüfe …": "Checking …", "QR-Code groß (Taste Q)": "Large QR code (key Q)", "QR-Code mit der Handykamera scannen": "Scan the QR code with your phone camera", "QR-Code scannen": "Scan QR code", "QR-Code zum Beitreten": "QR code to join", "Raum": "Room", "Raum beitreten": "Join room", "Raum ist offen. Mitsänger können beitreten.": "Room is open. Singers can join.", "Raum nicht gefunden": "Room not found", "Raum verlassen": "Leave room", "Raumcode": "Room code", "Raumcode zeigen": "Show room code", "Scannt den QR-Code und sucht euch Songs aus.": "Scan the QR code and pick your songs.", "Schließen": "Close", "Schlüssel": "Keys", "Schlüssel erstellen": "Create key", "Schlüssel verwalten (Admin)": "Manage keys (admin)", "Session starten": "Start session", "Song": "Song", "Song oder YouTube-Link …": "Song or YouTube link …", "Song suchen": "Search song", "Song suchen und in die Warteschlange legen": "Search a song and add it to the queue", "Songs": "Songs", "Sperren": "Block", "Speichere …": "Saving …", "Speichern": "Save", "Startet gleich": "Starting soon", "Statistik zurückgesetzt": "Statistics reset", "Such dir einen Song aus, du kannst gleich loslegen.": "Pick a song, you can start right away.", "Suche": "Search", "Suche Raum …": "Looking for room …", "Suche nach Titel oder Künstler. Es erscheinen nur Videos mit „Karaoke“ im Titel.": "Search by title or artist. Only videos with “karaoke” in the title appear.", "Suche nicht möglich: Im Host-Fenster unter Einstellungen fehlt der YouTube-API-Schlüssel. Du kannst aber einen YouTube-Link einfügen.": "Search not possible: the YouTube API key is missing in the host settings. You can still paste a YouTube link.", "Suchen": "Search", "Teilen": "Share", "Teilen nicht möglich.": "Sharing not possible.", "Tippe bei einem Song auf das Herz, um ihn hier zu speichern. Die Playlist gehört nur dir.": "Tap the heart on a song to save it here. The playlist is yours alone.", "Ton aktivieren": "Enable sound", "Verbinde …": "Connecting …", "Verbunden": "Connected", "Video nicht gefunden oder nicht abspielbar.": "Video not found or not playable.", "Vollbild": "Fullscreen", "Warteschlange": "Queue", "Was singst du heute?": "What are you singing today?", "Weiter": "Continue", "Wer hat wie oft gesungen?": "Who sang how often?", "Wie heißt du?": "What's your name?", "Wirklich?": "Sure?", "YouTube-API-Schlüssel (nur für die Suche, bleibt auf diesem Gerät)": "YouTube API key (only for search, stays on this device)", "YouTube-Player lädt nicht. Prüfe die Internetverbindung. Nächster Song.": "YouTube player isn't loading. Check the internet connection. Next song.", "YouTube-Suche fehlgeschlagen.": "YouTube search failed.", "Zu viele falsche Versuche. Bitte warte 15 Minuten.": "Too many wrong attempts. Please wait 15 minutes.", "Zuletzt gesungen": "Recently sung", "Zum Beitreten scannen": "Scan to join", "Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.": "To reorder, drag a song with the mouse or use the arrows.", "Zum Verschieben ziehen": "Drag to move", "Zurück zu KaraPro": "Back to KaraPro", "Zurücksetzen": "Reset", "am Handy und gib den Code ein.": "on your phone and enter the code.", "oder einen anderen Code eingeben:": "or enter another code:", "öffnen und den Code eingeben.": "and enter the code.", "Überspringen": "Skip", "Aktiv": "Active", "Im Raum:": "In the room:", "Unbekannter Song": "Unknown song", "Session gestartet. Der erste Song startet, sobald jemand einen auswählt.": "Session started. The first song starts as soon as someone picks one.", "noch nie gestartet": "never started", "KaraPro Admin": "KaraPro Admin", "Neuer Schlüssel für": "New key for", "Sprache": "Language", "Sprache wählen": "Choose language", "Jetzt singt": "Now singing", "Gleich dran": "Up shortly", "Gleich als Nächstes": "Coming up next", "Position im Song": "Song position", "QR-Code": "QR code"},
- vi: {"Abbrechen": "Hủy", "Abmelden": "Đăng xuất", "Admin-Passwort": "Mật khẩu quản trị", "Aktuelles Passwort": "Mật khẩu hiện tại", "Alle in die Warteschlange": "Thêm tất cả vào hàng chờ", "Als Nächstes": "Tiếp theo", "Als nächstes": "Phát tiếp theo", "Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.": "Máy chủ chưa có khóa YouTube: tìm kiếm chỉ hoạt động sau khi nhập trong cài đặt của máy chủ. Bạn vẫn có thể dán liên kết YouTube.", "Anmelden": "Đăng nhập", "Auf der Bühne": "Đang hát", "Auf diesem Gerät angemeldet bleiben": "Duy trì đăng nhập trên thiết bị này", "Aus": "Tắt", "Aus Playlist entfernt": "Đã xóa khỏi danh sách phát", "Bei YouTube anmelden": "Đăng nhập YouTube", "Beitreten": "Tham gia", "Beliebt in diesem Raum": "Phổ biến trong phòng này", "Bitte gib deinen Namen ein.": "Vui lòng nhập tên của bạn.", "Bitte gib einen Namen ein.": "Vui lòng nhập tên.", "Code kopieren": "Sao chép mã", "Code kopiert.": "Đã sao chép mã.", "Countdown vor jedem Song": "Đếm ngược trước mỗi bài", "Das Passwort stimmt nicht.": "Mật khẩu không đúng.", "Das Tageslimit der YouTube-Suche ist erreicht. Morgen geht es weiter, oder füge einen YouTube-Link ein.": "Đã đạt giới hạn tìm kiếm YouTube hôm nay. Ngày mai sẽ dùng lại được, hoặc dán liên kết YouTube.", "Das aktuelle Passwort stimmt nicht.": "Mật khẩu hiện tại không đúng.", "Das hat nicht geklappt": "Không thành công", "Das ist kein KaraPro-QR-Code.": "Đây không phải mã QR của KaraPro.", "Das neue Passwort braucht mindestens 8 Zeichen.": "Mật khẩu mới cần ít nhất 8 ký tự.", "Dein Name": "Tên của bạn", "Dein Name im Raum": "Tên của bạn trong phòng", "Deinen Song wirklich überspringen?": "Bạn thật sự muốn bỏ qua bài của mình?", "Der Raumcode hat 6 Zeichen.": "Mã phòng có 6 ký tự.", "Der Schlüssel sieht so aus: KARA-1234-5678-9012": "Khóa có dạng: KARA-1234-5678-9012", "Die beiden neuen Passwörter sind nicht gleich.": "Hai mật khẩu mới không khớp.", "Dieser Schlüssel ist ungültig oder gesperrt.": "Khóa này không hợp lệ hoặc đã bị khóa.", "Dieses Video lässt sich nicht abspielen. Nächster Song.": "Không phát được video này. Chuyển bài tiếp theo.", "Dieses Video lässt sich nicht einbetten. Nächster Song.": "Video này không thể nhúng. Chuyển bài tiếp theo.", "Du bist als Nächster dran!": "Bạn là người hát tiếp theo!", "Du bist dran! Gleich geht es los.": "Đến lượt bạn! Sắp bắt đầu.", "Du singst:": "Bạn đang hát:", "Du willst nur mitsingen? Scanne den QR-Code am Bildschirm oder öffne": "Chỉ muốn hát cùng? Quét mã QR trên màn hình hoặc mở", "Eigenen Raum erstellen": "Tạo phòng riêng", "Einstellungen": "Cài đặt", "Entfernen": "Xóa", "Entsperren": "Mở khóa", "Entsperrt": "Đã mở khóa", "Erneut verbinden": "Kết nối lại", "Fairer Wechsel zwischen Sängern": "Luân phiên công bằng giữa các ca sĩ", "Falsche PIN.": "Sai mã PIN.", "Favoriten": "Yêu thích", "Freigeschaltet": "Đã kích hoạt", "Freischalten": "Kích hoạt", "Gast": "Khách", "Gelöscht": "Đã xóa", "Gesperrt": "Đã khóa", "Gesperrt. Beim nächsten Start ist die Person ausgesperrt.": "Đã khóa. Người này sẽ bị chặn từ lần khởi động tiếp theo.", "Gespeichert": "Đã lưu", "Gesungen heute": "Đã hát hôm nay", "Gib deinen persönlichen Schlüssel ein. Du musst das nur einmal machen.": "Nhập khóa cá nhân của bạn. Chỉ cần làm một lần.", "Gib oben einen Namen ein und erstelle den ersten.": "Nhập tên ở trên và tạo khóa đầu tiên.", "Großen QR-Code zeigen (Taste Q)": "Hiện mã QR lớn (phím Q)", "Halte die Kamera auf den QR-Code am Bildschirm.": "Hướng camera vào mã QR trên màn hình.", "Hier verwaltest du die Schlüssel für KaraPro.": "Quản lý khóa KaraPro tại đây.", "Host-PIN (optional, schützt die Einstellungen; leer lassen = unverändert)": "Mã PIN máy chủ (tùy chọn, bảo vệ cài đặt; để trống = không đổi)", "In deiner Playlist gespeichert": "Đã lưu vào danh sách phát của bạn", "In der Warteschlange": "Đã thêm vào hàng chờ", "In die Warteschlange": "Thêm vào hàng chờ", "Jetzt starten": "Bắt đầu ngay", "Kamera nicht verfügbar. Gib den Code per Hand ein.": "Không có camera. Hãy nhập mã thủ công.", "Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder gib den Code per Hand ein.": "Không được phép dùng camera. Hãy cho phép camera trong cài đặt hoặc nhập mã thủ công.", "KaraPro freischalten": "Kích hoạt KaraPro", "Keine Antwort vom Raum. Versuch es noch einmal.": "Phòng không phản hồi. Vui lòng thử lại.", "Keine Karaoke-Videos dazu. Probier einen anderen Suchbegriff.": "Không có video karaoke nào. Hãy thử từ khóa khác.", "Keine Verbindung zum Raum": "Không kết nối được phòng", "Keine Verbindung zum Raum.": "Không kết nối được với phòng.", "Keine Verbindung zum Raum. Warte kurz oder prüfe den Raumcode.": "Không kết nối được với phòng. Chờ một chút hoặc kiểm tra mã phòng.", "Keine Verbindung zum Server. Neuer Versuch …": "Không kết nối được máy chủ. Đang thử lại …", "Keine Verbindung zur Schlüsselprüfung.": "Không kết nối được để kiểm tra khóa.", "Keine Verbindung. Prüfe das Internet und versuch es nochmal.": "Không có kết nối. Kiểm tra internet và thử lại.", "Keine Verbindung. Prüfe das Internet.": "Không có kết nối. Kiểm tra internet.", "Klappt der QR-Code nicht? Öffne": "Mã QR không hoạt động? Mở", "Kopieren": "Sao chép", "Kopieren nicht möglich.": "Không thể sao chép.", "Lade …": "Đang tải …", "Lauter": "To hơn", "Lautstärke": "Âm lượng", "Leiser": "Nhỏ hơn", "Link kopiert.": "Đã sao chép liên kết.", "Los geht's": "Bắt đầu", "Los geht's!": "Bắt đầu nào!", "Löschen": "Xóa", "Mach dich bereit": "Chuẩn bị", "Maximal 10 Songs gleichzeitig in der Warteschlange.": "Tối đa 10 bài cùng lúc trong hàng chờ.", "Mehr Ergebnisse laden": "Tải thêm kết quả", "Meine Playlist": "Danh sách của tôi", "Mit der Kamera scannen · zum Schließen klicken oder Esc": "Quét bằng camera · nhấp hoặc nhấn Esc để đóng", "Mit der Handykamera scannen": "Quét bằng camera điện thoại", "Nach oben": "Lên trên", "Nach unten": "Xuống dưới", "Name der Person": "Tên người dùng", "Namen eingeben": "Nhập tên", "Neue Version verfügbar – jetzt neu laden": "Có phiên bản mới – tải lại ngay", "Neuen Zufallscode erzeugen": "Tạo mã ngẫu nhiên mới", "Neues Passwort": "Mật khẩu mới", "Neues Passwort (mindestens 8 Zeichen)": "Mật khẩu mới (ít nhất 8 ký tự)", "Neues Passwort gespeichert": "Đã lưu mật khẩu mới", "Neues Passwort wiederholen": "Nhập lại mật khẩu mới", "Nicht du? Tipp einfach deinen eigenen Namen ein.": "Không phải bạn? Hãy nhập tên của bạn.", "Nichts gefunden": "Không tìm thấy", "Noch keine Favoriten": "Chưa có bài yêu thích", "Noch keine Schlüssel": "Chưa có khóa nào", "Noch nichts in der Warteschlange": "Hàng chờ đang trống", "Noch niemand dran": "Chưa có ai", "Noch niemand im Raum": "Chưa có ai trong phòng", "Noch niemand.": "Chưa có ai.", "Nochmal drücken zum Überspringen": "Nhấn lần nữa để bỏ qua", "Nochmal klicken: alle Gäste brauchen dann den neuen Code": "Nhấp lần nữa: tất cả khách sẽ cần mã mới", "Nur wer gerade singt, kann den Song steuern.": "Chỉ người đang hát mới điều khiển được bài hát.", "Oder": "Hoặc", "PIN eingeben": "Nhập mã PIN", "PIN entfernen": "Xóa mã PIN", "PIN entfernt": "Đã xóa mã PIN", "Passwort speichern": "Lưu mật khẩu", "Passwort ändern": "Đổi mật khẩu", "Pause": "Tạm dừng", "Pause / Weiter": "Tạm dừng / Tiếp tục", "Pausiert": "Đã tạm dừng", "Person": "người", "Personen": "người", "Player nicht bereit": "Trình phát chưa sẵn sàng", "Playlist": "Danh sách phát", "Premium: einmal bei YouTube anmelden, danach bleibt es in diesem Fenster gespeichert.": "Premium: đăng nhập YouTube một lần, sau đó sẽ được lưu trong cửa sổ này.", "Prüfe …": "Đang kiểm tra …", "QR-Code groß (Taste Q)": "Mã QR lớn (phím Q)", "QR-Code mit der Handykamera scannen": "Quét mã QR bằng camera điện thoại", "QR-Code scannen": "Quét mã QR", "QR-Code zum Beitreten": "Mã QR để tham gia", "Raum": "Phòng", "Raum beitreten": "Tham gia phòng", "Raum ist offen. Mitsänger können beitreten.": "Phòng đã mở. Mọi người có thể tham gia.", "Raum nicht gefunden": "Không tìm thấy phòng", "Raum verlassen": "Rời phòng", "Raumcode": "Mã phòng", "Raumcode zeigen": "Hiện mã phòng", "Scannt den QR-Code und sucht euch Songs aus.": "Quét mã QR và chọn bài hát.", "Schließen": "Đóng", "Schlüssel": "Khóa", "Schlüssel erstellen": "Tạo khóa", "Schlüssel verwalten (Admin)": "Quản lý khóa (quản trị)", "Session starten": "Bắt đầu buổi hát", "Song": "Bài hát", "Song oder YouTube-Link …": "Bài hát hoặc liên kết YouTube …", "Song suchen": "Tìm bài hát", "Song suchen und in die Warteschlange legen": "Tìm bài hát và thêm vào hàng chờ", "Songs": "Bài hát", "Sperren": "Khóa", "Speichere …": "Đang lưu …", "Speichern": "Lưu", "Startet gleich": "Sắp bắt đầu", "Statistik zurückgesetzt": "Đã đặt lại thống kê", "Such dir einen Song aus, du kannst gleich loslegen.": "Chọn một bài, bạn có thể bắt đầu ngay.", "Suche": "Tìm kiếm", "Suche Raum …": "Đang tìm phòng …", "Suche nach Titel oder Künstler. Es erscheinen nur Videos mit „Karaoke“ im Titel.": "Tìm theo tên bài hoặc ca sĩ. Chỉ hiện video có chữ “karaoke” trong tiêu đề.", "Suche nicht möglich: Im Host-Fenster unter Einstellungen fehlt der YouTube-API-Schlüssel. Du kannst aber einen YouTube-Link einfügen.": "Không thể tìm kiếm: thiếu khóa API YouTube trong cài đặt của máy chủ. Bạn vẫn có thể dán liên kết YouTube.", "Suchen": "Tìm", "Teilen": "Chia sẻ", "Teilen nicht möglich.": "Không thể chia sẻ.", "Tippe bei einem Song auf das Herz, um ihn hier zu speichern. Die Playlist gehört nur dir.": "Nhấn vào trái tim ở bài hát để lưu tại đây. Danh sách này chỉ của riêng bạn.", "Ton aktivieren": "Bật âm thanh", "Verbinde …": "Đang kết nối …", "Verbunden": "Đã kết nối", "Video nicht gefunden oder nicht abspielbar.": "Không tìm thấy video hoặc không phát được.", "Vollbild": "Toàn màn hình", "Warteschlange": "Hàng chờ", "Was singst du heute?": "Hôm nay bạn hát gì?", "Weiter": "Tiếp tục", "Wer hat wie oft gesungen?": "Ai đã hát bao nhiêu lần?", "Wie heißt du?": "Bạn tên là gì?", "Wirklich?": "Chắc chắn?", "YouTube-API-Schlüssel (nur für die Suche, bleibt auf diesem Gerät)": "Khóa API YouTube (chỉ để tìm kiếm, lưu trên thiết bị này)", "YouTube-Player lädt nicht. Prüfe die Internetverbindung. Nächster Song.": "Trình phát YouTube không tải được. Kiểm tra kết nối internet. Chuyển bài tiếp theo.", "YouTube-Suche fehlgeschlagen.": "Tìm kiếm YouTube thất bại.", "Zu viele falsche Versuche. Bitte warte 15 Minuten.": "Sai quá nhiều lần. Vui lòng đợi 15 phút.", "Zuletzt gesungen": "Đã hát gần đây", "Zum Beitreten scannen": "Quét để tham gia", "Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.": "Để sắp xếp, kéo bài hát bằng chuột hoặc dùng các mũi tên.", "Zum Verschieben ziehen": "Kéo để di chuyển", "Zurück zu KaraPro": "Quay lại KaraPro", "Zurücksetzen": "Đặt lại", "am Handy und gib den Code ein.": "trên điện thoại và nhập mã.", "oder einen anderen Code eingeben:": "hoặc nhập mã khác:", "öffnen und den Code eingeben.": "và nhập mã.", "Überspringen": "Bỏ qua", "Aktiv": "Đang hoạt động", "Im Raum:": "Trong phòng:", "Unbekannter Song": "Bài hát không rõ", "Session gestartet. Der erste Song startet, sobald jemand einen auswählt.": "Đã bắt đầu buổi hát. Bài đầu tiên sẽ phát ngay khi có người chọn.", "noch nie gestartet": "chưa từng khởi động", "KaraPro Admin": "KaraPro Quản trị", "Neuer Schlüssel für": "Khóa mới cho", "Sprache": "Ngôn ngữ", "Sprache wählen": "Chọn ngôn ngữ", "Jetzt singt": "Đến lượt", "Gleich dran": "Sắp đến lượt", "Gleich als Nächstes": "Sắp tới lượt", "Position im Song": "Vị trí bài hát", "QR-Code": "Mã QR"} };
+const I18N = { en: {"Abbrechen": "Cancel", "Abmelden": "Log out", "Admin-Passwort": "Admin password", "Aktuelles Passwort": "Current password", "Alle in die Warteschlange": "Add all to queue", "Als Nächstes": "Up next", "Als nächstes": "Play next", "Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.": "The host has no YouTube key yet: text search works once it is entered in the host settings. You can already paste a YouTube link.", "Anmelden": "Log in", "Auf der Bühne": "On stage", "Auf diesem Gerät angemeldet bleiben": "Stay logged in on this device", "Aus": "Off", "Aus Playlist entfernt": "Removed from playlist", "Bei YouTube anmelden": "Sign in to YouTube", "Beitreten": "Join", "Beliebt in diesem Raum": "Popular in this room", "Bitte gib deinen Namen ein.": "Please enter your name.", "Bitte gib einen Namen ein.": "Please enter a name.", "Code kopieren": "Copy code", "Code kopiert.": "Code copied.", "Countdown vor jedem Song": "Countdown before each song", "Das Passwort stimmt nicht.": "The password is wrong.", "Das Tageslimit der YouTube-Suche ist erreicht. Morgen geht es weiter, oder füge einen YouTube-Link ein.": "The daily YouTube search limit has been reached. It resets tomorrow, or paste a YouTube link.", "Das aktuelle Passwort stimmt nicht.": "The current password is wrong.", "Das hat nicht geklappt": "That didn't work", "Das ist kein KaraPro-QR-Code.": "This is not a KaraPro QR code.", "Das neue Passwort braucht mindestens 8 Zeichen.": "The new password needs at least 8 characters.", "Dein Name": "Your name", "Dein Name im Raum": "Your name in the room", "Deinen Song wirklich überspringen?": "Really skip your song?", "Der Raumcode hat 6 Zeichen.": "The room code has 6 characters.", "Der Schlüssel sieht so aus: KARA-1234-5678-9012": "The key looks like this: KARA-1234-5678-9012", "Die beiden neuen Passwörter sind nicht gleich.": "The two new passwords don't match.", "Dieser Schlüssel ist ungültig oder gesperrt.": "This key is invalid or blocked.", "Dieses Video lässt sich nicht abspielen. Nächster Song.": "This video can't be played. Next song.", "Dieses Video lässt sich nicht einbetten. Nächster Song.": "This video can't be embedded. Next song.", "Du bist als Nächster dran!": "You're up next!", "Du bist dran! Gleich geht es los.": "It's your turn! Starting soon.", "Du singst:": "You're singing:", "Du willst nur mitsingen? Scanne den QR-Code am Bildschirm oder öffne": "Just want to sing along? Scan the QR code on the screen or open", "Eigenen Raum erstellen": "Create your own room", "Einstellungen": "Settings", "Entfernen": "Remove", "Entsperren": "Unblock", "Entsperrt": "Unblocked", "Erneut verbinden": "Reconnect", "Fairer Wechsel zwischen Sängern": "Fair rotation between singers", "Falsche PIN.": "Wrong PIN.", "Favoriten": "Favorites", "Freigeschaltet": "Unlocked", "Freischalten": "Unlock", "Gast": "Guest", "Gelöscht": "Deleted", "Gesperrt": "Blocked", "Gesperrt. Beim nächsten Start ist die Person ausgesperrt.": "Blocked. This person is locked out from the next start.", "Gespeichert": "Saved", "Gesungen heute": "Sung today", "Gib deinen persönlichen Schlüssel ein. Du musst das nur einmal machen.": "Enter your personal key. You only need to do this once.", "Gib oben einen Namen ein und erstelle den ersten.": "Enter a name above and create the first one.", "Großen QR-Code zeigen (Taste Q)": "Show large QR code (key Q)", "Halte die Kamera auf den QR-Code am Bildschirm.": "Point the camera at the QR code on the screen.", "Hier verwaltest du die Schlüssel für KaraPro.": "Manage the keys for KaraPro here.", "Host-PIN (optional, schützt die Einstellungen; leer lassen = unverändert)": "Host PIN (optional, protects the settings; leave empty = unchanged)", "In deiner Playlist gespeichert": "Saved to your playlist", "In der Warteschlange": "Added to queue", "In die Warteschlange": "Add to queue", "Jetzt starten": "Start now", "Kamera nicht verfügbar. Gib den Code per Hand ein.": "Camera not available. Enter the code by hand.", "Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder gib den Code per Hand ein.": "Camera access not allowed. Allow the camera in the settings or enter the code by hand.", "KaraPro freischalten": "Unlock KaraPro", "Keine Antwort vom Raum. Versuch es noch einmal.": "No answer from the room. Please try again.", "Keine Karaoke-Videos dazu. Probier einen anderen Suchbegriff.": "No karaoke videos found. Try a different search.", "Keine Verbindung zum Raum": "No connection to room", "Keine Verbindung zum Raum.": "No connection to the room.", "Keine Verbindung zum Raum. Warte kurz oder prüfe den Raumcode.": "No connection to the room. Wait a moment or check the room code.", "Keine Verbindung zum Server. Neuer Versuch …": "No connection to the server. Retrying …", "Keine Verbindung zur Schlüsselprüfung.": "Can't reach the key check.", "Keine Verbindung. Prüfe das Internet und versuch es nochmal.": "No connection. Check the internet and try again.", "Keine Verbindung. Prüfe das Internet.": "No connection. Check the internet.", "Klappt der QR-Code nicht? Öffne": "QR code not working? Open", "Kopieren": "Copy", "Kopieren nicht möglich.": "Copying not possible.", "Lade …": "Loading …", "Lauter": "Louder", "Lautstärke": "Volume", "Leiser": "Quieter", "Link kopiert.": "Link copied.", "Los geht's": "Let's go", "Los geht's!": "Let's go!", "Löschen": "Delete", "Mach dich bereit": "Get ready", "Maximal 10 Songs gleichzeitig in der Warteschlange.": "At most 10 songs in the queue at once.", "Mehr Ergebnisse laden": "Load more results", "Meine Playlist": "My playlist", "Mit der Kamera scannen · zum Schließen klicken oder Esc": "Scan with the camera · click or press Esc to close", "Mit der Handykamera scannen": "Scan with your phone camera", "Nach oben": "Move up", "Nach unten": "Move down", "Name der Person": "Person's name", "Namen eingeben": "Enter your name", "Neue Version verfügbar – jetzt neu laden": "New version available – reload now", "Neuen Zufallscode erzeugen": "Create new random code", "Neues Passwort": "New password", "Neues Passwort (mindestens 8 Zeichen)": "New password (at least 8 characters)", "Neues Passwort gespeichert": "New password saved", "Neues Passwort wiederholen": "Repeat new password", "Nicht du? Tipp einfach deinen eigenen Namen ein.": "Not you? Just type your own name.", "Nichts gefunden": "Nothing found", "Noch keine Favoriten": "No favorites yet", "Noch keine Schlüssel": "No keys yet", "Noch nichts in der Warteschlange": "Nothing in the queue yet", "Noch niemand dran": "Nobody's up yet", "Noch niemand im Raum": "Nobody in the room yet", "Noch niemand.": "Nobody yet.", "Nochmal drücken zum Überspringen": "Press again to skip", "Nochmal klicken: alle Gäste brauchen dann den neuen Code": "Click again: all guests will need the new code", "Nur wer gerade singt, kann den Song steuern.": "Only the current singer can control the song.", "Oder": "Or", "PIN eingeben": "Enter PIN", "PIN entfernen": "Remove PIN", "PIN entfernt": "PIN removed", "Passwort speichern": "Save password", "Passwort ändern": "Change password", "Pause": "Pause", "Pause / Weiter": "Pause / Resume", "Pausiert": "Paused", "Person": "person", "Personen": "people", "Player nicht bereit": "Player not ready", "Playlist": "Playlist", "Premium: einmal bei YouTube anmelden, danach bleibt es in diesem Fenster gespeichert.": "Premium: sign in to YouTube once, then it stays saved in this window.", "Prüfe …": "Checking …", "QR-Code groß (Taste Q)": "Large QR code (key Q)", "QR-Code mit der Handykamera scannen": "Scan the QR code with your phone camera", "QR-Code scannen": "Scan QR code", "QR-Code zum Beitreten": "QR code to join", "Raum": "Room", "Raum beitreten": "Join room", "Raum ist offen. Mitsänger können beitreten.": "Room is open. Singers can join.", "Raum nicht gefunden": "Room not found", "Raum verlassen": "Leave room", "Raumcode": "Room code", "Raumcode zeigen": "Show room code", "Scannt den QR-Code und sucht euch Songs aus.": "Scan the QR code and pick your songs.", "Schließen": "Close", "Schlüssel": "Keys", "Schlüssel erstellen": "Create key", "Schlüssel verwalten (Admin)": "Manage keys (admin)", "Session starten": "Start session", "Song": "Song", "Song oder YouTube-Link …": "Song or YouTube link …", "Song suchen": "Search song", "Song suchen und in die Warteschlange legen": "Search a song and add it to the queue", "Songs": "Songs", "Sperren": "Block", "Speichere …": "Saving …", "Speichern": "Save", "Startet gleich": "Starting soon", "Statistik zurückgesetzt": "Statistics reset", "Such dir einen Song aus, du kannst gleich loslegen.": "Pick a song, you can start right away.", "Suche": "Search", "Suche Raum …": "Looking for room …", "Suche nach Titel oder Künstler. Es erscheinen nur Videos mit „Karaoke“ im Titel.": "Search by title or artist. Only videos with “karaoke” in the title appear.", "Suche nicht möglich: Im Host-Fenster unter Einstellungen fehlt der YouTube-API-Schlüssel. Du kannst aber einen YouTube-Link einfügen.": "Search not possible: the YouTube API key is missing in the host settings. You can still paste a YouTube link.", "Suchen": "Search", "Teilen": "Share", "Teilen nicht möglich.": "Sharing not possible.", "Tippe bei einem Song auf das Herz, um ihn hier zu speichern. Die Playlist gehört nur dir.": "Tap the heart on a song to save it here. The playlist is yours alone.", "Ton aktivieren": "Enable sound", "Verbinde …": "Connecting …", "Verbunden": "Connected", "Video nicht gefunden oder nicht abspielbar.": "Video not found or not playable.", "Vollbild": "Fullscreen", "Warteschlange": "Queue", "Was singst du heute?": "What are you singing today?", "Weiter": "Continue", "Wer hat wie oft gesungen?": "Who sang how often?", "Wie heißt du?": "What's your name?", "Wirklich?": "Sure?", "YouTube-API-Schlüssel (nur für die Suche, bleibt auf diesem Gerät)": "YouTube API key (only for search, stays on this device)", "YouTube-Player lädt nicht. Prüfe die Internetverbindung. Nächster Song.": "YouTube player isn't loading. Check the internet connection. Next song.", "YouTube-Suche fehlgeschlagen.": "YouTube search failed.", "Zu viele falsche Versuche. Bitte warte 15 Minuten.": "Too many wrong attempts. Please wait 15 minutes.", "Zuletzt gesungen": "Recently sung", "Zum Beitreten scannen": "Scan to join", "Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.": "To reorder, drag a song with the mouse or use the arrows.", "Zum Verschieben ziehen": "Drag to move", "Zurück zu KaraPro": "Back to KaraPro", "Zurücksetzen": "Reset", "am Handy und gib den Code ein.": "on your phone and enter the code.", "oder einen anderen Code eingeben:": "or enter another code:", "öffnen und den Code eingeben.": "and enter the code.", "Überspringen": "Skip", "Aktiv": "Active", "Im Raum:": "In the room:", "Unbekannter Song": "Unknown song", "Session gestartet. Der erste Song startet, sobald jemand einen auswählt.": "Session started. The first song starts as soon as someone picks one.", "noch nie gestartet": "never started", "KaraPro Admin": "KaraPro Admin", "Neuer Schlüssel für": "New key for", "Sprache": "Language", "Sprache wählen": "Choose language", "Jetzt singt": "Now singing", "Gleich dran": "Up shortly", "Gleich als Nächstes": "Coming up next", "Position im Song": "Song position", "QR-Code": "QR code", "Kurze Pause": "Short break", "Gleich geht es weiter. Ihr könnt schon Songs aussuchen.": "We'll continue soon. You can already pick songs.", "Pause nach diesem Song": "Break after this song", "Pause aufheben": "Cancel break", "Gleichen Song nicht doppelt erlauben": "Don't allow the same song twice", "Fernbedienung fürs Tablet:": "Remote for your tablet:", "öffnen und mit deinem Schlüssel anmelden.": "and sign in with your key.", "Dieser Song ist schon in der Warteschlange.": "This song is already in the queue.", "Dieser Song wurde gerade erst gesungen. Such dir einen anderen aus.": "This song was just sung. Please pick another one.", "Weiter singen": "Continue singing", "Pause aufgehoben": "Break cancelled", "Nach diesem Song ist Pause.": "Break after this song.", "Tablet-Fernbedienung verbunden": "Tablet remote connected", "Du wurdest entfernt": "You were removed", "Der Host hat dich aus diesem Raum entfernt.": "The host removed you from this room.", "KaraPro Fernbedienung": "KaraPro Remote", "Fernbedienung": "Remote", "Steuere KaraPro am PC von deinem Tablet aus.": "Control KaraPro on the PC from your tablet.", "Raumcode (steht am PC)": "Room code (shown on the PC)", "Dein KaraPro-Schlüssel": "Your KaraPro key", "Verbinden": "Connect", "Der PC konnte deinen Schlüssel nicht prüfen. Prüfe das Internet am PC.": "The PC couldn't check your key. Check the PC's internet.", "Kein KaraPro mit diesem Raumcode gefunden. Läuft KaraPro am PC?": "No KaraPro found with this room code. Is KaraPro running on the PC?", "Trennen": "Disconnect", "Bereit": "Ready", "Läuft gerade": "Now playing", "Session noch nicht gestartet": "Session not started yet", "Gäste": "Guests", "Wirklich entfernen?": "Really remove?", "Gast entfernt": "Guest removed"},
+ vi: {"Abbrechen": "Hủy", "Abmelden": "Đăng xuất", "Admin-Passwort": "Mật khẩu quản trị", "Aktuelles Passwort": "Mật khẩu hiện tại", "Alle in die Warteschlange": "Thêm tất cả vào hàng chờ", "Als Nächstes": "Tiếp theo", "Als nächstes": "Phát tiếp theo", "Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.": "Máy chủ chưa có khóa YouTube: tìm kiếm chỉ hoạt động sau khi nhập trong cài đặt của máy chủ. Bạn vẫn có thể dán liên kết YouTube.", "Anmelden": "Đăng nhập", "Auf der Bühne": "Đang hát", "Auf diesem Gerät angemeldet bleiben": "Duy trì đăng nhập trên thiết bị này", "Aus": "Tắt", "Aus Playlist entfernt": "Đã xóa khỏi danh sách phát", "Bei YouTube anmelden": "Đăng nhập YouTube", "Beitreten": "Tham gia", "Beliebt in diesem Raum": "Phổ biến trong phòng này", "Bitte gib deinen Namen ein.": "Vui lòng nhập tên của bạn.", "Bitte gib einen Namen ein.": "Vui lòng nhập tên.", "Code kopieren": "Sao chép mã", "Code kopiert.": "Đã sao chép mã.", "Countdown vor jedem Song": "Đếm ngược trước mỗi bài", "Das Passwort stimmt nicht.": "Mật khẩu không đúng.", "Das Tageslimit der YouTube-Suche ist erreicht. Morgen geht es weiter, oder füge einen YouTube-Link ein.": "Đã đạt giới hạn tìm kiếm YouTube hôm nay. Ngày mai sẽ dùng lại được, hoặc dán liên kết YouTube.", "Das aktuelle Passwort stimmt nicht.": "Mật khẩu hiện tại không đúng.", "Das hat nicht geklappt": "Không thành công", "Das ist kein KaraPro-QR-Code.": "Đây không phải mã QR của KaraPro.", "Das neue Passwort braucht mindestens 8 Zeichen.": "Mật khẩu mới cần ít nhất 8 ký tự.", "Dein Name": "Tên của bạn", "Dein Name im Raum": "Tên của bạn trong phòng", "Deinen Song wirklich überspringen?": "Bạn thật sự muốn bỏ qua bài của mình?", "Der Raumcode hat 6 Zeichen.": "Mã phòng có 6 ký tự.", "Der Schlüssel sieht so aus: KARA-1234-5678-9012": "Khóa có dạng: KARA-1234-5678-9012", "Die beiden neuen Passwörter sind nicht gleich.": "Hai mật khẩu mới không khớp.", "Dieser Schlüssel ist ungültig oder gesperrt.": "Khóa này không hợp lệ hoặc đã bị khóa.", "Dieses Video lässt sich nicht abspielen. Nächster Song.": "Không phát được video này. Chuyển bài tiếp theo.", "Dieses Video lässt sich nicht einbetten. Nächster Song.": "Video này không thể nhúng. Chuyển bài tiếp theo.", "Du bist als Nächster dran!": "Bạn là người hát tiếp theo!", "Du bist dran! Gleich geht es los.": "Đến lượt bạn! Sắp bắt đầu.", "Du singst:": "Bạn đang hát:", "Du willst nur mitsingen? Scanne den QR-Code am Bildschirm oder öffne": "Chỉ muốn hát cùng? Quét mã QR trên màn hình hoặc mở", "Eigenen Raum erstellen": "Tạo phòng riêng", "Einstellungen": "Cài đặt", "Entfernen": "Xóa", "Entsperren": "Mở khóa", "Entsperrt": "Đã mở khóa", "Erneut verbinden": "Kết nối lại", "Fairer Wechsel zwischen Sängern": "Luân phiên công bằng giữa các ca sĩ", "Falsche PIN.": "Sai mã PIN.", "Favoriten": "Yêu thích", "Freigeschaltet": "Đã kích hoạt", "Freischalten": "Kích hoạt", "Gast": "Khách", "Gelöscht": "Đã xóa", "Gesperrt": "Đã khóa", "Gesperrt. Beim nächsten Start ist die Person ausgesperrt.": "Đã khóa. Người này sẽ bị chặn từ lần khởi động tiếp theo.", "Gespeichert": "Đã lưu", "Gesungen heute": "Đã hát hôm nay", "Gib deinen persönlichen Schlüssel ein. Du musst das nur einmal machen.": "Nhập khóa cá nhân của bạn. Chỉ cần làm một lần.", "Gib oben einen Namen ein und erstelle den ersten.": "Nhập tên ở trên và tạo khóa đầu tiên.", "Großen QR-Code zeigen (Taste Q)": "Hiện mã QR lớn (phím Q)", "Halte die Kamera auf den QR-Code am Bildschirm.": "Hướng camera vào mã QR trên màn hình.", "Hier verwaltest du die Schlüssel für KaraPro.": "Quản lý khóa KaraPro tại đây.", "Host-PIN (optional, schützt die Einstellungen; leer lassen = unverändert)": "Mã PIN máy chủ (tùy chọn, bảo vệ cài đặt; để trống = không đổi)", "In deiner Playlist gespeichert": "Đã lưu vào danh sách phát của bạn", "In der Warteschlange": "Đã thêm vào hàng chờ", "In die Warteschlange": "Thêm vào hàng chờ", "Jetzt starten": "Bắt đầu ngay", "Kamera nicht verfügbar. Gib den Code per Hand ein.": "Không có camera. Hãy nhập mã thủ công.", "Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder gib den Code per Hand ein.": "Không được phép dùng camera. Hãy cho phép camera trong cài đặt hoặc nhập mã thủ công.", "KaraPro freischalten": "Kích hoạt KaraPro", "Keine Antwort vom Raum. Versuch es noch einmal.": "Phòng không phản hồi. Vui lòng thử lại.", "Keine Karaoke-Videos dazu. Probier einen anderen Suchbegriff.": "Không có video karaoke nào. Hãy thử từ khóa khác.", "Keine Verbindung zum Raum": "Không kết nối được phòng", "Keine Verbindung zum Raum.": "Không kết nối được với phòng.", "Keine Verbindung zum Raum. Warte kurz oder prüfe den Raumcode.": "Không kết nối được với phòng. Chờ một chút hoặc kiểm tra mã phòng.", "Keine Verbindung zum Server. Neuer Versuch …": "Không kết nối được máy chủ. Đang thử lại …", "Keine Verbindung zur Schlüsselprüfung.": "Không kết nối được để kiểm tra khóa.", "Keine Verbindung. Prüfe das Internet und versuch es nochmal.": "Không có kết nối. Kiểm tra internet và thử lại.", "Keine Verbindung. Prüfe das Internet.": "Không có kết nối. Kiểm tra internet.", "Klappt der QR-Code nicht? Öffne": "Mã QR không hoạt động? Mở", "Kopieren": "Sao chép", "Kopieren nicht möglich.": "Không thể sao chép.", "Lade …": "Đang tải …", "Lauter": "To hơn", "Lautstärke": "Âm lượng", "Leiser": "Nhỏ hơn", "Link kopiert.": "Đã sao chép liên kết.", "Los geht's": "Bắt đầu", "Los geht's!": "Bắt đầu nào!", "Löschen": "Xóa", "Mach dich bereit": "Chuẩn bị", "Maximal 10 Songs gleichzeitig in der Warteschlange.": "Tối đa 10 bài cùng lúc trong hàng chờ.", "Mehr Ergebnisse laden": "Tải thêm kết quả", "Meine Playlist": "Danh sách của tôi", "Mit der Kamera scannen · zum Schließen klicken oder Esc": "Quét bằng camera · nhấp hoặc nhấn Esc để đóng", "Mit der Handykamera scannen": "Quét bằng camera điện thoại", "Nach oben": "Lên trên", "Nach unten": "Xuống dưới", "Name der Person": "Tên người dùng", "Namen eingeben": "Nhập tên", "Neue Version verfügbar – jetzt neu laden": "Có phiên bản mới – tải lại ngay", "Neuen Zufallscode erzeugen": "Tạo mã ngẫu nhiên mới", "Neues Passwort": "Mật khẩu mới", "Neues Passwort (mindestens 8 Zeichen)": "Mật khẩu mới (ít nhất 8 ký tự)", "Neues Passwort gespeichert": "Đã lưu mật khẩu mới", "Neues Passwort wiederholen": "Nhập lại mật khẩu mới", "Nicht du? Tipp einfach deinen eigenen Namen ein.": "Không phải bạn? Hãy nhập tên của bạn.", "Nichts gefunden": "Không tìm thấy", "Noch keine Favoriten": "Chưa có bài yêu thích", "Noch keine Schlüssel": "Chưa có khóa nào", "Noch nichts in der Warteschlange": "Hàng chờ đang trống", "Noch niemand dran": "Chưa có ai", "Noch niemand im Raum": "Chưa có ai trong phòng", "Noch niemand.": "Chưa có ai.", "Nochmal drücken zum Überspringen": "Nhấn lần nữa để bỏ qua", "Nochmal klicken: alle Gäste brauchen dann den neuen Code": "Nhấp lần nữa: tất cả khách sẽ cần mã mới", "Nur wer gerade singt, kann den Song steuern.": "Chỉ người đang hát mới điều khiển được bài hát.", "Oder": "Hoặc", "PIN eingeben": "Nhập mã PIN", "PIN entfernen": "Xóa mã PIN", "PIN entfernt": "Đã xóa mã PIN", "Passwort speichern": "Lưu mật khẩu", "Passwort ändern": "Đổi mật khẩu", "Pause": "Tạm dừng", "Pause / Weiter": "Tạm dừng / Tiếp tục", "Pausiert": "Đã tạm dừng", "Person": "người", "Personen": "người", "Player nicht bereit": "Trình phát chưa sẵn sàng", "Playlist": "Danh sách phát", "Premium: einmal bei YouTube anmelden, danach bleibt es in diesem Fenster gespeichert.": "Premium: đăng nhập YouTube một lần, sau đó sẽ được lưu trong cửa sổ này.", "Prüfe …": "Đang kiểm tra …", "QR-Code groß (Taste Q)": "Mã QR lớn (phím Q)", "QR-Code mit der Handykamera scannen": "Quét mã QR bằng camera điện thoại", "QR-Code scannen": "Quét mã QR", "QR-Code zum Beitreten": "Mã QR để tham gia", "Raum": "Phòng", "Raum beitreten": "Tham gia phòng", "Raum ist offen. Mitsänger können beitreten.": "Phòng đã mở. Mọi người có thể tham gia.", "Raum nicht gefunden": "Không tìm thấy phòng", "Raum verlassen": "Rời phòng", "Raumcode": "Mã phòng", "Raumcode zeigen": "Hiện mã phòng", "Scannt den QR-Code und sucht euch Songs aus.": "Quét mã QR và chọn bài hát.", "Schließen": "Đóng", "Schlüssel": "Khóa", "Schlüssel erstellen": "Tạo khóa", "Schlüssel verwalten (Admin)": "Quản lý khóa (quản trị)", "Session starten": "Bắt đầu buổi hát", "Song": "Bài hát", "Song oder YouTube-Link …": "Bài hát hoặc liên kết YouTube …", "Song suchen": "Tìm bài hát", "Song suchen und in die Warteschlange legen": "Tìm bài hát và thêm vào hàng chờ", "Songs": "Bài hát", "Sperren": "Khóa", "Speichere …": "Đang lưu …", "Speichern": "Lưu", "Startet gleich": "Sắp bắt đầu", "Statistik zurückgesetzt": "Đã đặt lại thống kê", "Such dir einen Song aus, du kannst gleich loslegen.": "Chọn một bài, bạn có thể bắt đầu ngay.", "Suche": "Tìm kiếm", "Suche Raum …": "Đang tìm phòng …", "Suche nach Titel oder Künstler. Es erscheinen nur Videos mit „Karaoke“ im Titel.": "Tìm theo tên bài hoặc ca sĩ. Chỉ hiện video có chữ “karaoke” trong tiêu đề.", "Suche nicht möglich: Im Host-Fenster unter Einstellungen fehlt der YouTube-API-Schlüssel. Du kannst aber einen YouTube-Link einfügen.": "Không thể tìm kiếm: thiếu khóa API YouTube trong cài đặt của máy chủ. Bạn vẫn có thể dán liên kết YouTube.", "Suchen": "Tìm", "Teilen": "Chia sẻ", "Teilen nicht möglich.": "Không thể chia sẻ.", "Tippe bei einem Song auf das Herz, um ihn hier zu speichern. Die Playlist gehört nur dir.": "Nhấn vào trái tim ở bài hát để lưu tại đây. Danh sách này chỉ của riêng bạn.", "Ton aktivieren": "Bật âm thanh", "Verbinde …": "Đang kết nối …", "Verbunden": "Đã kết nối", "Video nicht gefunden oder nicht abspielbar.": "Không tìm thấy video hoặc không phát được.", "Vollbild": "Toàn màn hình", "Warteschlange": "Hàng chờ", "Was singst du heute?": "Hôm nay bạn hát gì?", "Weiter": "Tiếp tục", "Wer hat wie oft gesungen?": "Ai đã hát bao nhiêu lần?", "Wie heißt du?": "Bạn tên là gì?", "Wirklich?": "Chắc chắn?", "YouTube-API-Schlüssel (nur für die Suche, bleibt auf diesem Gerät)": "Khóa API YouTube (chỉ để tìm kiếm, lưu trên thiết bị này)", "YouTube-Player lädt nicht. Prüfe die Internetverbindung. Nächster Song.": "Trình phát YouTube không tải được. Kiểm tra kết nối internet. Chuyển bài tiếp theo.", "YouTube-Suche fehlgeschlagen.": "Tìm kiếm YouTube thất bại.", "Zu viele falsche Versuche. Bitte warte 15 Minuten.": "Sai quá nhiều lần. Vui lòng đợi 15 phút.", "Zuletzt gesungen": "Đã hát gần đây", "Zum Beitreten scannen": "Quét để tham gia", "Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.": "Để sắp xếp, kéo bài hát bằng chuột hoặc dùng các mũi tên.", "Zum Verschieben ziehen": "Kéo để di chuyển", "Zurück zu KaraPro": "Quay lại KaraPro", "Zurücksetzen": "Đặt lại", "am Handy und gib den Code ein.": "trên điện thoại và nhập mã.", "oder einen anderen Code eingeben:": "hoặc nhập mã khác:", "öffnen und den Code eingeben.": "và nhập mã.", "Überspringen": "Bỏ qua", "Aktiv": "Đang hoạt động", "Im Raum:": "Trong phòng:", "Unbekannter Song": "Bài hát không rõ", "Session gestartet. Der erste Song startet, sobald jemand einen auswählt.": "Đã bắt đầu buổi hát. Bài đầu tiên sẽ phát ngay khi có người chọn.", "noch nie gestartet": "chưa từng khởi động", "KaraPro Admin": "KaraPro Quản trị", "Neuer Schlüssel für": "Khóa mới cho", "Sprache": "Ngôn ngữ", "Sprache wählen": "Chọn ngôn ngữ", "Jetzt singt": "Đến lượt", "Gleich dran": "Sắp đến lượt", "Gleich als Nächstes": "Sắp tới lượt", "Position im Song": "Vị trí bài hát", "QR-Code": "Mã QR", "Kurze Pause": "Nghỉ giải lao", "Gleich geht es weiter. Ihr könnt schon Songs aussuchen.": "Sắp tiếp tục. Mọi người có thể chọn bài trước.", "Pause nach diesem Song": "Nghỉ sau bài này", "Pause aufheben": "Hủy nghỉ", "Gleichen Song nicht doppelt erlauben": "Không cho phép trùng bài", "Fernbedienung fürs Tablet:": "Điều khiển trên máy tính bảng:", "öffnen und mit deinem Schlüssel anmelden.": "rồi đăng nhập bằng khóa của bạn.", "Dieser Song ist schon in der Warteschlange.": "Bài này đã có trong hàng chờ.", "Dieser Song wurde gerade erst gesungen. Such dir einen anderen aus.": "Bài này vừa được hát. Hãy chọn bài khác.", "Weiter singen": "Hát tiếp", "Pause aufgehoben": "Đã hủy nghỉ", "Nach diesem Song ist Pause.": "Sẽ nghỉ sau bài này.", "Tablet-Fernbedienung verbunden": "Đã kết nối điều khiển máy tính bảng", "Du wurdest entfernt": "Bạn đã bị mời ra", "Der Host hat dich aus diesem Raum entfernt.": "Chủ phòng đã mời bạn ra khỏi phòng này.", "KaraPro Fernbedienung": "KaraPro Điều khiển", "Fernbedienung": "Điều khiển", "Steuere KaraPro am PC von deinem Tablet aus.": "Điều khiển KaraPro trên máy tính từ máy tính bảng.", "Raumcode (steht am PC)": "Mã phòng (hiện trên máy tính)", "Dein KaraPro-Schlüssel": "Khóa KaraPro của bạn", "Verbinden": "Kết nối", "Der PC konnte deinen Schlüssel nicht prüfen. Prüfe das Internet am PC.": "Máy tính không kiểm tra được khóa. Hãy kiểm tra internet của máy tính.", "Kein KaraPro mit diesem Raumcode gefunden. Läuft KaraPro am PC?": "Không tìm thấy KaraPro với mã phòng này. KaraPro có đang chạy trên máy tính không?", "Trennen": "Ngắt kết nối", "Bereit": "Sẵn sàng", "Läuft gerade": "Đang phát", "Session noch nicht gestartet": "Buổi hát chưa bắt đầu", "Gäste": "Khách", "Wirklich entfernen?": "Thật sự mời ra?", "Gast entfernt": "Đã mời khách ra"} };
 const I18N_RX = [
+  [/^Weiter singen \(1 Song\)$/, { en: 'Continue singing (1 song)', vi: 'Hát tiếp (1 bài)' }],
+  [/^Weiter singen \((\d+) Songs?\)$/, { en: 'Continue singing ($1 songs)', vi: 'Hát tiếp ($1 bài)' }],
+  [/^Gäste \((\d+)\)$/, { en: 'Guests ($1)', vi: 'Khách ($1)' }],
+  [/^Startet gleich \((\d+)\)$/, { en: 'Starting soon ($1)', vi: 'Sắp bắt đầu ($1)' }],
   [/^Session starten \(1 Song\)$/, { en: 'Start session (1 song)', vi: 'Bắt đầu buổi hát (1 bài)' }],
   [/^Session starten \((\d+) Songs?\)$/, { en: 'Start session ($1 songs)', vi: 'Bắt đầu buổi hát ($1 bài)' }],
   [/^1 Song wartet auf den Start$/, { en: '1 song waiting for the start', vi: '1 bài đang chờ bắt đầu' }],
@@ -1306,6 +1571,7 @@ function langButton() {
 function route() {
   startI18n();
   if (params.has('admin')) renderAdmin();
+  else if (params.has('remote')) renderRemote();
   else if (/^[A-Za-z0-9]{6}$/.test(params.get('r') || '')) renderJoin(params.get('r').toUpperCase());
   else if (params.has('j') || params.has('r')) renderJoin('');
   else hostGate(startHost);
