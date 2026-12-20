@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.KaraPro" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF070908</item>
+        <item name="android:statusBarColor">#FF070908</item>
+        <item name="android:navigationBarColor">#FF070908</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
