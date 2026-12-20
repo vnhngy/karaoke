@@ -701,7 +701,8 @@ function renderJoin(prefill) {
     <span class="logo" role="img" aria-label="Karaoke">${LOGO}</span>
     <h1 class="display">Raum beitreten</h1>
     ${prefill ? `<p class="muted">Raum <b style="letter-spacing:.14em;color:var(--text)">${esc(prefill)}</b></p>` : `<input class="field codeinput" id="jc" maxlength="6" placeholder="······" aria-label="6-stelliger Raumcode" autocapitalize="characters" spellcheck="false">`}
-    <input class="field" id="jn" maxlength="20" placeholder="Dein Name" aria-label="Dein Name" value="${esc(me.name)}">
+    <input class="field" id="jn" maxlength="20" placeholder="Dein Name" aria-label="Dein Name" autocomplete="off" value="">
+    ${me.name ? `<button class="btn ghost" type="button" id="jsame">Weiter als ${esc(me.name)}</button>` : ''}
     <button class="btn" type="submit">Beitreten</button>
     ${!prefill ? '<button class="btn ghost" type="button" id="scanbtn">QR-Code scannen</button>' : ''}
     ${!prefill && LS.get('kc_last_room') ? `<a class="btn ghost" href="?r=${esc(LS.get('kc_last_room'))}">Wieder in Raum ${esc(LS.get('kc_last_room'))}</a>` : ''}
@@ -716,6 +717,7 @@ function renderJoin(prefill) {
     me.name = name; LS.set('kc_name', name);
     renderGuest(code);
   };
+  if ($('#jsame')) $('#jsame').onclick = () => { $('#jn').value = me.name; $('#jf').requestSubmit(); };
   if (!prefill) $('#scanbtn').onclick = () => scanQR(code => renderJoin(code));
   (prefill ? $('#jn') : $('#jc')).focus();
 }
