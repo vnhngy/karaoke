@@ -58,6 +58,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .logo{display:inline-flex;align-items:center;color:var(--accent)}
 .logo-i{width:32px;height:36px;display:block}
 .chip{white-space:nowrap;padding:6px 12px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+.notice{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#2a1f12;border:1px solid #6b4a1e;color:#ffd9a0;font-size:13px}
 .chip b{color:var(--text);letter-spacing:.14em;font-family:var(--display)}
 .spacer{flex:1}
 .stage{position:relative;aspect-ratio:16/9;width:min(100%,calc((100vh - 190px)*16/9));margin-inline:auto;background:#000;border-radius:20px;overflow:hidden;border:1px solid var(--line)}
@@ -301,6 +302,7 @@ function createController(api, { isHost }) {
         <input class="field" type="search" placeholder="Song oder YouTube-Link …" aria-label="Song suchen" enterkeyhint="search">
         <button class="btn" type="submit" aria-label="Suchen">${ico('search')}</button>
       </form>
+      <div class="notice" id="notice" hidden></div>
       <div class="list" id="results"><div class="empty"><b>Was singst du heute?</b>Suche nach Titel oder Künstler. Es erscheinen nur Videos mit „Karaoke“ im Titel.</div></div>
     </div>
     <div class="pane" data-p="queue"><div class="list" id="queue"></div></div>
@@ -410,7 +412,7 @@ function createController(api, { isHost }) {
     } catch (err) { results.innerHTML = `<div class="empty"><b>Das hat nicht geklappt</b>${esc(err.message)}</div>`; }
   });
   renderPl(); renderQueue();
-  return { el: root, update(s) { if (dragging) { pendingState = s; return; } state = s; renderQueue(); }, showTab };
+  return { el: root, update(s) { if (dragging) { pendingState = s; return; } state = s; renderQueue(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }, showTab };
 }
 
 /* ---------- Host ---------- */
@@ -535,7 +537,7 @@ function startHost() {
   }
 
   function snapshot() {
-    return { queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: users.size };
+    return { queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: users.size, ks: !!LS.get('kc_key', '') };
   }
   function broadcast() {
     const s = snapshot();
@@ -741,7 +743,7 @@ function scanQR(onCode) {
 
 /* ---------- Gast ---------- */
 function renderGuest(code) {
-  $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="Karaoke">${LOGO}</span><button class="chip" id="gcode" aria-label="Raumcode zeigen">Raum <b>${esc(code)}</b> ▾</button><span class="spacer"></span><span class="status" id="gs">Verbinde …</span><span class="dot" id="gd"></span><a class="icon-btn" href="${esc(location.pathname)}" aria-label="Raum verlassen">✕</a></header></div>`;
+  $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="Karaoke">${LOGO}</span><button class="chip" id="gcode" aria-label="Raumcode zeigen">Raum <b>${esc(code)}</b> ▾</button><span class="spacer"></span><span class="status" id="gs">Verbinde …</span><span class="dot" id="gd"></span><a class="icon-btn" href="${esc(location.pathname)}" aria-label="Raum verlassen">✕</a></header><div class="notice" id="gconn" hidden style="margin:8px 12px 0"></div></div>`;
   LS.set('kc_last_room', code);
   $('#gcode').onclick = () => {
     const url = joinUrl(code);
@@ -792,6 +794,13 @@ function renderGuest(code) {
   setInterval(() => {
     const ok = alive();
     $('#gd').classList.toggle('ok', ok);
+    const gc = $('#gconn');
+    if (gc) {
+      const bad = !ok && subscribed && Date.now() - since > 8000;
+      gc.hidden = !bad;
+      if (bad && !gc.firstChild) { gc.innerHTML = 'Keine Verbindung zum Raum <b>' + esc(code) + '</b>. Prüfe: Läuft die Karaoke-App am PC und zeigt sie genau diesen Code? <button class="btn ghost" id="gretry" style="margin-top:8px;padding:8px 14px">Erneut verbinden</button>'; gc.querySelector('#gretry').onclick = () => { hello(); toast('Verbinde …'); }; }
+      if (!bad) gc.textContent = '';
+    }
     $('#gs').textContent = ok ? 'Verbunden' : !subscribed ? 'Verbinde …' : Date.now() - since > 12000 ? 'Raum nicht gefunden' : 'Suche Raum …';
     if (ok) since = Date.now();
   }, 1000);
