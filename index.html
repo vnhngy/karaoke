@@ -253,6 +253,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
+const APP_V = '2026-12-20-1500';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 const DESKTOP = params.has('desktop');          // Electron-App
 const CHROMEAPP = params.has('app');            // Chrome-Fenster (Premium-Anmeldung möglich)
@@ -891,7 +892,9 @@ function renderJoin(prefill) {
    Nur ein Neuladen im selben Tab überspringt die Abfrage. */
 const SS = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
 function proceedJoin(code) {
-  if (me.name && SS.get('kc_named_' + code) === me.name) renderGuest(code); else renderName(code);
+  // Immer zuerst den Namen abfragen (vorausgefüllt): Safari öffnet beim erneuten Scannen oft den alten Tab,
+  // daher kann man nicht unterscheiden, ob dieselbe oder eine neue Person scannt.
+  renderName(code);
 }
 function renderName(code) {
   $('#app').innerHTML = `<div class="center"><form class="card" id="nf" autocomplete="off">
@@ -946,6 +949,11 @@ function scanQR(onCode) {
 /* ---------- Gast ---------- */
 function renderGuest(code) {
   if (!me.name) return renderName(code);   // ohne Namen keine Songwahl
+  // Veraltete Seite (z. B. alter Safari-Tab): beim Zurückkehren neu laden, dann greift auch die Namensabfrage
+  if (!window.__kcVerCheck) { window.__kcVerCheck = true;
+    const check = () => { if (document.visibilityState !== 'visible' || !/^https?:$/.test(location.protocol)) return;
+      fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/const APP_V = '([^']+)'/); if (m && m[1] !== APP_V) location.reload(); }).catch(() => {}); };
+    document.addEventListener('visibilitychange', check); setInterval(check, 5 * 60 * 1000); }
   $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="Karaoke">${LOGO}</span><button class="chip" id="gcode" aria-label="Raumcode zeigen">Raum <b>${esc(code)}</b> ▾</button><span class="spacer"></span><span class="status" id="gs">Verbinde …</span><span class="dot" id="gd"></span><a class="icon-btn" href="${esc(location.pathname)}" aria-label="Raum verlassen">✕</a></header><div class="notice" id="gconn" hidden style="margin:8px 12px 0"></div></div>`;
   LS.set('kc_last_room', code);
   $('#gcode').onclick = () => {
