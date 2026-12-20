@@ -537,7 +537,9 @@ function startHost() {
     <span class="muted" id="s-quota"></span>
     <button class="btn ghost" type="button" id="s-stats">Wer hat wie oft gesungen?</button>
     <div id="s-yt" hidden style="display:grid;gap:8px"><span class="muted" id="s-yt-state"></span><button class="btn ghost" type="button" id="s-yt-btn">Bei YouTube anmelden</button></div>
-    <button class="btn ghost" type="button" id="s-new">Neuen Raumcode erzeugen</button>
+    <label>Fester Raumcode (6 Zeichen, bleibt immer gleich)<input class="field" id="s-code" maxlength="6" autocomplete="off" spellcheck="false" autocapitalize="characters" style="letter-spacing:.14em;text-transform:uppercase"></label>
+    <span class="muted" style="font-size:13px">Trag denselben Code auch in der Windows-App und in anderen Browsern ein, dann ist es überall derselbe Raum.</span>
+    <button class="btn ghost" type="button" id="s-new">Neuen Zufallscode erzeugen</button>
     <div class="rowbtns"><button class="btn" value="ok">Speichern</button></div>
   </form></dialog>`;
 
@@ -785,7 +787,7 @@ function startHost() {
   $('#settings').onclick = async () => {
     const pin = LS.get('kc_pin', '');
     if (pin) { const v = await askPin(); if (v === null) return; if ((await sha(v)) !== pin) { toast('Falsche PIN.'); return; } }
-    $('#s-name').value = me.name; $('#s-key').value = LS.get('kc_key', ''); $('#s-fair').checked = H.fair;
+    $('#s-name').value = me.name; $('#s-code').value = code; $('#s-key').value = LS.get('kc_key', ''); $('#s-fair').checked = H.fair;
     $('#s-cd').value = String(H.cd); $('#s-pin').value = ''; $('#s-pin-rm').hidden = !pin;
     $('#s-quota').textContent = 'Suchlimit heute: etwa ' + quotaUsed() + ' von 10.000 genutzt (eine Suche kostet 100).';
     dlg.showModal(); ytState();
@@ -823,9 +825,18 @@ function startHost() {
     H.fair = $('#s-fair').checked; LS.set('kc_fair', H.fair);
     H.cd = +$('#s-cd').value; LS.set('kc_cd', H.cd);
     { const pv = $('#s-pin').value.trim(); if (pv) sha(pv).then(h => LS.set('kc_pin', h)); }
+    const nc = $('#s-code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (nc !== code) {
+      if (/^[A-Z0-9]{6}$/.test(nc)) { code = nc; LS.set('kc_room', code); openRoom(); return toast('Gespeichert. Raumcode ist jetzt ' + code); }
+      return toast('Der Raumcode braucht genau 6 Buchstaben oder Zahlen. Er bleibt ' + code + '.');
+    }
     toast('Gespeichert');
   });
+  let newArmed = 0;
   $('#s-new').onclick = () => {
+    // Sicherheitsabfrage: zweimal klicken, sonst müssen alle Gäste ungewollt einen neuen Code eingeben
+    if (Date.now() - newArmed > 3000) { newArmed = Date.now(); $('#s-new').textContent = 'Nochmal klicken: alle Gäste brauchen dann den neuen Code'; setTimeout(() => { $('#s-new').textContent = 'Neuen Zufallscode erzeugen'; }, 3000); return; }
+    newArmed = 0; $('#s-new').textContent = 'Neuen Zufallscode erzeugen';
     code = genCode(); LS.set('kc_room', code); H.stats = {}; LS.set('kc_stats', {});
     openRoom(); dlg.close(); toast('Neuer Raumcode: ' + code);
   };
@@ -846,10 +857,10 @@ function renderJoin(prefill) {
   $('#app').innerHTML = `<div class="center"><form class="card" id="jf" autocomplete="off">
     <span class="logo" role="img" aria-label="Karaoke">${LOGO}</span>
     <h1 class="display">Raum beitreten</h1>
+    ${LS.get('kc_last_room') ? `<a class="btn" style="text-decoration:none" href="?r=${esc(LS.get('kc_last_room'))}">Wieder in Raum ${esc(LS.get('kc_last_room'))}</a><p class="muted" style="font-size:13px">oder einen anderen Code eingeben:</p>` : ''}
     <input class="field codeinput" id="jc" maxlength="6" placeholder="······" aria-label="6-stelliger Raumcode" autocapitalize="characters" spellcheck="false">
-    <button class="btn" type="submit">Weiter</button>
+    <button class="btn ${LS.get('kc_last_room') ? 'ghost' : ''}" type="submit">Weiter</button>
     <button class="btn ghost" type="button" id="scanbtn">QR-Code scannen</button>
-    ${LS.get('kc_last_room') ? `<a class="btn ghost" href="?r=${esc(LS.get('kc_last_room'))}">Wieder in Raum ${esc(LS.get('kc_last_room'))}</a>` : ''}
     <a class="muted" href="${esc(location.pathname)}">Eigenen Raum erstellen</a>
   </form></div>`;
   $('#jf').onsubmit = e => {
@@ -864,7 +875,7 @@ function renderJoin(prefill) {
     const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); e.target.value = v;
     if (v.length === 6) proceedJoin(v);
   });
-  $('#jc').focus();
+  if (!LS.get('kc_last_room')) $('#jc').focus();
 }
 /* Name wird bei jedem neuen Beitritt (QR, Link, Code) abgefragt, vorausgefüllt mit dem gemerkten Namen.
    Nur ein Neuladen im selben Tab überspringt die Abfrage. */
