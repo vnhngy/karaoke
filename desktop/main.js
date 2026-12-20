@@ -103,7 +103,8 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       preload: path.join(__dirname, 'preload.js'),
-      autoplayPolicy: 'no-user-gesture-required' // Ton ohne extra Klick
+      autoplayPolicy: 'no-user-gesture-required', // Ton ohne extra Klick
+      backgroundThrottling: false // Raum bleibt auch im Hintergrund erreichbar
     }
   });
 

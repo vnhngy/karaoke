@@ -8,4 +8,4 @@ if not exist "%CH%" (
   pause
   exit /b
 )
-start "" "%CH%" --app="https://vnhngy.github.io/karaoke/?app=1" --user-data-dir="%LocalAppData%\KaraokeChrome" --autoplay-policy=no-user-gesture-required --window-size=1440,880
+start "" "%CH%" --app="https://vnhngy.github.io/karaoke/?app=1" --user-data-dir="%LocalAppData%\KaraokeChrome" --autoplay-policy=no-user-gesture-required --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --window-size=1440,880

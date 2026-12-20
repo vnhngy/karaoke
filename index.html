@@ -109,6 +109,14 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .mini{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 .mini input{accent-color:var(--accent)}
 .rowbtns{display:flex;gap:8px;flex-wrap:wrap}
+.icon-btn.sm{width:32px;height:32px}
+.song.drag{cursor:grab}
+.song.drag.dragging{opacity:.4}
+.song.drag.over{box-shadow:0 -2px 0 var(--accent)}
+.icon-btn.sm .i{width:15px;height:15px}
+.sect{margin:18px 4px 4px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--text)}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
 
 /* Gast-Kopf */
 .guest{height:100%;display:flex;flex-direction:column}
@@ -194,7 +202,8 @@ const I = {
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', skip:'<path d="M5 5l10 7-10 7zM19 5v14"/>',
   play:'<path d="M7 4l13 8-13 8z"/>', pause:'<path d="M7 5v14M17 5v14"/>', full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.2-1.3L14 3h-4l-.4 2.5a7 7 0 0 0-2.2 1.3l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2.6l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.2 1.3L10 21h4l.4-2.5a7 7 0 0 0 2.2-1.3l2.3 1 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z"/>',
-  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  up:'<path d="M6 14l6-6 6 6"/>', down:'<path d="M6 10l6 6 6-6"/>', top:'<path d="M6 5h12M6 17l6-6 6 6"/>'
 };
 const ico = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 let toastT;
@@ -291,6 +300,8 @@ function createController(api, { isHost }) {
   let state = { queue: [], current: null, status: 'idle', countdown: 0 };
   let playlist = LS.get('kc_pl_' + me.uid, []);
   const savePl = () => LS.set('kc_pl_' + me.uid, playlist);
+  let hist = LS.get('kc_hist_' + me.uid, []);
+  const pushHist = v => { hist = [v, ...hist.filter(x => x.id !== v.id)].slice(0, 30); LS.set('kc_hist_' + me.uid, hist); renderPl(); };
   const inPl = id => playlist.some(v => v.id === id);
 
   const songRow = v => {
@@ -308,9 +319,11 @@ function createController(api, { isHost }) {
 
   const renderPl = () => {
     const el = $('#pl', root);
-    el.innerHTML = playlist.length
-      ? `<div class="rowbtns"><button class="btn sm" data-a="plall">Alle in die Warteschlange</button></div>` + playlist.map(songRow).join('')
-      : `<div class="empty"><b>Deine Playlist ist leer</b>Tippe bei einem Song auf das Herz, um ihn hier zu speichern. Die Playlist gehört nur dir.</div>`;
+    let h = playlist.length
+      ? `<div class="sect">Favoriten</div><div class="rowbtns"><button class="btn sm" data-a="plall">Alle in die Warteschlange</button></div>` + playlist.map(songRow).join('')
+      : `<div class="empty"><b>Noch keine Favoriten</b>Tippe bei einem Song auf das Herz, um ihn hier zu speichern. Die Playlist gehört nur dir.</div>`;
+    if (hist.length) h += `<div class="sect">Zuletzt gesungen</div>` + hist.map(songRow).join('');
+    el.innerHTML = h;
   };
   const renderQueue = () => {
     const el = $('#queue', root), q = state.queue, cur = state.current;
@@ -321,8 +334,8 @@ function createController(api, { isHost }) {
     }
     const mine = q.findIndex(x => x.uid === me.uid);
     if (!isHost && mine >= 0) h += `<p class="status">Dein nächster Song ist an Position ${mine + 1}.</p>`;
-    h += q.map((x, i) => `<div class="song q"><span class="pos">${i + 1}</span><img loading="lazy" alt="" src="${thumb(x.video.id)}"><div class="m"><b>${esc(x.video.title)}</b><span class="singer">${esc(x.singer)}</span></div>
-      <div class="a">${(isHost || x.uid === me.uid) ? `<button class="icon-btn" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : ''}</div></div>`).join('');
+    h += q.map((x, i) => `<div class="song q${isHost ? ' drag' : ''}"${isHost ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos">${i + 1}</span><img loading="lazy" alt="" src="${thumb(x.video.id)}"><div class="m"><b>${esc(x.video.title)}</b><span class="singer">${esc(x.singer)}</span></div>
+      <div class="a">${isHost && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button><button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${isHost && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${(isHost || x.uid === me.uid) ? `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : ''}</div></div>`).join('');
     if (!cur && !q.length) h = `<div class="empty"><b>Noch niemand dran</b>Such dir einen Song aus, du kannst gleich loslegen.</div>`;
     el.innerHTML = h;
     const badge = $('.badge', root), n = q.length;
@@ -334,18 +347,38 @@ function createController(api, { isHost }) {
     root.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.p === t));
   };
 
+  /* Host: Songs in der Warteschlange per Ziehen umsortieren */
+  let dragging = null, pendingState = null;
+  const rows = () => [...root.querySelectorAll('#queue .song.drag')];
+  const clearOver = () => rows().forEach(r => r.classList.remove('over'));
+  root.addEventListener('dragstart', e => {
+    const r = e.target.closest?.('.song.drag'); if (!r) return;
+    dragging = r.dataset.qid; r.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragging);
+  });
+  root.addEventListener('dragover', e => {
+    const r = e.target.closest?.('.song.drag'); if (!r || !dragging) return;
+    e.preventDefault(); clearOver(); if (r.dataset.qid !== dragging) r.classList.add('over');
+  });
+  root.addEventListener('drop', e => {
+    const r = e.target.closest?.('.song.drag'); if (!r || !dragging) return;
+    e.preventDefault(); const to = rows().findIndex(x => x.dataset.qid === r.dataset.qid);
+    if (to >= 0 && r.dataset.qid !== dragging) api.moveTo?.(dragging, to);
+  });
+  root.addEventListener('dragend', () => { dragging = null; clearOver(); if (pendingState) { state = pendingState; pendingState = null; renderQueue(); } else renderQueue(); });
+
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a, v = vmap.get(b.dataset.id);
     if (a === 'tab') showTab(b.dataset.t);
-    else if (a === 'sing' && v) api.add(v);
+    else if (a === 'sing' && v) { if (api.add(v) !== false) pushHist(v); }
     else if (a === 'pl' && v) {
       if (inPl(v.id)) playlist = playlist.filter(x => x.id !== v.id); else playlist.push(v);
       savePl(); renderPl(); renderResults();
       toast(inPl(v.id) ? 'In deiner Playlist gespeichert' : 'Aus Playlist entfernt');
     }
-    else if (a === 'plall') { playlist.forEach(v => api.add(v)); showTab('queue'); }
+    else if (a === 'plall') { playlist.forEach(v => { if (api.add(v) !== false) pushHist(v); }); showTab('queue'); }
     else if (a === 'rm') api.remove(b.dataset.qid);
+    else if (a === 'mv') api.move?.(b.dataset.qid, b.dataset.dir);
     else if (a === 'more') {
       b.disabled = true; b.textContent = 'Lade …';
       api.search(curQ, nextTok).then(r => {
@@ -368,12 +401,12 @@ function createController(api, { isHost }) {
     } catch (err) { results.innerHTML = `<div class="empty"><b>Das hat nicht geklappt</b>${esc(err.message)}</div>`; }
   });
   renderPl(); renderQueue();
-  return { el: root, update(s) { state = s; renderQueue(); }, showTab };
+  return { el: root, update(s) { if (dragging) { pendingState = s; return; } state = s; renderQueue(); }, showTab };
 }
 
 /* ---------- Host ---------- */
 function startHost() {
-  const H = { queue: [], current: null, status: 'idle', countdown: 0, unlocked: false };
+  const H = { queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false };
   const users = new Map();
   let code = LS.get('kc_room', null) || genCode(); LS.set('kc_room', code);
   let net = null, ready = false, player = null, ytReady = null, cdTimer = null, ctl = null;
@@ -429,6 +462,7 @@ function startHost() {
     <h2 class="display">Einstellungen</h2>
     <label>Dein Name im Raum<input class="field" id="s-name" maxlength="20"></label>
     <label>YouTube-API-Schlüssel (nur für die Suche, bleibt auf diesem Gerät)<input class="field" id="s-key" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
+    <label class="chk"><input type="checkbox" id="s-fair"> Fairer Wechsel zwischen Sängern</label>
     <div id="s-yt" hidden style="display:grid;gap:8px"><span class="muted" id="s-yt-state"></span><button class="btn ghost" type="button" id="s-yt-btn">Bei YouTube anmelden</button></div>
     <button class="btn ghost" type="button" id="s-new">Neuen Raumcode erzeugen</button>
     <div class="rowbtns"><button class="btn" value="ok">Speichern</button></div>
@@ -437,8 +471,10 @@ function startHost() {
   // Controller rechts
   const api = {
     search: ytSearch,
-    add: v => { const r = addToQueue(v, myName(), me.uid); if (!r.ok) toast(r.msg); else toast('In der Warteschlange'); },
-    remove: qid => removeFromQueue(qid, null)
+    add: v => { const r = addToQueue(v, myName(), me.uid); if (!r.ok) toast(r.msg); else toast('In der Warteschlange'); return r.ok; },
+    remove: qid => removeFromQueue(qid, null),
+    move: (qid, dir) => moveInQueue(qid, dir),
+    moveTo: (qid, idx) => moveToIndex(qid, idx)
   };
   const myName = () => me.name || 'Host';
   ctl = createController(api, { isHost: true });
@@ -499,9 +535,32 @@ function startHost() {
 
   function addToQueue(video, singer, uid) {
     if (H.queue.filter(x => x.uid === uid).length >= 10) return { ok: false, msg: 'Maximal 10 Songs gleichzeitig in der Warteschlange.' };
-    H.queue.push({ qid: rid(), video, singer, uid });
+    const item = { qid: rid(), video, singer, uid };
+    let at = H.queue.length;
+    if (H.fair) {
+      // Fairer Wechsel: jeder Sänger kommt pro Runde einmal dran, dann ist der Nächste dran
+      const cnt = new Map(); if (H.current) cnt.set(H.current.uid, 1);
+      const newRound = cnt.get(uid) || 0;
+      const used = new Map(cnt); let mine = newRound;
+      for (const x of H.queue) if (x.uid === uid) mine++;
+      for (let i = 0; i < H.queue.length; i++) {
+        const r = used.get(H.queue[i].uid) || 0; used.set(H.queue[i].uid, r + 1);
+        if (r > mine) { at = i; break; }
+      }
+    }
+    H.queue.splice(at, 0, item);
     if (H.status === 'idle') startNext(); else broadcast();
     return { ok: true };
+  }
+  function moveToIndex(qid, idx) {
+    const i = H.queue.findIndex(x => x.qid === qid); if (i < 0) return;
+    const [it] = H.queue.splice(i, 1); H.queue.splice(Math.max(0, Math.min(H.queue.length, idx)), 0, it); broadcast();
+  }
+  function moveInQueue(qid, dir) {
+    const i = H.queue.findIndex(x => x.qid === qid); if (i < 0) return;
+    const [it] = H.queue.splice(i, 1);
+    const to = dir === 'top' ? 0 : dir === 'up' ? Math.max(0, i - 1) : Math.min(H.queue.length, i + 1);
+    H.queue.splice(to, 0, it); broadcast();
   }
   function removeFromQueue(qid, uid) {
     const i = H.queue.findIndex(x => x.qid === qid && (uid === null || x.uid === uid));
@@ -577,7 +636,7 @@ function startHost() {
 
   const dlg = $('#dlg');
   $('#settings').onclick = () => {
-    $('#s-name').value = me.name; $('#s-key').value = LS.get('kc_key', ''); dlg.showModal(); ytState();
+    $('#s-name').value = me.name; $('#s-key').value = LS.get('kc_key', ''); $('#s-fair').checked = H.fair; dlg.showModal(); ytState();
   };
   /* Desktop-App: YouTube-Anmeldung (bleibt gespeichert) */
   const KD = window.karaokeDesktop;
@@ -598,6 +657,7 @@ function startHost() {
     if (dlg.returnValue !== 'ok') return;
     me.name = $('#s-name').value.trim(); LS.set('kc_name', me.name);
     LS.set('kc_key', $('#s-key').value.trim());
+    H.fair = $('#s-fair').checked; LS.set('kc_fair', H.fair);
     toast('Gespeichert');
   });
   $('#s-new').onclick = () => {
@@ -662,12 +722,15 @@ function renderGuest(code) {
       net.send({ t: 'search', q, page, rid: id, from: clientId, to: 'host' });
       setTimeout(() => { if (pending.delete(id)) rej(new Error('Keine Antwort vom Raum. Versuch es noch einmal.')); }, 15000);
     }),
-    add: v => { if (send({ t: 'add', video: v })) toast('In der Warteschlange'); },
+    add: v => { if (send({ t: 'add', video: v })) { toast('In der Warteschlange'); return true; } return false; },
     remove: qid => send({ t: 'remove', qid })
   };
   const ctl = createController(api, { isHost: false });
   $('.guest').appendChild(ctl.el);
 
+  // Nach Standby oder App-Wechsel sofort neu melden
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && subscribed) hello(); });
+  addEventListener('online', () => { if (subscribed) hello(); });
   // Anmelden, bis der Host antwortet, danach alle 5 s melden
   let tk = 0;
   setInterval(() => { tk++; if (subscribed && (!alive() || tk % 3 === 0)) hello(); }, 2000);
