@@ -532,7 +532,11 @@ function startHost() {
       if (isNew) broadcast(); else reply({ t: 'state', s: snapshot() });
       return;
     }
-    if (!u) return;                      // erst hello, dann alles andere
+    if (!u && d.uid && d.name) {         // Gast war zwischendurch entfernt (z. B. Standby): automatisch wieder anmelden
+      u = { name: String(d.name).slice(0, 20), uid: String(d.uid).slice(0, 16), seen: Date.now() };
+      users.set(from, u); broadcast();
+    }
+    if (!u) return;                      // sonst erst hello, dann alles andere
     u.seen = Date.now();
     if (d.t === 'search') {
       try { const r = await ytSearch(String(d.q || '').slice(0, 200), String(d.page || '').slice(0, 120)); reply({ t: 'results', rid: d.rid, items: r.items, next: r.next }); }
@@ -598,7 +602,8 @@ function startHost() {
   async function playCurrent() {
     if (!H.current) return;
     H.status = 'playing'; H.countdown = 0; broadcast();
-    await ytReady;
+    const ok = await Promise.race([ytReady.then(() => true), new Promise(r => setTimeout(() => r(false), 15000))]);
+    if (!ok) { toast('YouTube-Player lädt nicht. Prüfe die Internetverbindung. Nächster Song.'); startNext(); return; }
     try { player.loadVideoById(H.current.video.id); } catch { toast('Player nicht bereit'); }
   }
   function loadYT() {
@@ -656,7 +661,7 @@ function startHost() {
     ov.onclick = close; document.addEventListener('keydown', onkey, true);
   }
   $('#b-qr').onclick = showBigQR;
-  addEventListener('keydown', e => { if ((e.key === 'q' || e.key === 'Q') && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) showBigQR(); });
+  addEventListener('keydown', e => { if ((e.key === 'q' || e.key === 'Q') && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') && !$('#dlg').open) showBigQR(); });
   $('#b-skip').onclick = () => { if (H.current || H.queue.length) startNext(); };
   $('#b-pp').onclick = () => {
     if (H.status === 'countdown') { H.countdown = 1; return; }
@@ -769,7 +774,8 @@ function scanQR(onCode) {
   const parse = t => { let m = /[?&]r=([A-Za-z0-9]{6})(?![A-Za-z0-9])/.exec(t); if (!m && /^[A-Za-z0-9]{6}$/.test(t.trim())) m = [0, t.trim()]; return m ? m[1].toUpperCase() : null; };
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof jsQR === 'undefined') { msg.textContent = 'Kamera nicht verfügbar. Gib den Code per Hand ein.'; return; }
   navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(s => {
-    stream = s; v.srcObject = s; v.play();
+    if (stop) { s.getTracks().forEach(t => t.stop()); return; }
+    stream = s; v.srcObject = s; v.play().catch(() => {});
     const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
     const tick = () => {
       if (stop) return;
@@ -815,13 +821,13 @@ function renderGuest(code) {
   const hello = () => net.send({ t: 'hello', from: clientId, to: 'host', name: me.name, uid: me.uid });
   const send = m => {
     if (!alive()) { toast('Keine Verbindung zum Raum.'); return false; }
-    net.send({ ...m, from: clientId, to: 'host' }); return true;
+    net.send({ ...m, from: clientId, to: 'host', name: me.name, uid: me.uid }); return true;
   };
   const api = {
     search: (q, page = '') => new Promise((res, rej) => {
       if (!alive()) return rej(new Error('Keine Verbindung zum Raum. Warte kurz oder prüfe den Raumcode.'));
       const id = rid(); pending.set(id, { res, rej });
-      net.send({ t: 'search', q, page, rid: id, from: clientId, to: 'host' });
+      net.send({ t: 'search', q, page, rid: id, from: clientId, to: 'host', name: me.name, uid: me.uid });
       setTimeout(() => { if (pending.delete(id)) rej(new Error('Keine Antwort vom Raum. Versuch es noch einmal.')); }, 15000);
     }),
     add: v => { if (send({ t: 'add', video: v })) { toast('In der Warteschlange'); return true; } return false; },
@@ -855,8 +861,8 @@ function renderGuest(code) {
 { let awakeT; const wake = () => { const s = document.getElementById('stage'); if (!s) return; s.classList.add('awake'); window.__kcOnAwake?.(); clearTimeout(awakeT); awakeT = setTimeout(() => { s.classList.remove('awake'); window.__kcOnAwake?.(); }, 4000); };
   addEventListener('mousemove', wake); addEventListener('keydown', wake); addEventListener('touchstart', wake, { passive: true }); }
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !DESKTOP) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (params.get('r')) renderJoin(params.get('r').toUpperCase().slice(0, 6));
-else if (params.has('j')) renderJoin('');
+if (/^[A-Za-z0-9]{6}$/.test(params.get('r') || '')) renderJoin(params.get('r').toUpperCase());
+else if (params.has('j') || params.has('r')) renderJoin('');
 else {
   startHost();
   // Link zum Beitreten per Code

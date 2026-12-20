@@ -115,7 +115,10 @@ function createWindow() {
   mainWin = win;
   win.loadURL(APP_URL);
   win.webContents.on('did-fail-load', (_e, code, _d, url, isMain) => {
-    if (isMain && code !== -3) win.loadFile(path.join(__dirname, 'offline.html'));
+    if (isMain && code !== -3) {
+      win.loadFile(path.join(__dirname, 'offline.html'));
+      setTimeout(() => { if (!win.isDestroyed()) win.loadURL(APP_URL); }, 8000); // automatisch erneut versuchen
+    }
   });
 
   // Externe Links im normalen Browser öffnen, YouTube-Anmeldung bleibt im Fenster
@@ -136,6 +139,10 @@ function createWindow() {
   ]);
   Menu.setApplicationMenu(menu);
 }
+
+// Nur eine Instanz: sonst gäbe es zwei Hosts im selben Raum
+if (!app.requestSingleInstanceLock()) app.quit();
+else app.on('second-instance', () => { if (mainWin) { if (mainWin.isMinimized()) mainWin.restore(); mainWin.focus(); } });
 
 app.whenReady().then(() => {
   createWindow();
