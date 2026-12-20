@@ -194,7 +194,9 @@ dialog label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var
 
 
 
-.guests{margin:6px 0 2px}
+.qrcol{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:clamp(180px,30vh + 28px,290px)}
+.guests{text-align:center}
+.g-names{justify-content:center}
 .g-who{font-size:13px;letter-spacing:.04em;color:var(--muted,#9ab)}
 .g-who b{color:var(--accent);font-weight:700}
 .g-names{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:84px;overflow:hidden}
@@ -255,7 +257,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-20-1520';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-20-1525';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -511,7 +513,8 @@ function startHost() {
         <div id="player"></div>
         <div class="overlay" id="ov-idle">
           <div class="joinbox">
-            <div class="qrwrap"><canvas id="qr" width="10" height="10" aria-label="QR-Code zum Beitreten"></canvas></div>
+            <div class="qrcol"><div class="qrwrap"><canvas id="qr" width="10" height="10" aria-label="QR-Code zum Beitreten"></canvas></div>
+              <div class="guests"><div class="g-who" id="g-who"></div><div class="g-names" id="g-names"></div></div></div>
             <div class="joininfo">
               <div class="eyebrow">Raumcode</div>
               <div class="bigcode" id="bigcode">······</div>
@@ -520,7 +523,6 @@ function startHost() {
                 <li>Namen eingeben</li>
                 <li>Song suchen und in die Warteschlange legen</li>
               </ol>
-              <div class="guests"><div class="g-who" id="g-who"></div><div class="g-names" id="g-names"></div></div>
               <p class="hintline" id="roomstate">Verbinde …</p>
               <p class="hintline">Klappt der QR-Code nicht? Öffne <b>vnhngy.github.io/karaoke/?j=1</b> am Handy und gib den Code ein.</p>
             </div>
