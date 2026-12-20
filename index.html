@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070908">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Karaoke">
 <title>Karaoke Raum</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%2730 20 196 220%27%3E%3Crect x=%2794%27 y=%2730%27 width=%2768%27 height=%27112%27 rx=%2734%27 fill=%27%2334e58a%27/%3E%3Cpath d=%27M66 118v8a62 62 0 0 0 124 0v-8M128 188v38M98 226h60%27 fill=%27none%27 stroke=%27%2334e58a%27 stroke-width=%2714%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -687,6 +692,7 @@ function renderJoin(prefill) {
     ${prefill ? `<p class="muted">Raum <b style="letter-spacing:.14em;color:var(--text)">${esc(prefill)}</b></p>` : `<input class="field codeinput" id="jc" maxlength="6" placeholder="······" aria-label="6-stelliger Raumcode" autocapitalize="characters" spellcheck="false">`}
     <input class="field" id="jn" maxlength="20" placeholder="Dein Name" aria-label="Dein Name" value="${esc(me.name)}">
     <button class="btn" type="submit">Beitreten</button>
+    ${!prefill && LS.get('kc_last_room') ? `<a class="btn ghost" href="?r=${esc(LS.get('kc_last_room'))}">Wieder in Raum ${esc(LS.get('kc_last_room'))}</a>` : ''}
     <a class="muted" href="${esc(location.pathname)}">Eigenen Raum erstellen</a>
   </form></div>`;
   $('#jf').onsubmit = e => {
@@ -703,7 +709,20 @@ function renderJoin(prefill) {
 
 /* ---------- Gast ---------- */
 function renderGuest(code) {
-  $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="Karaoke">${LOGO}</span><span class="chip">Raum <b>${esc(code)}</b></span><span class="spacer"></span><span class="status" id="gs">Verbinde …</span><span class="dot" id="gd"></span><a class="icon-btn" href="${esc(location.pathname)}" aria-label="Raum verlassen">✕</a></header></div>`;
+  $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="Karaoke">${LOGO}</span><button class="chip" id="gcode" aria-label="Raumcode zeigen">Raum <b>${esc(code)}</b> ▾</button><span class="spacer"></span><span class="status" id="gs">Verbinde …</span><span class="dot" id="gd"></span><a class="icon-btn" href="${esc(location.pathname)}" aria-label="Raum verlassen">✕</a></header></div>`;
+  LS.set('kc_last_room', code);
+  $('#gcode').onclick = () => {
+    const url = joinUrl(code);
+    const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:20px';
+    ov.innerHTML = `<div class="card" style="text-align:center;gap:14px;max-width:340px;width:100%"><p class="muted">Raumcode</p><div style="font:800 34px/1 var(--display);letter-spacing:.1em;padding-left:.1em;white-space:nowrap">${esc(code)}</div><img alt="QR-Code" style="width:200px;height:200px;margin:auto;background:#fff;padding:8px;border-radius:12px" src="${qr.createDataURL(6, 0)}"><button class="btn" id="o-share">Teilen</button><button class="btn ghost" id="o-copy">Code kopieren</button><button class="btn ghost" id="o-close">Schließen</button></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('#o-close').onclick = () => ov.remove();
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    ov.querySelector('#o-copy').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => toast('Code kopiert.'), () => toast('Kopieren nicht möglich.')); };
+    ov.querySelector('#o-share').onclick = () => { if (navigator.share) navigator.share({ title: 'Karaoke Raum', text: 'Karaoke-Raum ' + code, url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Link kopiert.')); else toast('Teilen nicht möglich.'); };
+  };
   const pending = new Map();
   let subscribed = false, lastState = 0, since = Date.now();
   const alive = () => Date.now() - lastState < 13000;
@@ -747,6 +766,7 @@ function renderGuest(code) {
 }
 
 /* ---------- Start ---------- */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !DESKTOP) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (params.get('r')) renderJoin(params.get('r').toUpperCase().slice(0, 6));
 else if (params.has('j')) renderJoin('');
 else {
