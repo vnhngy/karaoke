@@ -72,10 +72,17 @@ async function loggedIn() {
   } catch { return false; }
 }
 ipcMain.handle('yt:state', loggedIn);
+const TXT = {
+  de: { reload: 'Neu laden', full: 'Vollbild', login: 'Bei YouTube anmelden', quit: 'Beenden' },
+  en: { reload: 'Reload', full: 'Fullscreen', login: 'Sign in to YouTube', quit: 'Quit' },
+  vi: { reload: 'Tải lại', full: 'Toàn màn hình', login: 'Đăng nhập YouTube', quit: 'Thoát' }
+};
+let lang = 'de';
+const T = () => TXT[lang] || TXT.de;
 function openLogin() {
   if (!mainWin) return;
   const w = new BrowserWindow({
-    width: 540, height: 760, parent: mainWin, modal: true, title: 'Bei YouTube anmelden', autoHideMenuBar: true,
+    width: 540, height: 760, parent: mainWin, modal: true, title: T().login, autoHideMenuBar: true,
     icon: path.join(__dirname, 'icon.png'),
     webPreferences: { contextIsolation: true, nodeIntegration: false }
   });
@@ -118,7 +125,7 @@ function createWindow() {
   win.loadURL(APP_URL);
   win.webContents.on('did-fail-load', (_e, code, _d, url, isMain) => {
     if (isMain && code !== -3) {
-      win.loadFile(path.join(__dirname, 'offline.html'));
+      win.loadFile(path.join(__dirname, 'offline.html'), { query: { lang } });
       setTimeout(() => { if (!win.isDestroyed()) win.loadURL(APP_URL); }, 8000); // automatisch erneut versuchen
     }
   });
@@ -130,16 +137,27 @@ function createWindow() {
     return { action: 'deny' };
   });
 
-  const menu = Menu.buildFromTemplate([
-    { label: 'KaraPro', submenu: [
-      { label: 'Neu laden', accelerator: 'F5', click: () => win.loadURL(APP_URL) },
-      { label: 'Vollbild', accelerator: 'F11', click: () => win.setFullScreen(!win.isFullScreen()) },
-      { label: 'Bei YouTube anmelden', click: openLogin },
-      { type: 'separator' },
-      { role: 'quit', label: 'Beenden' }
-    ] }
-  ]);
-  Menu.setApplicationMenu(menu);
+  // Menü in der Sprache, die in der App gewählt wurde (Deutsch, Englisch, Vietnamesisch)
+  const setMenu = () => {
+    const t = T();
+    Menu.setApplicationMenu(Menu.buildFromTemplate([
+      { label: 'KaraPro', submenu: [
+        { label: t.reload, accelerator: 'F5', click: () => win.loadURL(APP_URL) },
+        { label: t.full, accelerator: 'F11', click: () => win.setFullScreen(!win.isFullScreen()) },
+        { label: t.login, click: openLogin },
+        { type: 'separator' },
+        { role: 'quit', label: t.quit }
+      ] }
+    ]));
+  };
+  setMenu();
+  win.webContents.on('did-finish-load', () => {
+    if (!/^https:/.test(win.webContents.getURL())) return;
+    win.webContents.executeJavaScript("localStorage.getItem('kc_lang')").then(v => {
+      let l = 'de'; try { l = JSON.parse(v) || 'de'; } catch {}
+      if (TXT[l] && l !== lang) { lang = l; setMenu(); }
+    }).catch(() => {});
+  });
 }
 
 // Nur eine Instanz: sonst gäbe es zwei Hosts im selben Raum

@@ -1,3 +1,9 @@
 <!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>KaraPro</title>
 <body style="margin:0;height:100vh;display:grid;place-items:center;background:#070908;color:#eaf3ee;font:16px system-ui;text-align:center">
-<div><h1 style="font-size:28px">Keine Internetverbindung</h1><p style="color:#86a095">KaraPro braucht Internet für YouTube und die Verbindung zum Handy.<br>Verbinde dich und drücke F5.</p></div></body></html>
+<div><h1 style="font-size:28px" id="h">Keine Internetverbindung</h1><p style="color:#86a095" id="p">KaraPro braucht Internet für YouTube und die Verbindung zum Handy.<br>Verbinde dich und drücke F5.</p></div>
+<script>
+const T = { en: ['No internet connection', 'KaraPro needs the internet for YouTube and the connection to the phones.<br>Connect and press F5.'],
+  vi: ['Không có kết nối internet', 'KaraPro cần internet cho YouTube và kết nối với điện thoại.<br>Hãy kết nối rồi nhấn F5.'] };
+const l = new URLSearchParams(location.search).get('lang');
+if (T[l]) { document.documentElement.lang = l; document.getElementById('h').textContent = T[l][0]; document.getElementById('p').innerHTML = T[l][1]; }
+</script></body></html>
