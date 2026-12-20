@@ -11,14 +11,29 @@
   "build": {
     "appId": "de.vnhngy.karaoke",
     "productName": "Karaoke",
-    "directories": { "output": "dist" },
-    "files": ["main.js", "offline.html", "icon.png"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "offline.html",
+      "icon.png"
+    ],
     "win": {
       "icon": "icon.png",
-      "target": ["portable", "nsis"],
-      "artifactName": "Karaoke-${version}-${target}.${ext}"
+      "target": [
+        "portable",
+        "nsis"
+      ]
     },
-    "nsis": { "oneClick": true, "perMachine": false }
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Karaoke-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "Karaoke-Portable.${ext}"
+    }
   },
   "devDependencies": {
     "electron": "33.2.1",
