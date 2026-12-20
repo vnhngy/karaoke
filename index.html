@@ -315,6 +315,42 @@ body:has(.topbar) .langchip.fab,body:has(.ghead) .langchip.fab{display:none}
 .person .m b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .person .m span{font-size:12px;color:var(--muted)}
 .person .btn.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
+/* ---------- Design-Feinschliff 2026-12 ---------- */
+/* Hintergrund: sanfter Farbschein statt flachem Schwarz */
+body{background:radial-gradient(900px 600px at 12% -10%,#34e58a14,transparent 60%),radial-gradient(800px 600px at 95% 110%,#7b3fe414,transparent 60%),var(--bg)}
+/* Bühne: nutzt die Höhe besser, weicher Rand mit Leuchten */
+.stage{width:min(100%,calc((100vh - 150px)*16/9));border-radius:24px;border-color:#2c3d35;box-shadow:0 30px 80px -30px #000,0 0 0 1px #ffffff08,0 0 60px -20px #34e58a30}
+.stagecol{padding:18px 24px 20px;gap:12px}
+.nowbar{background:#0e1311cc;backdrop-filter:blur(10px);border-radius:18px;border-color:#2c3d35}
+.ctl{background:linear-gradient(180deg,#0f1513,#0b0f0d)}
+/* Gut lesbare Zahlen (Position, Schritte) */
+.pos{font:700 13px/1 var(--body);font-variant-numeric:tabular-nums;color:var(--muted)}
+.song.q:not(.now) .pos{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--line)}
+.song.drag .pos{display:grid}
+.song.drag .pos::before{display:none}
+.steps li::before{font:700 12px var(--body)}
+/* Songlisten als ruhige Karten statt Trennlinien */
+.list{gap:6px;padding-top:6px}
+.song{border-bottom:0;border-radius:14px;padding:8px;background:#ffffff05;border:1px solid transparent;transition:background .15s,border-color .15s}
+.song:hover{background:#ffffff0a;border-color:#ffffff0d}
+.song img{border-radius:9px;box-shadow:0 4px 14px -6px #000}
+.song.now{background:linear-gradient(90deg,#34e58a26,#34e58a08);border:1px solid #34e58a80;box-shadow:0 0 30px -12px #34e58a80}
+.song.now img{width:100px}
+.song.now .pos{color:var(--accent);font-size:18px}
+/* Suchfeld: eigenes Löschen-Kreuz statt blauem Standard-Kreuz */
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:16px;height:16px;cursor:pointer;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat}
+/* Handy: kompakte Zeilen, Singen als runder Plus-Knopf rechts – doppelt so viele Songs auf einen Blick */
+@media (max-width:560px){
+  .song:not(.q){grid-template-columns:76px minmax(0,1fr) auto;grid-template-areas:"i m a";row-gap:0}
+  .song:not(.q) img{align-self:center;width:76px}
+  .song .m b{-webkit-line-clamp:2}
+  .song:not(.q) .a{flex-direction:row-reverse;gap:6px}
+  .song .a [data-a=sing]{font-size:0;gap:0;width:42px;height:42px;padding:0;border-radius:50%;box-shadow:0 6px 18px -8px #34e58a}
+  .song .a [data-a=sing] svg{width:20px;height:20px;stroke-width:2.6}
+  .song .a [data-a=pl]{width:34px;height:34px;background:transparent}
+  .remote{border-radius:18px;background:linear-gradient(135deg,#34e58a1f,#0e1311);gap:6px;padding:10px}
+  .remote .btn.sm{padding:8px 12px}
+}
 </style>
 </head>
 <body>
