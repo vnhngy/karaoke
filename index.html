@@ -109,6 +109,12 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .tabs{display:flex;gap:4px;padding:12px 12px 0;border-bottom:1px solid var(--line)}
 .tab{flex:1;display:flex;align-items:center;justify-content:center;white-space:nowrap;padding:10px 6px;border-radius:12px;color:var(--muted);font-weight:700;font-size:14px;position:relative}
 .tab{border-radius:0;border-bottom:2px solid transparent}
+.tabs{overflow-x:auto;scrollbar-width:none}
+.tabs .tab{font-size:13px;padding:10px 4px}
+@media (max-width:370px){.tabs .tab{font-size:12px}}
+.joinpane{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:18px 8px}
+.jp-qr{width:min(260px,80%);aspect-ratio:1;background:#fff;padding:12px;border-radius:18px;image-rendering:pixelated}
+.jp-code{font:800 40px/1 var(--code);letter-spacing:.06em;color:var(--accent);font-variant-numeric:lining-nums tabular-nums}
 .tab[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
 .badge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:12px;line-height:20px}
 .pane{display:none;flex:1;min-height:0;overflow:auto;padding:16px;flex-direction:column;gap:12px}
@@ -283,7 +289,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-20-1650';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-20-1655';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -369,6 +375,7 @@ function createController(api, { isHost }) {
       <button class="tab" role="tab" data-a="tab" data-t="search" aria-selected="true">Suche</button>
       <button class="tab" role="tab" data-a="tab" data-t="queue" aria-selected="false">Warteschlange<span class="badge" hidden>0</span></button>
       <button class="tab" role="tab" data-a="tab" data-t="pl" aria-selected="false">Meine Playlist</button>
+      <button class="tab" role="tab" data-a="tab" data-t="join" aria-selected="false">Beitreten</button>
     </nav>
     <div class="pane on" data-p="search">
       <form class="searchrow" autocomplete="off">
@@ -379,7 +386,8 @@ function createController(api, { isHost }) {
       <div class="list" id="results"><div class="empty"><b>Was singst du heute?</b>Suche nach Titel oder Künstler. Es erscheinen nur Videos mit „Karaoke“ im Titel.</div></div>
     </div>
     <div class="pane" data-p="queue"><div class="list" id="queue"></div></div>
-    <div class="pane" data-p="pl"><div class="list" id="pl"></div></div>`;
+    <div class="pane" data-p="pl"><div class="list" id="pl"></div></div>
+    <div class="pane" data-p="join"><div class="joinpane" id="joinpane"></div></div>`;
   const vmap = new Map();
   let state = { queue: [], current: null, status: 'idle', countdown: 0 };
   // Favoriten pro Name auf dem Gerät: bleiben nach dem Schließen erhalten, auch in neuen Räumen.
@@ -441,7 +449,19 @@ function createController(api, { isHost }) {
     badge.hidden = !n; badge.textContent = n;
   };
 
+  // Tab „Beitreten“: QR-Code und Raumcode, damit weitere Gäste dazukommen
+  const renderJoinPane = () => {
+    const code = api.roomCode?.() || '', jp = $('#joinpane', root); if (!code || jp.dataset.code === code) return;
+    let img = '';
+    try { const qr = qrcode(0, 'M'); qr.addData(joinUrl(code)); qr.make(); img = qr.createDataURL(8, 2); } catch {}
+    jp.dataset.code = code;
+    jp.innerHTML = `<h2 class="display">Beitreten</h2><p class="muted">QR-Code mit der Handykamera scannen</p>
+      ${img ? `<img class="jp-qr" alt="QR-Code zum Beitreten" src="${img}">` : ''}
+      <div class="muted" style="font-size:12px;letter-spacing:.12em;text-transform:uppercase">Raumcode</div><div class="jp-code">${esc(code)}</div>
+      <p class="muted" style="font-size:13px">Oder <b>vnhngy.github.io/karaoke/?j=1</b> öffnen und den Code eingeben.</p>`;
+  };
   const showTab = t => {
+    if (t === 'join') renderJoinPane();
     root.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
     root.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.p === t));
   };
@@ -515,7 +535,7 @@ function createController(api, { isHost }) {
     $('#r-pause', root).textContent = state.status === 'paused' ? 'Weiter' : state.status === 'countdown' ? 'Jetzt starten' : 'Pause';
   };
   renderPl(); renderQueue();
-  return { el: root, update(s) { if (dragging) { pendingState = s; return; } state = s; renderQueue(); renderSuggest(); updateRemote(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }, showTab };
+  return { el: root, update(s) { if (dragging) { pendingState = s; return; } state = s; renderQueue(); renderSuggest(); renderJoinPane(); updateRemote(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }, showTab };
 }
 
 /* ---------- Host ---------- */
@@ -596,6 +616,7 @@ function startHost() {
 
   // Controller rechts
   const api = {
+    roomCode: () => code,
     search: ytSearch,
     add: v => { const r = addToQueue(v, myName(), me.uid); if (!r.ok) toast(r.msg); else toast('In der Warteschlange'); return r.ok; },
     remove: qid => removeFromQueue(qid, null),
@@ -1042,6 +1063,7 @@ function renderGuest(code) {
     net.send({ ...m, from: clientId, to: 'host', name: me.name, uid: me.uid }); return true;
   };
   const api = {
+    roomCode: () => code,
     search: (q, page = '') => new Promise((res, rej) => {
       if (!alive()) return rej(new Error('Keine Verbindung zum Raum. Warte kurz oder prüfe den Raumcode.'));
       const id = rid(); pending.set(id, { res, rej });
