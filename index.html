@@ -258,7 +258,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-20-1625';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-20-1630';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -1066,14 +1066,16 @@ function hostGate(start) {
       <span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
       <h1 class="display">KaraPro freischalten</h1>
       <p class="muted">Gib deinen persönlichen Schlüssel ein. Du musst das nur einmal machen.</p>
-      <input class="field" id="kk" maxlength="20" placeholder="KP-XXXX-XXXX" aria-label="Schlüssel" autocapitalize="characters" spellcheck="false" style="text-align:center;font:700 22px var(--code);letter-spacing:.06em;text-transform:uppercase">
+      <input class="field" id="kk" maxlength="20" placeholder="KARA-0000-0000-0000" inputmode="text" aria-label="Schlüssel" autocapitalize="characters" spellcheck="false" style="text-align:center;font:700 22px var(--code);letter-spacing:.06em;text-transform:uppercase">
       <p class="muted" id="kmsg" style="color:var(--danger)">${esc(msg || '')}</p>
       <button class="btn" type="submit">Freischalten</button>
       <p class="muted" style="font-size:13px">Du willst nur mitsingen? Scanne den QR-Code am Bildschirm oder öffne <b>vnhngy.github.io/karaoke/?j=1</b>.</p>
     </form></div>`;
     $('#kf').onsubmit = e => {
       e.preventDefault();
-      const k = $('#kk').value.trim().toUpperCase(); if (!k) return;
+      let k = $('#kk').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (/^\d{12}$/.test(k)) k = 'KARA' + k;
+      if (!/^KARA\d{12}$/.test(k)) { $('#kmsg').textContent = 'Der Schlüssel sieht so aus: KARA-1234-5678-9012'; return; }
+      k = k.replace(/^(KARA)(\d{4})(\d{4})(\d{4})$/, '$1-$2-$3-$4');
       const b = $('#kf button'); b.disabled = true; b.textContent = 'Prüfe …';
       check(k).then(r => {
         if (r && r.ok) { LS.set('kc_hostkey', k); LS.set('kc_hostkey_ok', Date.now()); toast('Freigeschaltet' + (r.name ? ' für ' + r.name : '')); start(); }
