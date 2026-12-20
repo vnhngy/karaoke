@@ -577,6 +577,7 @@ function startHost() {
       try { const r = await ytSearch(String(d.q || '').slice(0, 200), String(d.page || '').slice(0, 120)); reply({ t: 'results', rid: d.rid, items: r.items, next: r.next }); }
       catch (err) { reply({ t: 'results', rid: d.rid, error: err.message }); }
     } else if (d.t === 'add') {
+      if (!String(d.name || '').trim()) { reply({ t: 'err', msg: 'Bitte gib zuerst deinen Namen ein.' }); return; }
       const v = cleanVideo(d.video); if (!v) return;
       const du = String(d.duet || '').trim().slice(0, 14);
       const r = addToQueue(v, du ? u.name + ' & ' + du : u.name, u.uid);
@@ -830,16 +831,19 @@ function renderJoin(prefill) {
   });
   $('#jc').focus();
 }
-/* Name wird nur einmal pro Gerät abgefragt, danach merkt sich die App ihn */
+/* Name wird bei jedem neuen Beitritt (QR, Link, Code) abgefragt, vorausgefüllt mit dem gemerkten Namen.
+   Nur ein Neuladen im selben Tab überspringt die Abfrage. */
+const SS = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
 function proceedJoin(code) {
-  if (me.name) renderGuest(code); else renderName(code);
+  if (me.name && SS.get('kc_named_' + code) === me.name) renderGuest(code); else renderName(code);
 }
 function renderName(code) {
   $('#app').innerHTML = `<div class="center"><form class="card" id="nf" autocomplete="off">
     <span class="logo" role="img" aria-label="Karaoke">${LOGO}</span>
     <h1 class="display">Wie heißt du?</h1>
     <p class="muted">Raum <b style="letter-spacing:.14em;color:var(--text)">${esc(code)}</b></p>
-    <input class="field" id="jn" maxlength="20" placeholder="Dein Name" aria-label="Dein Name" autocomplete="off" value="">
+    <input class="field" id="jn" maxlength="20" placeholder="Dein Name" aria-label="Dein Name" autocomplete="off" value="${esc(me.name)}">
+    ${me.name ? '<p class="muted" style="font-size:13px">Nicht du? Tipp einfach deinen eigenen Namen ein.</p>' : ''}
     <button class="btn" type="submit">Los geht's</button>
     <a class="muted" href="${esc(location.pathname)}">Abbrechen</a>
   </form></div>`;
@@ -847,10 +851,10 @@ function renderName(code) {
     e.preventDefault();
     const name = $('#jn').value.trim();
     if (!name) return toast('Bitte gib deinen Namen ein.');
-    me.name = name; LS.set('kc_name', name);
+    me.name = name; LS.set('kc_name', name); SS.set('kc_named_' + code, name);
     renderGuest(code);
   };
-  $('#jn').focus();
+  $('#jn').focus(); $('#jn').select();
 }
 
 /* QR-Scanner (Kamera) – liest ?r=CODE oder einen 6-stelligen Code */
@@ -885,6 +889,7 @@ function scanQR(onCode) {
 
 /* ---------- Gast ---------- */
 function renderGuest(code) {
+  if (!me.name) return renderName(code);   // ohne Namen keine Songwahl
   $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="Karaoke">${LOGO}</span><button class="chip" id="gcode" aria-label="Raumcode zeigen">Raum <b>${esc(code)}</b> ▾</button><span class="spacer"></span><span class="status" id="gs">Verbinde …</span><span class="dot" id="gd"></span><a class="icon-btn" href="${esc(location.pathname)}" aria-label="Raum verlassen">✕</a></header><div class="notice" id="gconn" hidden style="margin:8px 12px 0"></div></div>`;
   LS.set('kc_last_room', code);
   $('#gcode').onclick = () => {
