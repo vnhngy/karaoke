@@ -192,18 +192,13 @@ dialog label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var
 .qnote .qn-name{font-size:13px;opacity:.8;margin-top:2px}
 @keyframes qn-in{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
 
-.ctlqr{flex:none;display:flex;align-items:center;gap:14px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface)}
-.ctlqr img{width:96px;height:96px;border-radius:10px;background:#fff;display:block;flex:none;image-rendering:pixelated}
-.ctlqr .cq-l{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted,#9ab)}
-.ctlqr .cq-c{font:800 26px/1.1 var(--display);letter-spacing:.14em;color:var(--text,#fff)}
-.ctlqr .cq-h{font-size:13px;color:var(--muted,#9ab);margin-top:4px}
 
-.ctlqr{align-items:flex-start}
-.ctlqr .cq-info{min-width:0;flex:1}
-.ctlqr .cq-who{margin-top:8px;font-size:12px;color:var(--muted,#9ab)}
-.ctlqr .cq-who b{color:var(--accent)}
-.ctlqr .cq-names{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;max-height:58px;overflow:auto}
-.ctlqr .cq-names span{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--text,#fff);white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+
+.guests{margin:6px 0 2px}
+.g-who{font-size:13px;letter-spacing:.04em;color:var(--muted,#9ab)}
+.g-who b{color:var(--accent);font-weight:700}
+.g-names{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:84px;overflow:hidden}
+.g-names span{font-size:14px;font-weight:500;padding:3px 11px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.85);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -260,7 +255,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-20-1515';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-20-1520';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -525,6 +520,7 @@ function startHost() {
                 <li>Namen eingeben</li>
                 <li>Song suchen und in die Warteschlange legen</li>
               </ol>
+              <div class="guests"><div class="g-who" id="g-who"></div><div class="g-names" id="g-names"></div></div>
               <p class="hintline" id="roomstate">Verbinde …</p>
               <p class="hintline">Klappt der QR-Code nicht? Öffne <b>vnhngy.github.io/karaoke/?j=1</b> am Handy und gib den Code ein.</p>
             </div>
@@ -576,10 +572,6 @@ function startHost() {
   const myName = () => me.name || 'Host';
   ctl = createController(api, { isHost: true });
   $('.host').appendChild(ctl.el);
-  // QR-Code fest unter der Warteschlange: die Liste scrollt darüber, nichts rutscht darunter
-  { const f = document.createElement('div'); f.className = 'ctlqr';
-    f.innerHTML = '<img id="ctlqr-img" alt="QR-Code zum Beitreten"><div class="cq-info"><div class="cq-l">Raumcode</div><div class="cq-c" id="ctlqr-code"></div><div class="cq-h">Mit der Handykamera scannen</div><div class="cq-who" id="ctlqr-who"></div><div class="cq-names" id="ctlqr-names"></div></div>';
-    ctl.el.appendChild(f); }
 
   // QR + Code
   function drawQR() {
@@ -589,7 +581,7 @@ function startHost() {
     const c = $('#qr'); c.width = c.height = size;
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); g.fillStyle = '#000';
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) g.fillRect((x + quiet) * px, (y + quiet) * px, px, px);
-    $('#pill-qr').src = c.toDataURL(); $('#ctlqr-img').src = c.toDataURL(); $('#ctlqr-code').textContent = code;
+    $('#pill-qr').src = c.toDataURL();
   }
 
   // Raum über Supabase-Kanal
@@ -647,8 +639,8 @@ function startHost() {
   function renderGuests() {
     const names = [...new Map([...users.values()].map(u => [u.uid || u.name, u.name])).values()].sort((a, b) => a.localeCompare(b, 'de'));
     const key = names.join('\n'); if (key === guestsKey) return; guestsKey = key;
-    $('#ctlqr-who').innerHTML = names.length ? `Im Raum: <b>${names.length}</b> ${names.length === 1 ? 'Person' : 'Personen'}` : 'Noch niemand im Raum';
-    $('#ctlqr-names').innerHTML = names.map(n => `<span title="${esc(n)}">${esc(n)}</span>`).join('');
+    $('#g-who').innerHTML = names.length ? `Im Raum: <b>${names.length}</b> ${names.length === 1 ? 'Person' : 'Personen'}` : 'Noch niemand im Raum';
+    $('#g-names').innerHTML = names.map(n => `<span title="${esc(n)}">${esc(n)}</span>`).join('');
   }
 
   function addToQueue(video, singer, uid) {
