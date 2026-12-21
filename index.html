@@ -589,7 +589,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-1240';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1310';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -1007,9 +1007,13 @@ function startHost() {
   // Raumcode beim Schlüssel hinterlegen: die Tablet-Fernbedienung findet den PC dann nur mit dem Schlüssel
   function publishRoom() {
     const k = LS.get('kc_hostkey', ''); if (!k) return;
-    rpc('karapro_set_room', { k, dev: LS.get('kc_devid', ''), code, pub: HID.pub }).catch(() => {});
+    rpc('karapro_set_room', { k, dev: LS.get('kc_devid', ''), code, pub: HID.pub }).then(r => {
+      // Schlüssel gelöscht, gesperrt oder an ein anderes Gerät gebunden: Handys könnten dem PC nicht mehr trauen.
+      // Neu laden, dann fragt KaraPro nach einem gültigen Schlüssel.
+      if (r && r.ok === false) rpc('karapro_check_key', { k, dev: LS.get('kc_devid', '') }).then(c => { if (c && c.ok === false) { LS.set('kc_hostkey_ok', 0); location.reload(); } }).catch(() => {});
+    }).catch(() => {});
   }
-  setInterval(publishRoom, 3 * 3600e3);
+  setInterval(publishRoom, 2 * 60e3);
   function openRoom() {
     drawQR(); ready = false; users.clear();
     $('#roomstate').textContent = 'Verbinde …';
