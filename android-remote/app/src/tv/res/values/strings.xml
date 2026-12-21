@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">KaraPro TV</string>
+    <string name="start_url">https://vnhngy.github.io/karaoke/</string>
+    <string name="ua_tag">KaraProTV/1</string>
+</resources>

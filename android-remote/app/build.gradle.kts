@@ -20,6 +20,12 @@ android {
             dimension = "app"
             applicationId = "io.github.vnhngy.karapro.remote"
         }
+        create("tv") {
+            dimension = "app"
+            applicationId = "io.github.vnhngy.karapro.tv"
+            versionCode = 1
+            versionName = "1.0"
+        }
         create("buehne") {
             dimension = "app"
             applicationId = "io.github.vnhngy.karapro"
