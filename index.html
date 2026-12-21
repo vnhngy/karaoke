@@ -398,6 +398,10 @@ dialog{background:#000;backdrop-filter:none;-webkit-backdrop-filter:none}
 dialog,dialog label,dialog .muted,dialog p,dialog .field,dialog select,dialog b{color:#fff!important}
 dialog .field::placeholder{color:rgba(255,255,255,.55)}
 dialog select option{color:#fff;background:#111}
+dialog .field,dialog select,dialog .btn.ghost{background:#000!important;border:1px solid rgba(52,229,138,.35)!important;box-shadow:none!important}
+dialog .field:focus{border-color:var(--accent)!important}
+dialog .btn.ghost:hover{background:rgba(52,229,138,.12)!important}
+dialog input[type=checkbox]{accent-color:var(--accent)}
 .ctl{background:rgba(255,255,255,.025);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-left:1px solid var(--hair)}
 .guest .ctl{background:transparent}
 .searchrow{background:linear-gradient(#0a0d0ef2 70%,transparent)}
