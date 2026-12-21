@@ -444,6 +444,22 @@ dialog input[type=checkbox]{accent-color:var(--accent)}
 .rg{border-color:var(--hair);background:rgba(255,255,255,.02)}
 .rctl .ctl{border-color:var(--hair)}
 @media (max-width:900px){.ctl{border-top:1px solid var(--hair)}}
+/* ---------- Grün-Schwarz (Vinh-Wunsch): nur Schwarz + Grün, weiße Schrift. Zum Zurückwechseln: diesen Block löschen ---------- */
+:root{--bg:#000;--surface:#000;--surface2:#000;--line:rgba(52,229,138,.22);--hair:rgba(52,229,138,.22);--glass:#000;--glass2:#000;--text:#fff;--muted:rgba(255,255,255,.72)}
+body{background:#000}
+.nowbar,.remote,.rcard,.card,.ctl,.guest .ctl,.stage,.qnote,.upcard,.ghead{background:#000;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:var(--hair);box-shadow:none}
+.overlay{background:#000}
+.searchrow,.guest .searchrow{background:linear-gradient(#000 70%,transparent)}
+.btn.ghost,.searchrow .btn,.song .a [data-a=sing],.remote .btn.sm:not(#r-pause),.rbtns .btn:not(#r-pp):not(#r-start),.icon-btn,.chip,.field,select.field{background:#000;color:#fff;border:1px solid var(--hair);box-shadow:none}
+.btn.ghost:hover,.searchrow .btn:hover,.song .a [data-a=sing]:hover,.icon-btn:hover{background:rgba(52,229,138,.12);border-color:rgba(52,229,138,.45)}
+.field:focus{background:#000;border-color:var(--accent)}
+.tabs{background:#000;border-color:var(--hair)}
+.tab[aria-selected=true]{background:rgba(52,229,138,.16);color:#fff;box-shadow:none}
+.song{border-bottom-color:rgba(52,229,138,.10)}
+.song:hover{background:rgba(52,229,138,.06)}
+.g-names span,.person .pav,.steps li::before{background:#000;border:1px solid var(--hair)}
+.rg{background:#000;border-color:var(--hair)}
+.bigcode{background:none;color:#fff}
 </style>
 </head>
 <body>
