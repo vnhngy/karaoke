@@ -635,7 +635,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-1610';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1605';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -2117,7 +2117,7 @@ function renderAdmin() {
       <div class="muted" style="font-size:13px">${keys.length} ${keys.length === 1 ? 'Schlüssel' : 'Schlüssel'}, davon ${active} aktiv. Tipp auf einen Schlüssel, um ihn zu kopieren.</div>
       <div class="adm-list">${keys.length ? keys.map(k => `<div class="adm-row ${k.active ? '' : 'off'}">
         <div class="who"><div class="nm">${esc(k.name)}</div><div class="ky" data-copy="${esc(k.key)}">${esc(k.key)}</div><div class="lu">${esc(ago(k.last_used))}</div><div class="lu">${k.multi ? 'Für mehrere Geräte' : k.bound ? 'An ein Gerät gebunden' : 'Noch an kein Gerät gebunden'}</div>
-          <label class="lu adm-link">Tablet von: <select data-link="${esc(k.key)}"><option value="">– keinem (eigener PC) –</option>${keys.filter(o => o.key !== k.key && !o.link).map(o => `<option value="${esc(o.key)}"${k.link === o.key ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label></div>
+          </div>
         <span class="st ${k.active ? 'on' : 'off'}">${k.active ? 'Aktiv' : 'Gesperrt'}</span>
         <button class="btn ghost sm" data-set="${esc(k.key)}" data-on="${k.active ? '0' : '1'}">${k.active ? 'Sperren' : 'Entsperren'}</button>
         ${k.bound && !k.multi ? `<button class="btn ghost sm" data-unbind="${esc(k.key)}" title="Danach kann sich ein neues Gerät mit diesem Schlüssel anmelden">Gerät lösen</button>` : ''}
