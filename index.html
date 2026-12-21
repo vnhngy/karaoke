@@ -589,7 +589,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-1145';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1200';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -897,7 +897,7 @@ function createController(api, { isHost, people = false }) {
 let HID = null;
 function startHost() {
   if (!HID) { makeIdentity(sessionStorage, 'kc_hostid').then(id => { HID = id; startHost(); }, () => { $('#app').innerHTML = '<div class="center"><div class="card"><h1 class="display">Browser zu alt</h1><p class="muted">Bitte Chrome, Edge oder die KaraPro-App in einer aktuellen Version nutzen.</p></div></div>'; }); return; }
-  const H = { brk: false, norep: LS.get('kc_norep', true) !== false, started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: LS.get('kc_cd', 20), vol: LS.get('kc_vol', 100), stats: LS.get('kc_stats', {}), pop: LS.get('kc_pop', {}) };
+  const H = { brk: false, started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: LS.get('kc_cd', 20), vol: LS.get('kc_vol', 100), stats: LS.get('kc_stats', {}), pop: LS.get('kc_pop', {}) };
   const users = new Map();
   const admins = new Map();   // Tablet-Fernbedienungen (mit gültigem Schlüssel)
   const sec = hostSec(HID, () => code);
@@ -967,7 +967,6 @@ function startHost() {
     <label>Dein Name im Raum<input class="field" id="s-name" maxlength="20"></label>
     <label>YouTube-API-Schlüssel (nur für die Suche, bleibt auf diesem Gerät)<input class="field" id="s-key" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
     <label class="chk"><input type="checkbox" id="s-fair"> Fairer Wechsel zwischen Sängern</label>
-    <label class="chk"><input type="checkbox" id="s-norep"> Gleichen Song nicht doppelt erlauben</label>
     <p class="muted" style="font-size:13px">Fernbedienung fürs Tablet: <b>vnhngy.github.io/karaoke/?remote=1</b> öffnen und mit demselben Schlüssel wie hier anmelden. Ein Raumcode ist nicht nötig.</p>
     <label>Countdown vor jedem Song<select class="field" id="s-cd"><option value="0">Aus</option><option value="5">5 Sekunden</option><option value="10">10 Sekunden</option><option value="15">15 Sekunden</option><option value="20">20 Sekunden</option><option value="30">30 Sekunden</option></select></label>
     <label>Host-PIN (optional, schützt die Einstellungen; leer lassen = unverändert)<input class="field" id="s-pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="z. B. 1234"></label>
@@ -1140,9 +1139,6 @@ function startHost() {
   }
 
   function addToQueue(video, singer, uid) {
-    if (H.norep) {
-      if ((H.current && H.current.video.id === video.id && H.status !== 'idle') || H.queue.some(x => x.video.id === video.id)) return { ok: false, msg: 'Dieser Song ist schon in der Warteschlange.' };
-    }
     if (H.queue.filter(x => x.uid === uid).length >= 10) return { ok: false, msg: 'Maximal 10 Songs gleichzeitig in der Warteschlange.' };
     const item = { qid: rid(), video, singer, uid };
     let at = H.queue.length;
@@ -1430,7 +1426,7 @@ function startHost() {
   $('#settings').onclick = async () => {
     const pin = LS.get('kc_pin', '');
     if (pin) { const v = await askPin(); if (v === null) return; if ((await sha(v)) !== pin) { toast('Falsche PIN.'); return; } }
-    $('#s-name').value = me.name; $('#s-key').value = LS.get('kc_key', ''); $('#s-fair').checked = H.fair; $('#s-norep').checked = H.norep;
+    $('#s-name').value = me.name; $('#s-key').value = LS.get('kc_key', ''); $('#s-fair').checked = H.fair;
     $('#s-cd').value = String(H.cd); $('#s-pin').value = ''; $('#s-pin-rm').hidden = !pin;
     $('#s-quota').textContent = 'Suchlimit heute: etwa ' + quotaUsed() + ' von 10.000 genutzt (eine Suche kostet 100).';
     dlg.showModal(); ytState();
@@ -1467,7 +1463,6 @@ function startHost() {
     me.name = $('#s-name').value.trim(); LS.set('kc_name', me.name);
     LS.set('kc_key', $('#s-key').value.trim());
     H.fair = $('#s-fair').checked; LS.set('kc_fair', H.fair);
-    H.norep = $('#s-norep').checked; LS.set('kc_norep', H.norep);
     H.cd = +$('#s-cd').value; LS.set('kc_cd', H.cd);
     { const pv = $('#s-pin').value.trim(); if (pv) sha(pv).then(h => LS.set('kc_pin', h)); }
     toast('Gespeichert');
