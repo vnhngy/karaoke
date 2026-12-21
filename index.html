@@ -645,7 +645,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-1625';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1710';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -951,7 +951,7 @@ function createController(api, { isHost, people = false }) {
 let HID = null;
 function startHost() {
   if (!HID) { makeIdentity(sessionStorage, 'kc_hostid').then(id => { HID = id; startHost(); }, () => { $('#app').innerHTML = '<div class="center"><div class="card"><h1 class="display">Browser zu alt</h1><p class="muted">Bitte Chrome, Edge oder die KaraPro-App in einer aktuellen Version nutzen.</p></div></div>'; }); return; }
-  const H = { brk: false, started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: LS.get('kc_cd', 20), vol: LS.get('kc_vol', 100), stats: LS.get('kc_stats', {}), pop: LS.get('kc_pop', {}) };
+  const H = { brk: false, started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: (() => { if (!LS.get('kc_cd10', 0)) { LS.set('kc_cd10', 1); if (LS.get('kc_cd', 20) === 20) LS.set('kc_cd', 10); } return LS.get('kc_cd', 10); })(), vol: LS.get('kc_vol', 100), stats: LS.get('kc_stats', {}), pop: LS.get('kc_pop', {}) };
   const users = new Map();
   const admins = new Map();   // Tablet-Fernbedienungen (mit gültigem Schlüssel)
   const sec = hostSec(HID, () => code);
