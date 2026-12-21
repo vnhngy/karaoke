@@ -15,485 +15,364 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Cdefs%3E%3ClinearGradient id=%22bg%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23151a18%22/%3E%3Cstop offset=%221%22 stop-color=%22%2307090a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x=%228%22 y=%228%22 width=%22496%22 height=%22496%22 rx=%22110%22 fill=%22url(%23bg)%22/%3E%3Cg transform=%22translate(256 262) scale(2.3)%22 fill=%22none%22 stroke=%22%23eaf3ee%22 stroke-width=%2215%22 stroke-linecap=%22round%22%3E%3Crect x=%22-26%22 y=%22-70%22 width=%2252%22 height=%2292%22 rx=%2226%22 fill=%22%23eaf3ee%22 stroke=%22none%22/%3E%3Cpath d=%22M-50 -4a50 50 0 0 0 100 0%22/%3E%3Cpath d=%22M0 46v22%22/%3E%3C/g%3E%3Ccircle cx=%22400%22 cy=%22118%22 r=%2234%22 fill=%22%2334e58a%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
+/* ==========================================================================
+   KaraPro: nur Text und Linien.
+   Grün heißt immer „wird gerade gesungen“: Der Text füllt sich von links nach
+   rechts wie eine Karaoke-Liedzeile (.sung, gesteuert über --p).
+   Weiße Fläche = Knopf. Linie = Eingabefeld oder Regler. Sonst nichts:
+   keine Kästen, keine Rundungen, keine Schatten.
+   ========================================================================== */
 :root{
-  --bg:#070908; --surface:#0e1311; --surface2:#151c18; --line:#22302a;
-  --text:#eaf3ee; --muted:#86a095; --accent:#34e58a; --accent-ink:#04180d; --danger:#ff6b6b;
-  --display:'Syne',system-ui,sans-serif; --body:'DM Sans',system-ui,sans-serif; --code:'DM Sans',Arial,sans-serif;
-  --r:16px;
+  --bg:#000; --text:#fff; --muted:rgba(255,255,255,.62); --line:rgba(255,255,255,.26);
+  --accent:#34e58a; --danger:#ff6b6b;
+  --body:'Be Vietnam Pro',system-ui,sans-serif; --display:var(--body); --code:var(--body);
+  --pad:clamp(20px,2.4vw,40px);
+  --w:100vw;               /* Breite der Bühne, danach richten sich die großen Schriften */
 }
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
-body{background:var(--bg);color:var(--text);font:400 15px/1.45 var(--body);-webkit-font-smoothing:antialiased;overflow:hidden}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:400 15px/1.5 var(--body);-webkit-font-smoothing:antialiased;overflow:hidden}
+button,input,select{font:inherit;color:inherit;border-radius:0}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:disabled{opacity:.4;cursor:default}
+[hidden]{display:none!important}
+b{font-weight:600}
+a{color:inherit;text-underline-offset:.3em;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid #fff;outline-offset:4px}
 #app{height:100%}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;transition:transform .12s,filter .12s}
-.btn:hover{filter:brightness(1.08)} .btn:active{transform:scale(.97)}
-.btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
-.btn.sm{padding:7px 12px;font-size:13px}
-.icon-btn{color:var(--text);text-decoration:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--line)}
-.icon-btn:hover{border-color:var(--accent)}
-.icon-btn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.field{width:100%;padding:13px 18px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);outline:none}
-.field:focus{border-color:var(--accent)}
-.display{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
-
-/* Einstieg / Beitreten */
-.center{height:100%;display:grid;place-items:center;padding:20px;overflow:auto}
-.card{width:min(440px,100%);background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:16px}
-.card h1{font-size:30px;line-height:1.05}
-.muted{color:var(--muted)}
-.codeinput{text-align:center;font:800 32px var(--code);letter-spacing:.18em;text-transform:uppercase;padding-left:calc(16px + .18em);font-variant-numeric:lining-nums tabular-nums}
-
-/* Host */
-.host{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 420px}
-.stagecol{display:flex;flex-direction:column;min-width:0;padding:20px 24px;gap:16px;min-height:0}
-.main{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px}
-.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.logo{display:inline-flex;align-items:center;gap:8px;color:#eaf3ee;text-decoration:none}
-.logo-i{width:24px;height:32px;display:block;flex:none}
-.logo-t{font:700 20px/1 'DM Sans',system-ui,sans-serif;letter-spacing:-.03em;color:#eaf3ee;white-space:nowrap}
-.logo-t b{font-weight:700;color:var(--accent)}
-@media (max-width:359px){.ghead .logo-t{display:none}}
-.chip{white-space:nowrap;padding:6px 12px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);font-size:13px;color:var(--muted)}
-.remote{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;background:var(--surface);border:1px solid var(--accent);border-radius:var(--r);margin:0 0 10px}.remote[hidden]{display:none}.remote .rt{flex:1 1 100%;font-size:13px;color:var(--muted)}.remote .rt b{color:var(--accent)}
-#b-skip.armed{background:var(--danger);color:#fff;border-color:var(--danger)}#b-vol{width:90px;accent-color:var(--accent)}
-.notice{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#2a1f12;border:1px solid #6b4a1e;color:#ffd9a0;font-size:13px}
-.chip b{color:var(--text);letter-spacing:.06em;font-family:var(--code);font-weight:800;font-variant-numeric:lining-nums tabular-nums}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:square;stroke-linejoin:miter;flex:none}
+.muted,.status,.hintline{color:var(--muted)}
+.hintline{font-size:14px}
+.muted b,.hintline b{color:var(--text);font-weight:400}
 .spacer{flex:1}
-.stage{position:relative;aspect-ratio:16/9;width:min(100%,calc((100vh - 190px)*16/9));margin-inline:auto;background:#000;border-radius:20px;overflow:hidden;border:1px solid var(--line)}
-.stage:fullscreen{width:100%;border-radius:0;border:0}
-.stage.idle .codebar{display:none}
+
+/* Die Liedzeile: weiß = kommt noch, grün = schon gesungen. Als Fließtext füllt sie sich Zeile für Zeile. */
+.sung{background:linear-gradient(90deg,var(--accent) var(--p,0%),#fff var(--p,0%));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+
+/* Schriftgrößen */
+.display{font-weight:600;font-size:32px;line-height:1.15;letter-spacing:-.03em}
+.sect,.eyebrow{font-size:14px;font-weight:400;color:var(--muted)}
+.sect{padding:24px 0 8px}
+.sect:first-child{padding-top:0}
+
+/* Knöpfe: weiße Fläche, die sich beim Drücken grün füllt */
+.btn{display:inline-flex;align-items:center;justify-content:flex-start;gap:10px;min-height:52px;padding:12px 20px;text-align:left;text-decoration:none;font-weight:600;line-height:1.25;color:#000;background:linear-gradient(90deg,var(--accent) 50%,#fff 50%) 100% 0/200% 100%;transition:background-position .35s cubic-bezier(.3,0,.1,1)}
+.btn:active,.btn.on{background-position:0 0}
+.btn.ghost,.btn.sm,.searchrow .btn{min-height:44px;padding:8px 0;color:var(--text);background:none;font-weight:400;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:1px;text-underline-offset:.45em}
+.btn.ghost:active,.btn.sm:active{text-decoration-color:currentColor}
+.btn.armed,.icon-btn.armed,#b-skip.armed{color:var(--danger);opacity:1}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;flex:none;color:var(--text);text-decoration:none;opacity:.62}
+.icon-btn:active,.icon-btn.on{opacity:1}
+.icon-btn.on svg.i{fill:currentColor}
+@media (hover:hover){
+  .btn:hover{background-position:0 0}
+  .btn.ghost:hover,.btn.sm:hover{text-decoration-color:currentColor}
+  .icon-btn:hover,.langchip:hover,.tab:hover{opacity:1;color:var(--text)}
+}
+.rowbtns{display:flex;gap:12px 28px;flex-wrap:wrap;align-items:center}
+
+/* Felder: eine Linie */
+.field{width:100%;min-height:52px;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--line);outline:none;font-size:18px;transition:border-color .15s}
+.field:focus{border-color:#fff}
+.field::placeholder{color:var(--muted);opacity:1}
+select.field{-webkit-appearance:none;appearance:none;cursor:pointer}
+select option{background:#000;color:#fff}
+.codeinput::placeholder{letter-spacing:.22em}
+.codeinput{font-weight:600;font-size:clamp(44px,15vw,76px);line-height:1;letter-spacing:.02em;text-transform:uppercase;padding:4px 0 12px}
+input[type=search]{-webkit-appearance:none;appearance:none}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:18px;height:18px;cursor:pointer;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E") center/contain no-repeat}
+.chk{display:flex!important;flex-direction:row!important;gap:12px!important;align-items:center;min-height:44px;font-size:15px!important}
+.chk input{width:18px;height:18px;flex:none;accent-color:#fff}
+
+/* Regler: Linie mit einem Strich, die Greiffläche ist breiter als sie aussieht */
+input[type=range]{-webkit-appearance:none;appearance:none;height:44px;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:28px;height:28px;border:0;border-radius:0;background:linear-gradient(#fff,#fff) center/3px 20px no-repeat}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:0;background:linear-gradient(#fff,#fff) center/3px 20px no-repeat}
+#b-seek::-webkit-slider-thumb,#r-seek::-webkit-slider-thumb{background-image:linear-gradient(var(--accent),var(--accent))}
+#b-seek::-moz-range-thumb,#r-seek::-moz-range-thumb{background-image:linear-gradient(var(--accent),var(--accent))}
+
+/* Logo */
+.logo{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none}
+.logo-i{width:18px;height:24px;display:block;flex:none}
+.logo-t{font-weight:600;font-size:18px;line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.logo-t b{color:var(--accent)}
+
+/* ---------- Einzelne Seiten: Beitreten, Name, Freischalten, Admin ---------- */
+.center{min-height:100%;height:100%;display:flex;flex-wrap:wrap;overflow:auto;padding:max(28px,env(safe-area-inset-top)) 24px 72px}
+.card{width:min(440px,100%);margin:auto;display:flex;flex-direction:column;gap:20px;background:#000}
+.card>.logo{margin-bottom:28px}
+.card>.btn:not(.ghost){width:100%}
+.card>.btn.ghost{align-self:flex-start}
+.card h1{font-size:clamp(34px,9vw,46px)}
+.card>p:empty{display:none}
+
+/* ---------- Bühne am PC / TV ---------- */
+.host{height:100%;display:grid;grid-template-columns:minmax(0,1fr) clamp(460px,27vw,520px)}
+.stagecol{--w:calc(100vw - clamp(460px,27vw,520px) - 2*var(--pad));display:flex;flex-direction:column;min-width:0;min-height:0;padding:20px var(--pad) 24px;gap:16px}
+.main{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:20px}
+.topbar{display:flex;align-items:center;gap:24px;min-height:44px}
+.chip{white-space:nowrap;font-size:14px;color:var(--muted)}
+.chip b{color:var(--text);letter-spacing:.04em}
+.langchip{cursor:pointer;min-width:44px;min-height:44px}
+.langchip.fab{position:fixed;right:16px;bottom:max(8px,env(safe-area-inset-bottom));z-index:90}
+body:has(.topbar) .fab,body:has(.ghead) .fab{display:none}
+.unlock{min-height:44px;white-space:nowrap;text-decoration:underline;text-underline-offset:.45em}
+.stage{position:relative;aspect-ratio:16/9;width:min(100%,calc((100vh - 232px)*16/9));background:#000;overflow:hidden}
+.stage.idle{aspect-ratio:auto;flex:1;width:100%;min-height:0}
+.stage:fullscreen{--w:88vw;width:100%}
+.stage:fullscreen:not(.awake),.stage:fullscreen:not(.awake) *{cursor:none!important}
 #player,#player iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
-.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px;background:radial-gradient(120% 120% at 50% 0%,#0f2a1d 0%,#070908 60%)}
-.stage.idle #ov-idle{display:flex}
+.overlay{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;align-items:flex-start;background:#000}
+.stage:fullscreen .overlay{padding:0 6vw}
+
+/* Warten auf Gäste: der Raumcode ist das Bild */
+.stage.idle #ov-idle{display:flex;gap:clamp(20px,4vh,48px)}
+.bigcode{font-weight:600;font-size:min(calc(var(--w)/var(--em,5)),32vh);line-height:.8;letter-spacing:-.035em;margin-left:-.05em;white-space:nowrap}
+.joinbox{display:flex;gap:clamp(24px,3vw,56px);align-items:flex-start;width:100%}
+.qrcol{flex:none;width:clamp(170px,32vh,400px);display:flex;flex-direction:column;gap:14px}
+.qrwrap{background:#fff;padding:4px}
+.qrwrap canvas{display:block;width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated}
+.joininfo{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.steps{list-style:none;padding:0;counter-reset:s;font-size:clamp(16px,calc(var(--w)*.021),24px);line-height:1.35}
+.steps li{counter-increment:s;display:flex;gap:.9em;padding:.22em 0}
+.steps li::before{content:counter(s);color:var(--muted);flex:none;width:.7em}
+.g-who{font-size:14px;color:var(--muted)}
+.g-who b{color:var(--text)}
+.g-names{display:flex;flex-wrap:wrap;gap:0 14px;max-height:72px;overflow:hidden}
+.g-names span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.startbtn{margin-top:6px;min-height:60px;padding:14px 26px;font-size:19px}
+.breakhead{display:flex;flex-direction:column;gap:6px}
+.breakhead b{font-size:clamp(28px,calc(var(--w)*.045),52px);line-height:1.1;letter-spacing:-.03em}
+.breakhead span{color:var(--muted)}
+.stage.brk .steps,.stage.brk #roomstate{display:none}
+.stage.brk .bigcode{font-size:min(calc(var(--w)/var(--em,5)),20vh)}
+
+/* Countdown: der Name füllt sich, bis der Song beginnt */
 .stage.countdown #ov-count{display:flex;animation:ov-in .5s ease-out both}
 @keyframes ov-in{from{opacity:0}to{opacity:1}}
-.joinbox{display:flex;gap:clamp(24px,5vw,64px);align-items:center;justify-content:center;text-align:left}
-.joininfo{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
-.eyebrow{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
-.steps{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s;font-size:15px}
-.steps li{counter-increment:s;display:flex;gap:12px;align-items:center}
-.steps li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--line);font:700 12px var(--display);color:var(--accent)}
-.qrwrap{background:#fff;padding:14px;border-radius:18px}
-.qrwrap canvas{display:block;image-rendering:pixelated;width:clamp(150px,30vh,260px);height:auto;aspect-ratio:1}
-.bigcode{font:800 clamp(38px,5.4vw,66px)/1 var(--code);letter-spacing:.06em;color:var(--accent);font-variant-numeric:lining-nums tabular-nums}
-.hintline{font-size:14px;color:var(--muted);margin:0}
-.cdring{position:relative;width:clamp(96px,11vw,140px);aspect-ratio:1;margin-top:10px;display:grid;place-items:center}
-.cdring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.cdring circle{fill:none;stroke-width:5}
-.cdring .cd-bg{stroke:rgba(255,255,255,.12)}
-.cdring .cd-fg{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:289;stroke-dashoffset:0}
-.cdnum{position:relative;font:700 clamp(34px,4.2vw,54px)/1 var(--display);color:#fff;font-variant-numeric:tabular-nums}
-#ov-count{padding-top:64px}
-.cdwho{font:800 clamp(30px,5vw,64px)/1.1 var(--display);color:var(--accent);max-width:92%;text-align:center;overflow-wrap:anywhere}
-.cdsong{font:500 clamp(14px,1.8vw,22px)/1.3 var(--body);color:#fff;max-width:80%;text-align:center}
-.codebar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:9px;padding:4px 12px 4px 6px;border-radius:12px;background:#000c;border:1px solid #ffffff22;color:#cfe;pointer-events:none;box-shadow:0 3px 12px #0007}
-.stage.awake:not(.idle) .codebar{display:flex}
-.codebar b{font:800 16px/1 var(--code);letter-spacing:.06em;color:#fff;font-variant-numeric:lining-nums tabular-nums}
-.codebar .cb-l{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#9ab}
+#ov-count,.ov-fade{gap:clamp(10px,2vh,24px)}
+#ov-count .hintline,.ov-fade .hintline{font-size:clamp(16px,calc(var(--w)*.022),30px)}
+.cdwho{max-width:100%;font-weight:600;font-size:clamp(56px,calc(var(--w)*.16),30vh);line-height:1.12;letter-spacing:-.04em;overflow-wrap:anywhere;margin-left:-.04em}
+.cdwho .sung{padding-right:.05em}
+.cdsong{font-size:clamp(17px,calc(var(--w)*.026),36px);line-height:1.3;max-width:34em}
+.cdnum{font-size:clamp(28px,calc(var(--w)*.045),64px);line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.ov-fade{z-index:7;pointer-events:none;background:rgba(0,0,0,.72);animation:ov-fade 1.2s ease-in-out 3s both}
+@keyframes ov-fade{from{opacity:1}to{opacity:0}}
+
+/* Im Video */
+.codebar{position:absolute;left:12px;top:12px;z-index:5;display:none;align-items:center;gap:10px;padding:5px 12px 5px 5px;background:rgba(0,0,0,.6);font-size:13px;line-height:1;pointer-events:none}
+.stage.awake:not(.idle):not(.countdown) .codebar{display:flex}
+.codebar img{width:26px;height:26px;background:#fff;display:block;order:-1}
+.codebar .cb-l{color:var(--muted)}
 .codebar .cb-h{display:none}
-.codebar img{width:32px;height:32px;border-radius:5px;background:#fff;display:block}
-.codebar .cb-s{font:700 13px/1 var(--display);color:var(--accent);padding-right:9px;border-right:1px solid #ffffff30;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
-.stage.ext .codebar{top:0;border-radius:0 0 12px 12px;border-top:0}
-.nowbar{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
-.nowbar .t{min-width:0;flex:1}
-.seekrow{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:12px;padding:28px 18px 12px;background:linear-gradient(transparent,#000b);font:700 13px var(--code);color:#fff;font-variant-numeric:tabular-nums;opacity:0;pointer-events:none;transition:opacity .25s}
+.codebar .cb-s{order:3;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 0}
+.stage.ext .codebar{top:0;left:0}
+.seekrow{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:14px;padding:24px 16px 4px;background:linear-gradient(transparent,rgba(0,0,0,.8));font-size:13px;font-variant-numeric:tabular-nums;opacity:0;pointer-events:none;transition:opacity .25s}
 .stage.awake:hover .seekrow,.seekrow.drag{opacity:1;pointer-events:auto}
-.stage.countdown .seekrow,.stage.idle .seekrow,.seekrow[hidden]{display:none}
-#b-seek{flex:1;min-width:0;accent-color:var(--accent);cursor:pointer;height:18px}
-.nowbar .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nowbar .t span{font-size:13px;color:var(--muted)}
-.unlock{background:var(--accent);color:var(--accent-ink);padding:8px 14px;border-radius:12px;font-weight:700;font-size:14px}
+.stage.countdown .seekrow,.stage.idle .seekrow{display:none}
+#b-seek{flex:1;min-width:0}
 
-/* Controller */
-.ctl{display:flex;flex-direction:column;min-height:0;height:100%;background:var(--surface);border-left:1px solid var(--line)}
-.guest .ctl{border:0;background:var(--bg)}
-.tabs{display:flex;gap:4px;padding:12px 12px 0;border-bottom:1px solid var(--line)}
-.tab{flex:1;display:flex;align-items:center;justify-content:center;white-space:nowrap;padding:10px 6px;border-radius:12px;color:var(--muted);font-weight:700;font-size:14px;position:relative}
-.tab{border-radius:0;border-bottom:2px solid transparent}
-.tabs{overflow-x:auto;scrollbar-width:none}
-.tabs .tab{font-size:13px;padding:10px 4px}
-@media (max-width:370px){.tabs .tab{font-size:12px}}
-.joinpane{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:18px 8px}
-.jp-qr{width:min(260px,80%);aspect-ratio:1;background:#fff;padding:12px;border-radius:18px;image-rendering:pixelated}
-.jp-code{font:800 40px/1 var(--code);letter-spacing:.06em;color:var(--accent);font-variant-numeric:lining-nums tabular-nums}
-.tab[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
-.badge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:12px;line-height:20px}
-.pane{display:none;flex:1;min-height:0;overflow:auto;padding:16px;flex-direction:column;gap:12px}
+/* Unter dem Video: der Titel ist die Fortschrittsanzeige */
+.nowbar{display:grid;grid-template-columns:minmax(0,1fr) repeat(5,auto);align-items:center}
+.nowbar .t{display:contents}
+.nowbar .t b{grid-column:1/-1;justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(20px,calc(var(--w)*.03),36px);line-height:1.35;letter-spacing:-.025em}
+.nowbar .t>span{font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:16px}
+.nowbar .btn.sm{margin-right:12px;white-space:nowrap;font-size:14px}
+#b-vol{width:96px;margin-right:20px}
+#b-brk.on{font-weight:600;text-decoration-color:currentColor}
+
+/* ---------- Suche, Warteschlange, Playlist, Beitreten, Teilnehmer ---------- */
+.ctl{display:flex;flex-direction:column;min-height:0;height:100%;padding:20px var(--pad) 0 calc(var(--pad)*.6)}
+.tabs{display:flex;gap:20px;min-height:44px;overflow-x:auto;scrollbar-width:none;flex:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;min-height:44px;font-size:14px;white-space:nowrap;color:var(--muted);transition:color .15s}
+.tab:focus-visible{outline-offset:-2px}
+.tab[aria-selected=true]{color:var(--text);font-weight:600}
+.badge{margin-left:6px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+.pane{display:none;flex:1;min-height:0;overflow:auto;flex-direction:column;padding:20px 0 32px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .pane.on{display:flex}
-.searchrow{display:flex;gap:8px;position:sticky;top:-16px;background:var(--surface);padding:16px 0 10px;margin-top:-16px;z-index:2}
-.guest .searchrow{background:var(--bg)}
+.searchrow{position:sticky;top:-20px;z-index:2;display:flex;align-items:flex-end;margin:-20px 0 12px;padding:20px 0 0;background:#000}
+.searchrow .field{min-height:60px;font-size:24px;letter-spacing:-.02em}
+.searchrow .btn{width:52px;min-height:60px;justify-content:flex-end;border-bottom:1px solid var(--line)}
 .list{display:flex;flex-direction:column}
-.song{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
-.song img{width:84px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#000}
-.song .m b{display:block;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.song .m span{font-size:12px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.song .a{display:flex;gap:6px;align-items:center}
-.song .m .singer{display:inline-block;color:var(--accent-ink);margin-top:4px;padding:1px 9px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:700}
-.pos{font:800 18px var(--display);color:var(--muted);width:24px;text-align:center}
-.song.q{grid-template-columns:24px 84px minmax(0,1fr) auto}
-.song.now{border:1px solid var(--accent);border-radius:14px;padding:10px;margin-bottom:8px;background:linear-gradient(90deg,#34e58a1f,transparent)}
-.empty{color:var(--muted);text-align:center;padding:48px 16px;max-width:320px;margin:0 auto}
-.empty b{display:block;color:var(--text);font:700 17px var(--display);margin-bottom:4px}
-.skel{height:62px;border-radius:14px;background:linear-gradient(90deg,var(--surface2),#1c2621,var(--surface2));background-size:200% 100%;animation:sh 1.2s infinite}
-@keyframes sh{to{background-position:-200% 0}}
-.mini{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
-.mini input{accent-color:var(--accent)}
-.rowbtns{display:flex;gap:8px;flex-wrap:wrap}
-.icon-btn.sm{width:32px;height:32px}
+.song{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:11px 0}
+.song img{display:none}   /* Vorschaubilder aus: nur Titel und Name. Zeile löschen = Bilder wieder da */
+.song .m b{display:block;font-size:17px;font-weight:400;line-height:1.35;letter-spacing:-.01em;overflow-wrap:anywhere}
+.song .m span{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.song .a{display:flex;align-items:center;gap:4px}
+.song .a .btn svg{display:none}
+/* Warteschlange wie ein Liedblatt: was gerade dran ist grün, was später kommt immer leiser */
+.song.q{grid-template-columns:20px minmax(0,1fr) auto}
+.song.q .m b{font-size:19px}
+.pos{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;align-self:start;line-height:26px}
+.song.now{margin-bottom:12px}
+.song.now .pos{visibility:hidden}
+.song.now .m b{font-size:24px;font-weight:600;line-height:1.25;letter-spacing:-.025em;color:var(--accent)}
+.song.now .m{display:flex;flex-direction:column}
+.song.now .m .singer{color:var(--text);order:1}
+.song.now .m span:not(.singer){order:2}
+.song.q:nth-child(n+5) .m b{color:rgba(255,255,255,.8)}
+.song.q:nth-child(n+8) .m b{color:rgba(255,255,255,.62)}
+.icon-btn.sm{width:36px;height:44px}
+.icon-btn.sm svg.i{width:18px;height:18px}
 .song.drag{cursor:grab}
-.song.drag.dragging{opacity:.4}
-.song.drag.over-top{box-shadow:inset 0 3px 0 var(--accent)}
-.song.drag.over-bot{box-shadow:inset 0 -3px 0 var(--accent)}
 .song.drag:active{cursor:grabbing}
-.song.drag .pos{cursor:grab;display:flex;flex-direction:column;align-items:center;gap:2px}
-.song.drag .pos::before{content:'⋮⋮';font-size:12px;letter-spacing:-3px;color:var(--muted);opacity:.7;line-height:1}
-.song.drag:hover{background:rgba(255,255,255,.03)}
-.qhint{font-size:12px;color:var(--muted);padding:6px 4px 2px}
-.icon-btn.sm .i{width:15px;height:15px}
-.sect{margin:18px 4px 4px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--text)}
-.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.song.drag.dragging{opacity:.35}
+.song.drag.over-top{box-shadow:0 -2px 0 #fff}
+.song.drag.over-bot{box-shadow:0 2px 0 #fff}
+@media (hover:hover){html:not(.tv) .host .song.drag .a{opacity:.3;transition:opacity .15s}html:not(.tv) .host .song.drag:hover .a,html:not(.tv) .host .song.drag:focus-within .a{opacity:1}}
+.qhint,.status{font-size:13px;color:var(--muted);padding:12px 0}
+.empty{max-width:26em;padding:20px 0;color:var(--muted)}
+.empty b{display:block;margin-bottom:8px;color:var(--text);font-size:24px;line-height:1.25;letter-spacing:-.025em}
+.skel{height:1px;margin:32px 0;background:linear-gradient(90deg,var(--accent) 50%,var(--line) 50%) 100% 0/200% 100%;animation:sh 1.4s cubic-bezier(.3,0,.3,1) infinite}
+.skel+.skel{animation-delay:.15s}.skel+.skel+.skel{animation-delay:.3s}
+@keyframes sh{to{background-position:0 0}}
+.notice{padding:12px 0;font-size:14px;color:#ffd9a0}
+.remote{padding:0 0 20px}
+.remote .rt{color:var(--muted);font-size:14px}
+.remote .rt b{display:block;color:var(--accent);font-size:26px;line-height:1.2;letter-spacing:-.03em;overflow-wrap:anywhere}
+.joinpane{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.jp-qr{width:min(260px,72%);aspect-ratio:1;background:#fff;padding:14px;image-rendering:pixelated}
+.jp-code{font-weight:600;font-size:clamp(56px,17vw,76px);line-height:1;letter-spacing:-.03em;margin-left:-.05em}
+.person{display:flex;align-items:center;gap:16px;padding:10px 0}
+.person .pav{display:none}
+.person .m{flex:1;min-width:0}
+.person .m b{display:block;font-size:19px;font-weight:400;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person .m span{font-size:13px;color:var(--muted)}
 
-/* Gast-Kopf */
+/* ---------- Handy der Gäste ---------- */
 .guest{height:100%;display:flex;flex-direction:column}
-.ghead{display:flex;align-items:center;gap:10px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid var(--line)}
-@media (max-width:440px){.ghead{gap:8px;padding-inline:10px}.ghead #gs{display:none}.ghead .chip{white-space:nowrap}}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--danger)}
-.dot.ok{background:var(--accent);box-shadow:0 0 10px var(--accent)}
-.guest .ctl{flex:1}
-.status{font-size:13px;color:var(--muted)}
+.ghead{display:flex;align-items:center;gap:14px;padding:max(10px,env(safe-area-inset-top)) 20px 0;min-height:64px;flex:none}
+.ghead .icon-btn{margin-right:-14px}
+#gcode{min-height:44px}
+.dot{width:8px;height:8px;background:var(--danger);flex:none}
+.dot.ok{display:none}   /* alles gut = nichts zu sehen, Rot erscheint nur ohne Verbindung */
+.guest .ctl{flex:1;height:auto;padding:12px 20px 0}
+@media (max-width:440px){.ghead{gap:10px}.ghead #gs{display:none}}
+@media (max-width:359px){.ghead .logo-t{display:none}}
+@media (max-width:480px){.tabs{gap:8px;justify-content:space-between}.guest .tab{font-size:clamp(12px,3.4vw,14px);letter-spacing:-.01em}.badge{margin-left:4px}}
 
-dialog{border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--text);padding:24px;width:min(460px,92vw)}
-dialog::backdrop{background:#000a}
-dialog form{display:flex;flex-direction:column;gap:14px}
-dialog label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
-#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;transition:.25s;pointer-events:none;z-index:50;max-width:90vw;text-align:center}
+/* ---------- Tablet-Fernbedienung ---------- */
+.remotepage{height:100%;overflow:auto;display:flex;flex-direction:column}
+.rgrid{flex:1;display:grid;grid-template-columns:minmax(300px,1fr) minmax(320px,1.1fr);gap:clamp(28px,5vw,64px);padding:20px;align-items:start}
+.rcol{display:flex;flex-direction:column;gap:36px;min-width:0}
+.rcard{display:flex;flex-direction:column;gap:12px}
+.rnow #r-title{font-size:clamp(26px,3.4vw,40px);line-height:1.18;letter-spacing:-.03em;overflow-wrap:anywhere}
+.rnow #r-singer:empty{display:none}
+.rnow #r-singer{font-size:18px}
+.rseek,.rvol{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rseek input,.rvol input{flex:1;min-width:0}
+.rvol .icon-btn{font-size:26px;font-weight:300}
+.rvol #r-vn{min-width:30px;text-align:right}
+.rbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px}
+.rbtns .btn{min-height:60px;font-size:17px}
+.rguests{display:flex;flex-direction:column}
+.rg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.rg .nm{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rjoin{flex-direction:row;align-items:center;gap:24px}
+.rjoin img{width:200px;height:200px;background:#fff;padding:10px;flex:none;image-rendering:pixelated}
+.rjoin .rcode{display:block;font-size:clamp(44px,6vw,72px);line-height:1.1;letter-spacing:-.03em;margin:4px 0 10px}
+.rctl .ctl{height:auto;padding:0;margin-top:-10px}
+@media (max-width:820px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){.rjoin{flex-direction:column;align-items:flex-start}}
+
+/* ---------- Hinweise ---------- */
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:210;max-width:90vw;padding:14px 20px;background:#fff;color:#000;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:.25s}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+.qslot{flex:1;min-width:0;align-self:stretch;position:relative}
+.qnote-wrap{position:fixed;top:100px;right:24px;z-index:70;display:flex;flex-direction:column;gap:10px;max-width:min(420px,calc(100vw - 48px));pointer-events:none}
+.qnote,.upcard{background:#000;font-size:14px;line-height:1.35;pointer-events:none}
+.qnote{padding:10px 14px;animation:ov-in .35s ease-out;transition:opacity .4s}
+.qnote.out{opacity:0}
+.qnote img,.qj-ic,.qj-top{display:none}
+.qn-tag,.uc-tag,.qn-name,.uc-song{color:var(--muted)}
+.qn-title,.uc-name,.qj-msg{font-weight:600}
+.upcard{position:fixed;top:24px;right:24px;z-index:72;display:flex;align-items:center;gap:14px;max-width:min(420px,calc(100vw - 48px));padding:10px 14px;opacity:0;transition:opacity .6s ease}
+.upcard.in{opacity:1}
+.upcard.leave{opacity:0}
+.uc-num{display:none;min-width:1.3em;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.upcard.count .uc-num{display:block}
+.uc-txt{min-width:0}
+.qslot .qnote-wrap{position:absolute;inset:0;max-width:none;display:block}
+.qslot .qnote,.qslot .upcard{position:absolute;inset:0;display:flex;align-items:center;max-width:none;padding:0}
+.qslot .qnote>div{min-width:0;width:100%}
+.qslot .qnote>div:not(.qj-tx),.qslot .uc-txt{display:grid;grid-template-columns:minmax(0,auto) auto 1fr;column-gap:12px}
+.qslot .qn-tag,.qslot .uc-tag{grid-column:1/-1;font-size:13px}
+.qslot .qn-title,.qslot .uc-name,.qslot .uc-song,.qj-msg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qslot .qn-name{white-space:nowrap}
+.qslot .uc-txt{grid-template-columns:auto minmax(0,1fr)}
+.qslot .upcard{z-index:3}
 
+/* ---------- Einstellungen ---------- */
+dialog{width:min(520px,94vw);max-height:92vh;margin:auto;padding:32px;background:#000;color:#fff;border:1px solid var(--line)}
+dialog::backdrop{background:rgba(0,0,0,.8)}
+dialog form{display:flex;flex-direction:column;gap:20px}
+dialog form>.btn.ghost{align-self:flex-start}
+dialog label{display:flex;flex-direction:column;font-size:14px}
+dialog .muted,dialog .muted b{color:#fff}
+dialog .field::placeholder{color:var(--muted)}
+
+/* ---------- Sprache, Admin ---------- */
+.langov{position:fixed;inset:0;z-index:200;display:flex;overflow:auto;padding:24px;background:#000}
+.langtitle{font-weight:400!important;font-size:18px!important;line-height:1.5;display:flex;flex-direction:column}
+.langtitle span{color:var(--muted)}
+.langov .card{gap:4px}
+.langov .langtitle{margin-bottom:20px}
+.langbtn,.langov .btn.ghost.langbtn{width:100%;min-height:64px;padding:8px 0;background:none;color:var(--text);font-size:34px;font-weight:600;letter-spacing:-.03em;text-decoration:none}
+.langbtn:not(.ghost){color:var(--accent)}
+.adm{width:min(760px,100%)}
+.adm-head,.adm-res,.adm-row{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
+.adm>.adm-head{margin-bottom:8px}
+.adm-new{display:flex;gap:16px;align-items:flex-end}
+.adm-new .field{flex:1;min-width:0}
+.adm-res b{font-size:24px;letter-spacing:.01em}
+.adm-row{padding:16px 0;border-top:1px solid var(--line)}
+.adm-row .who{flex:1;min-width:220px}
+.adm-row .nm{font-size:19px;overflow:hidden;text-overflow:ellipsis}
+.adm-row .ky{cursor:pointer}
+.adm-row .lu{font-size:13px;color:var(--muted)}
+.adm-row.off .nm,.adm-row.off .ky{color:var(--muted);text-decoration:line-through}
+.st{font-size:14px;color:var(--muted)}
+.st.off{color:var(--danger)}
+@media (max-width:560px){.adm-row .who{flex-basis:100%}.adm-new{flex-direction:column;align-items:stretch}}
+
+/* ---------- Schmale Fenster ---------- */
+@media (min-width:901px){.host .ctl{padding-left:0}.host .tabs{gap:12px;justify-content:space-between}}
+@media (min-width:901px) and (max-width:1200px){#users-chip{display:none}.topbar{gap:16px}}
+@media (min-width:901px) and (max-width:1700px){.host .ctl{padding-right:20px}.host .tabs{gap:11px;justify-content:space-between}.host .tab{font-size:12.5px}.host .badge{margin-left:4px}}
 @media (max-width:900px){
   body{overflow:auto}
-  .host{grid-template-columns:1fr;grid-template-rows:auto minmax(520px,1fr);height:auto;min-height:100%}
-  .stagecol{padding:14px}
+  .host{grid-template-columns:minmax(0,1fr);height:auto;min-height:100%}
+  .stagecol{--w:calc(100vw - 40px);padding:14px 20px}
+  .topbar{flex-wrap:wrap;gap:4px 16px}
   .main{justify-content:flex-start}
-  .ctl{border-left:0;border-top:1px solid var(--line);height:auto;min-height:520px}
   .stage{width:100%}
-  .stage.idle{aspect-ratio:auto}
-  .stage.idle #ov-idle{position:relative;inset:auto;padding:28px 18px}
-  .joinbox{flex-direction:column;gap:18px;text-align:center}
-  .joininfo{align-items:center}
-  .steps{text-align:left}
-  .qrwrap canvas{width:min(56vw,230px)}
+  .stage.idle #ov-idle{position:relative;inset:auto;padding:28px 0}
+  .stage.idle{flex:none}
+  .joinbox{flex-direction:column}
+  .nowbar .t>span{grid-column:1/-1}
+  .host .ctl{height:auto;min-height:520px;padding:12px 20px 0}
   #users-chip{display:none}
-  .song{grid-template-columns:72px minmax(0,1fr) auto}
-  .song img{width:72px}
-  .song.q{grid-template-columns:22px 72px minmax(0,1fr) auto}
 }
-@media (max-width:560px){
-  .song:not(.q){grid-template-columns:72px minmax(0,1fr);grid-template-areas:"i m" "i a";row-gap:8px}
-  .song:not(.q) img{grid-area:i;align-self:start}
-  .song:not(.q) .m{grid-area:m}
-  .song:not(.q) .a{grid-area:a}
-  .song .m b{-webkit-line-clamp:3}
-}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-.qnote-wrap{position:fixed;top:16px;right:16px;z-index:70;display:flex;flex-direction:column;gap:10px;pointer-events:none;max-width:min(380px,calc(100vw - 32px))}
-.qnote{display:flex;gap:12px;align-items:center;background:rgba(14,18,16,.94);border:1px solid var(--line,#2a302c);border-left:4px solid var(--accent);border-radius:14px;padding:10px 14px 10px 10px;box-shadow:0 10px 30px rgba(0,0,0,.45);color:var(--text,#fff);animation:qn-in .35s ease-out;transition:opacity .4s,transform .4s}
-.qnote.out{opacity:0;transform:translateX(30px)}
-.qnote img{width:72px;height:40px;object-fit:cover;border-radius:8px;flex:none;background:#000}
-.qnote .qn-tag{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
-.qnote .qn-title{font-weight:700;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.qnote .qn-name{font-size:13px;opacity:.8;margin-top:2px}
-@keyframes qn-in{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+/* TV-Box: sichtbar, welcher Knopf gerade ausgewählt ist */
+.tv :focus{outline:3px solid var(--accent)!important;outline-offset:4px}
 
-
-
-.qrcol{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:clamp(180px,30vh + 28px,290px)}
-.guests{text-align:center}
-.g-names{justify-content:center}
-.g-who{font-size:13px;letter-spacing:.04em;color:var(--muted,#9ab)}
-.g-who b{color:var(--accent);font-weight:700}
-.g-names{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:84px;overflow:hidden}
-.g-names span{font-size:14px;font-weight:500;padding:3px 11px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.85);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}
-.startbtn{align-self:center;margin-top:clamp(8px,2vh,22px);padding:14px 34px;font-size:17px}
-
-.adm{width:min(720px,100%)}
-.adm-head{display:flex;align-items:center;gap:12px}
-.adm-new{display:flex;gap:8px}
-.adm-new .field{flex:1}
-.adm-res{background:var(--surface2);border:1px solid var(--accent);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.adm-res b{font:800 22px/1 var(--code);letter-spacing:.04em;color:var(--accent)}
-.adm-list{display:flex;flex-direction:column}
-.adm-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-.adm-row .who{flex:1;min-width:0}
-.adm-row .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.adm-row .ky{font:600 14px var(--code);letter-spacing:.03em;color:var(--muted);cursor:pointer}
-.adm-row .lu{font-size:12px;color:var(--muted)}
-.adm-link{display:flex;align-items:center;gap:6px;margin-top:4px}
-.adm-link select{background:var(--glass2,#ffffff12);color:var(--text);border:1px solid var(--hair,#ffffff1a);border-radius:8px;padding:3px 6px;font:inherit;font-size:12px;max-width:180px}
-.adm-row.off .nm,.adm-row.off .ky{opacity:.45;text-decoration:line-through}
-.st{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
-.st.on{background:rgba(52,229,138,.14);color:var(--accent)}
-.st.off{background:rgba(255,90,90,.14);color:var(--danger)}
-.btn.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
-@media (max-width:560px){.adm-row{flex-wrap:wrap}.adm-row .who{flex-basis:100%}}
-.langov{position:fixed;inset:0;z-index:200;background:rgba(4,6,5,.92);display:grid;place-items:center;padding:20px}
-.langov .card{gap:12px}
-.langbtn{justify-content:flex-start;gap:12px;font-size:16px;padding:14px 20px}
-.langchip{cursor:pointer;color:var(--text);display:inline-flex;align-items:center;gap:7px}
-.flag{width:22px;height:15px;border-radius:3px;flex:none;box-shadow:0 0 0 1px #ffffff26;display:block}
-.langbtn{display:flex;align-items:center;justify-content:center}
-.langbtn .flag{width:30px;height:20px}
-.langtitle{margin:4px 0 6px;font:800 26px/1.2 'DM Sans',system-ui,sans-serif;display:flex;flex-direction:column;gap:6px}
-.langtitle span{font-size:15px;font-weight:500;color:var(--muted)}
-.langchip.fab{position:fixed;right:12px;bottom:12px;z-index:90;background:rgba(20,26,23,.9)}
-body:has(.topbar) .langchip.fab,body:has(.ghead) .langchip.fab{display:none}
-
-.announce{position:absolute;inset:0;z-index:8;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(7,9,8,.78),rgba(7,9,8,.55) 60%,rgba(7,9,8,0) 100%);animation:an-bg .5s ease-out both}
-.announce.out{animation:an-out 1.2s ease-in-out both}
-.ov-fade{z-index:7;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.72),rgba(0,0,0,.45) 60%,rgba(0,0,0,0) 100%)!important;animation:ov-fade 1.2s ease-in-out 3s both}
-@keyframes ov-fade{from{opacity:1}to{opacity:0}}
-.an-inner{text-align:center;padding:0 6%;will-change:transform,opacity}
-.an-kicker{font:700 clamp(14px,1.8vw,22px)/1 var(--body);letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.75);animation:an-up .6s cubic-bezier(.2,.8,.2,1) .05s both}
-.an-name{font:800 clamp(44px,8vw,120px)/1.05 var(--display);color:var(--accent);margin:14px 0 12px;overflow-wrap:anywhere;text-shadow:0 6px 40px rgba(52,229,138,.35);animation:an-pop .75s cubic-bezier(.2,1.3,.3,1) .15s both}
-.an-song{font:500 clamp(14px,1.7vw,22px)/1.3 var(--body);color:#fff;opacity:.9;max-width:900px;margin:auto;animation:an-up .6s cubic-bezier(.2,.8,.2,1) .35s both}
-@keyframes an-bg{from{opacity:0}to{opacity:1}}
-@keyframes an-out{to{opacity:0;transform:scale(1.02)}}
-@keyframes an-up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-@keyframes an-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.announce,.announce *{animation-duration:.01s!important;animation-delay:0s!important}}
-/* Ausblenden auch bei „Animationen aus“ in Windows weich lassen (reines Verblassen, keine Bewegung) */
-@media (prefers-reduced-motion:reduce){.stage.countdown #ov-count{animation:ov-in .5s ease-out both!important}.announce.out{animation:an-fade 1.2s ease-in-out both!important}.ov-fade{animation:ov-fade 1.2s ease-in-out 3s both!important}}
-@keyframes an-fade{to{opacity:0}}
-
-.upcard{position:fixed;top:16px;right:16px;z-index:72;display:flex;align-items:center;gap:14px;width:min(360px,calc(100vw - 32px));padding:12px 16px 12px 12px;border-radius:16px;background:rgba(14,18,16,.95);border:1px solid var(--line);border-left:4px solid var(--accent);box-shadow:0 12px 34px rgba(0,0,0,.5);color:var(--text);pointer-events:none;transform:translateX(calc(100% + 40px));opacity:0;transition:transform .9s cubic-bezier(.22,1,.36,1),opacity .6s ease}
-.upcard.in{transform:none;opacity:1}
-.upcard.leave{transform:translateX(calc(100% + 40px));opacity:0;transition-duration:.6s}
-.uc-ring{position:relative;flex:none;width:0;height:46px;display:grid;place-items:center;overflow:hidden;transition:width .5s ease}
-.upcard.count .uc-ring{width:46px}
-.uc-ring svg{position:absolute;inset:0;width:46px;height:46px;transform:rotate(-90deg)}
-.uc-ring circle{fill:none;stroke-width:3.5}
-.uc-bg{stroke:rgba(255,255,255,.12)}
-.uc-fg{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:106.8;stroke-dashoffset:0}
-.uc-num{position:relative;font:700 17px/1 var(--code);font-variant-numeric:tabular-nums}
-.uc-txt{min-width:0;flex:1}
-.uc-tag{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-.uc-name{font:800 18px/1.2 var(--display);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.uc-song{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.qnote-wrap{top:100px}
-
-/* Tablet-Fernbedienung */
-.remotepage{min-height:100vh;display:flex;flex-direction:column}
-.rgrid{flex:1;display:grid;grid-template-columns:minmax(300px,1fr) minmax(320px,1.15fr);gap:16px;padding:16px;align-items:start}
-.rcol{display:flex;flex-direction:column;gap:16px;min-width:0}
-.rcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:12px}
-.rnow #r-title{font:700 22px/1.25 var(--display)}
-.tv :focus{outline:3px solid var(--accent)!important;outline-offset:3px;box-shadow:0 0 0 6px rgba(53,227,139,.25)!important}
-.rjoin{flex-direction:row;align-items:center;gap:18px}.rjoin img{width:200px;height:200px;border-radius:14px;background:#fff;padding:8px;flex:none}.rjoin .rcode{display:block;font:700 44px/1.1 var(--code);letter-spacing:.08em;color:#fff;margin:4px 0 8px}
-@media (max-width:520px){.rjoin{flex-direction:column;text-align:center}}
-.rnow #r-singer{color:var(--accent);font-weight:700}
-.rseek{display:flex;align-items:center;gap:10px;font:700 13px var(--code);font-variant-numeric:tabular-nums;color:var(--muted)}
-.rseek[hidden]{display:none}
-.rseek input{flex:1;accent-color:var(--accent);height:28px}
-.rbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.rbtns .btn{padding:16px;font-size:17px}
-.rbtns .btn[hidden]{display:none}
-.rvol{display:flex;align-items:center;gap:10px}
-.rvol input{flex:1;accent-color:var(--accent);height:28px}
-.rvol #r-vn{min-width:34px;text-align:right;font:700 14px var(--code);color:var(--muted)}
-.rguests{display:flex;flex-direction:column;gap:8px}
-.rg{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
-.rg .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rg .btn.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
-.rctl .ctl{position:static;height:auto;max-height:none;border:1px solid var(--line);border-radius:var(--r)}
-@media (max-width:820px){.rgrid{grid-template-columns:1fr}}
-.breakhead{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
-.breakhead b{font:800 clamp(22px,3.2vw,40px)/1 var(--display);color:var(--accent)}
-.breakhead span{color:var(--muted)}
-.breakhead[hidden]{display:none}
-#b-brk{white-space:nowrap}
-#b-brk[hidden]{display:none}
-.stage.brk .steps,.stage.brk #roomstate{display:none}
-#b-brk.on{background:var(--accent);color:#000;border-color:var(--accent)}
-.person{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
-.person .pav{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--line);font:800 16px var(--display);color:var(--accent)}
-.person .m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.person .m b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.person .m span{font-size:12px;color:var(--muted)}
-.person .btn.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
-/* Suchfeld: eigenes graues Löschen-Kreuz statt blauem Standard-Kreuz */
-input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:16px;height:16px;cursor:pointer;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat}
-/* Dezenter: Grün nur noch für die wichtigste Aktion, alles andere ruhig in Grau */
-.song .a [data-a=sing]{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
-.song .a [data-a=sing]:hover{border-color:var(--accent);color:var(--accent);filter:none}
-.song .m .singer{background:#34e58a1a;color:var(--accent);font-weight:600}
-.searchrow .btn{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
-.field:focus{border-color:#4a5d54}
-.remote{border-color:var(--line)}
-.remote .btn.sm:not(#r-pause){background:var(--surface2);color:var(--text);border:1px solid var(--line)}
-.song.now{border-color:#34e58a55;background:linear-gradient(90deg,#34e58a12,transparent)}
-.icon-btn.on{background:#34e58a26;color:var(--accent);border-color:#34e58a55}
-/* Hinweis „neuer Song“ in der oberen Leiste */
-.qslot{flex:1;min-width:0;align-self:stretch;position:relative;display:flex;justify-content:center;align-items:center}
-.qslot .qnote-wrap{position:absolute;inset:0;top:0;right:0;max-width:none;display:flex;align-items:center;justify-content:center}
-.qslot .qnote{position:absolute;max-width:min(560px,100%);padding:5px 14px 5px 5px;border-radius:12px;gap:10px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-/* Beitritts-Hinweis im Stil einer iPhone-Mitteilung (Glas) */
-.qnote.qjoin{align-items:center;gap:11px;width:min(340px,100%);padding:9px 14px 9px 9px;border-radius:20px;border:1px solid rgba(255,255,255,.14);border-left:1px solid rgba(255,255,255,.14);background:rgba(40,44,46,.55);backdrop-filter:blur(26px) saturate(170%);-webkit-backdrop-filter:blur(26px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 12px 34px rgba(0,0,0,.45);animation:qj-in .45s cubic-bezier(.2,1.1,.3,1)}
-.qnote.qjoin.out{opacity:0;transform:translateY(-14px) scale(.97)}
-.qj-ic{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(#151a18,#07090a);border:1px solid rgba(255,255,255,.1)}
-.qj-ic .logo-i{width:13px;height:18px;color:#eaf3ee}.qj-ic .logo-t{display:none}
-.qj-tx{flex:1;min-width:0;display:block!important}
-.qj-top{display:flex;justify-content:space-between;gap:10px;font-size:11px;line-height:1.2;color:rgba(255,255,255,.6)}
-.qj-top b{font-weight:600;color:rgba(255,255,255,.75)}
-.qj-msg{font-size:14px;font-weight:600;line-height:1.3;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@keyframes qj-in{from{opacity:0;transform:translateY(-18px) scale(.96)}to{opacity:1;transform:none}}
-.qslot .qnote img{width:56px;height:32px;border-radius:7px}
-.qslot .qnote>div{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
-.qslot .qn-tag{flex-basis:100%;font-size:10px}
-.qslot .qn-title{font-size:14px;-webkit-line-clamp:1;flex:0 1 auto;min-width:0}
-.qslot .upcard{position:absolute;top:50%;left:50%;right:auto;width:min(420px,100%);padding:5px 14px 5px 6px;gap:10px;border-radius:12px;transform:translate(-50%,-50%) translateY(-14px);z-index:3}
-.qslot .upcard.in{transform:translate(-50%,-50%)}
-.qslot .upcard.leave{transform:translate(-50%,-50%) translateY(-14px)}
-.qslot .uc-ring{height:34px}.qslot .upcard.count .uc-ring{width:34px}.qslot .uc-ring svg{width:34px;height:34px}.qslot .uc-num{font-size:14px}
-.qslot .uc-txt{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
-.qslot .uc-tag{flex-basis:100%;font-size:10px}
-.qslot .uc-name{font-size:14px;margin:0}
-.qslot .uc-song{flex:1 1 0;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qslot .qn-name{font-size:12px;margin:0;white-space:nowrap}
-/* Ruhige, gut lesbare Zahlen (Platz in der Warteschlange, Schritte) */
-.pos{font:600 14px/1 var(--body);font-variant-numeric:tabular-nums;color:var(--muted)}
-.steps li::before{font:600 12px var(--body);font-variant-numeric:tabular-nums}
-/* ---------- Clean-Look: eine Schrift, weniger Rahmen, weniger Großbuchstaben ---------- */
-:root{--display:'DM Sans',system-ui,sans-serif;--line:#1b2420}
-.display{font-weight:700;letter-spacing:-.015em}
-/* Rahmen weg, flache Flächen */
-.chip,.icon-btn,.btn.ghost,.field{border-color:transparent}
-.chip{background:#ffffff0a}
-.icon-btn{background:#ffffff0a}
-.icon-btn:hover{border-color:transparent;background:#ffffff14}
-.btn.ghost{background:#ffffff0d}
-.field{background:#ffffff0a}
-.field:focus{border-color:#ffffff26}
-.nowbar{border-color:transparent;background:#ffffff06}
-.stage{border-color:#ffffff10}
-.ctl{border-left-color:#ffffff0d}
-.ghead{border-bottom-color:#ffffff0d}
-.tabs{border-bottom-color:#ffffff0d}
-.song{border-bottom-color:#ffffff0a}
-/* Ruhige Überschriften statt GROSSBUCHSTABEN mit Abstand */
-.sect,.eyebrow,.qnote .qn-tag,.uc-tag{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600}
-.sect{color:var(--muted)}
-.an-kicker{letter-spacing:.04em;text-transform:none}
-.codebar .cb-l{text-transform:none;letter-spacing:0;font-size:11px}
-/* Name des Sängers, Countdown, große Zahlen: kräftig, aber nicht verspielt */
-.cdwho{font-weight:700;letter-spacing:-.02em}
-.cdnum{font-weight:600}
-.bigcode{font-weight:700}
-/* Leiste „Du singst“ am Handy: ohne grünen Rahmen */
-.remote{border-color:transparent;background:#ffffff08}
-.an-name{font-weight:700;letter-spacing:-.03em;text-shadow:none}
-.overlay{background:#0b0f0d}
-/* Vollbild: ohne Bewegung verschwindet nach ein paar Sekunden auch der Mauszeiger (Leiste und Raum-Hinweis blenden sich schon aus) */
-.stage:fullscreen:not(.awake),.stage:fullscreen:not(.awake) *{cursor:none!important}
-/* ---------- Moderner Look (Glas, Tiefe, weiche Verläufe). Zum Zurückwechseln: diesen Block löschen ---------- */
-:root{--r:20px;--glass:rgba(255,255,255,.045);--glass2:rgba(255,255,255,.075);--hair:rgba(255,255,255,.08);--grad:linear-gradient(135deg,#3ff09a,#1fc7a8)}
-body{background:radial-gradient(900px 600px at 0% 0%,rgba(52,229,138,.07),transparent 60%),radial-gradient(900px 700px at 100% 100%,rgba(31,199,168,.05),transparent 60%),#06080a;background-attachment:fixed}
-/* Glasflächen mit feiner Lichtkante oben */
-.nowbar,.remote,.rcard,.card,dialog{background:var(--glass);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border:1px solid var(--hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 50px rgba(0,0,0,.35)}
-.card,dialog{border-radius:28px}
-dialog{background:#000;backdrop-filter:none;-webkit-backdrop-filter:none}
-dialog,dialog label,dialog .muted,dialog p,dialog .field,dialog select,dialog b{color:#fff!important}
-dialog .field::placeholder{color:rgba(255,255,255,.55)}
-dialog select option{color:#fff;background:#111}
-dialog .field,dialog select,dialog .btn.ghost{background:#000!important;border:1px solid rgba(52,229,138,.35)!important;box-shadow:none!important}
-dialog .field:focus{border-color:var(--accent)!important}
-dialog .btn.ghost:hover{background:rgba(52,229,138,.12)!important}
-dialog input[type=checkbox]{accent-color:var(--accent)}
-.ctl{background:rgba(255,255,255,.025);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-left:1px solid var(--hair)}
-.guest .ctl{background:transparent}
-.searchrow{background:linear-gradient(#0a0d0ef2 70%,transparent)}
-.guest .searchrow{background:linear-gradient(#06080af2 70%,transparent)}
-/* Bühne: mehr Tiefe */
-.stage{border-radius:26px;border:1px solid var(--hair);box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.02)}
-.overlay{background:radial-gradient(80% 90% at 20% 10%,rgba(52,229,138,.10),transparent 60%),radial-gradient(70% 80% at 90% 100%,rgba(31,199,168,.08),transparent 60%),#090c0d}
-.qrwrap{border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
-.bigcode{background:linear-gradient(180deg,#fff 10%,#8ff5c2 120%);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.04em}
-.steps li::before{background:var(--glass2);border:0;color:#cfeee0}
-/* Knöpfe: Hauptknopf mit sanftem Verlauf, Rest Glas */
-.btn{background:var(--grad);box-shadow:0 8px 22px rgba(31,199,168,.18),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .15s,filter .15s,box-shadow .15s}
-.btn:hover{filter:brightness(1.06);box-shadow:0 10px 28px rgba(31,199,168,.24),inset 0 1px 0 rgba(255,255,255,.25)}
-.btn.ghost,.searchrow .btn,.song .a [data-a=sing],.remote .btn.sm:not(#r-pause),.rbtns .btn:not(#r-pp):not(#r-start){background:var(--glass2);color:var(--text);border:1px solid var(--hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
-.btn.ghost:hover,.searchrow .btn:hover,.song .a [data-a=sing]:hover{background:rgba(255,255,255,.11);color:var(--text);border-color:rgba(255,255,255,.14)}
-.btn.armed{background:var(--danger);box-shadow:none}
-.icon-btn{background:var(--glass2);border:1px solid var(--hair);transition:background .15s,transform .15s}
-.icon-btn:hover{background:rgba(255,255,255,.12)}
-.icon-btn:active,.btn:active{transform:scale(.96)}
-.chip{background:var(--glass2);border:1px solid var(--hair)}
-.field{background:var(--glass2);border:1px solid var(--hair);transition:border-color .15s,background .15s}
-.field:focus{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.22)}
-/* Reiter als Segment-Schalter */
-.tabs{gap:4px;margin:12px 12px 0;padding:4px;border:1px solid var(--hair);border-radius:14px;background:rgba(255,255,255,.035)}
-.tabs .tab{border:0;border-radius:10px;padding:9px 6px;transition:background .2s,color .2s}
-.tab[aria-selected=true]{background:rgba(255,255,255,.1);color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 8px rgba(0,0,0,.25)}
-.badge{background:var(--grad)}
-/* Songliste: runde Vorschaubilder mit Schatten, sanftes Hervorheben */
-.song{border-bottom:1px solid rgba(255,255,255,.05);padding:12px 8px;transition:background .15s}
-.song:hover{background:rgba(255,255,255,.035)}
-.song img{border-radius:12px;box-shadow:0 6px 16px rgba(0,0,0,.45)}
-.song.now{border:1px solid rgba(63,240,154,.25);background:linear-gradient(100deg,rgba(63,240,154,.10),rgba(31,199,168,.03) 60%,transparent);border-radius:18px}
-.song .m .singer{background:rgba(63,240,154,.12);color:#7ff2bb}
-.g-names span{background:var(--glass2);border-color:var(--hair)}
-/* Hinweise und Karten oben */
-.qnote,.upcard{background:rgba(16,20,22,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--hair);border-left:3px solid var(--accent)}
-#toast{background:rgba(240,250,245,.95);backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
-.ghead{background:rgba(6,8,10,.6);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--hair)}
-.person .pav{background:var(--glass2);border:1px solid var(--hair)}
-.rg{border-color:var(--hair);background:rgba(255,255,255,.02)}
-.rctl .ctl{border-color:var(--hair)}
-@media (max-width:900px){.ctl{border-top:1px solid var(--hair)}}
-/* ---------- Grün-Schwarz (Vinh-Wunsch): nur Schwarz + Grün, weiße Schrift. Zum Zurückwechseln: diesen Block löschen ---------- */
-:root{--bg:#000;--surface:#000;--surface2:#000;--line:rgba(52,229,138,.22);--hair:rgba(52,229,138,.22);--glass:#000;--glass2:#000;--text:#fff;--muted:rgba(255,255,255,.72)}
-body{background:#000}
-.nowbar,.remote,.rcard,.card,.ctl,.guest .ctl,.stage,.qnote,.upcard,.ghead{background:#000;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:var(--hair);box-shadow:none}
-.overlay{background:#000}
-.searchrow,.guest .searchrow{background:linear-gradient(#000 70%,transparent)}
-.btn.ghost,.searchrow .btn,.song .a [data-a=sing],.remote .btn.sm:not(#r-pause),.rbtns .btn:not(#r-pp):not(#r-start),.icon-btn,.chip,.field,select.field{background:#000;color:#fff;border:1px solid var(--hair);box-shadow:none}
-.btn.ghost:hover,.searchrow .btn:hover,.song .a [data-a=sing]:hover,.icon-btn:hover{background:rgba(52,229,138,.12);border-color:rgba(52,229,138,.45)}
-.field:focus{background:#000;border-color:var(--accent)}
-.tabs{background:#000;border-color:var(--hair)}
-.tab[aria-selected=true]{background:rgba(52,229,138,.16);color:#fff;box-shadow:none}
-.song{border-bottom-color:rgba(52,229,138,.10)}
-.song:hover{background:rgba(52,229,138,.06)}
-.g-names span,.person .pav,.steps li::before{background:#000;border:1px solid var(--hair)}
-.rg{background:#000;border-color:var(--hair)}
-.bigcode{background:none;color:#fff}
 /* Handy/Tablet wie eine App: kein Zoomen (auch nicht beim Tippen ins Suchfeld), nur Scrollen und Wischen */
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-@media (pointer:coarse){html,body{touch-action:pan-x pan-y;overscroll-behavior-x:none}input,select,textarea,.field{font-size:16px!important}*{-webkit-tap-highlight-color:transparent}}
-/* PC: alle Reiter rechts passen in die Spalte (auch „Teilnehmer“) */
-.ctl .tabs{gap:2px}
-.ctl .tabs .tab{flex:1 1 auto;padding:9px 7px;font-size:13px}
-@media (min-width:901px){.host{grid-template-columns:minmax(0,1fr) clamp(460px,27vw,520px)}}
-@media (max-width:1700px){.ctl .tabs .tab{padding:8px 4px;font-size:12px}.ctl .tabs .badge{margin-left:3px;min-width:18px;padding:0 5px;line-height:18px;font-size:11px}}
-.ctl .tabs .badge{margin-left:5px}
-/* Karte oben im Video (Name, QR, Raum): kleiner und halb durchsichtig */
-.codebar{background:rgba(0,0,0,.45)!important;border-color:rgba(255,255,255,.12)!important;padding:3px 10px 3px 4px;gap:7px;opacity:.85;box-shadow:none}
-.codebar img{width:24px;height:24px;border-radius:4px}
-.codebar b{font-size:13px}
-.codebar .cb-s{font-size:11.5px;padding-right:7px}
-.codebar .cb-l{font-size:10px}
-/* Songlisten: Titel immer vollständig (mehrzeilig statt „…“) */
-.song .m b{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;overflow-wrap:anywhere}
-.song .m span{white-space:normal!important;overflow:visible!important}
+@media (pointer:coarse){html,body{touch-action:pan-x pan-y;overscroll-behavior-x:none}*{-webkit-tap-highlight-color:transparent}}
+
+/* „Animationen aus“ (z. B. in Windows): keine Bewegung, nur das weiche Ein- und Ausblenden bleibt */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .stage.countdown #ov-count{animation:ov-in .5s ease-out both!important}
+  .ov-fade{animation:ov-fade 1.2s ease-in-out 3s both!important}
+}
 </style>
 </head>
 <body>
@@ -710,7 +589,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-2215';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-2330';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -925,7 +804,7 @@ function createController(api, { isHost, people = false }) {
     jp.dataset.code = code;
     jp.innerHTML = `<h2 class="display">Beitreten</h2><p class="muted">QR-Code mit der Handykamera scannen</p>
       ${img ? `<img class="jp-qr" alt="QR-Code zum Beitreten" src="${img}">` : ''}
-      <div class="muted" style="font-size:12px;letter-spacing:.12em;text-transform:uppercase">Raumcode</div><div class="jp-code">${esc(code)}</div>
+      <div class="jp-code">${esc(code)}</div>
       <p class="muted" style="font-size:13px">Oder <b>vnhngy.github.io/karaoke/?j=1</b> öffnen und den Code eingeben.</p>`;
   };
   const showTab = t => {
@@ -1056,12 +935,11 @@ function startHost() {
         <div class="seekrow" id="seekrow" hidden><span id="seek-cur">0:00</span><input type="range" id="b-seek" min="0" max="100" step="1" value="0" aria-label="Position im Song" title="Position im Song"><span id="seek-dur">0:00</span></div>
         <div class="overlay" id="ov-idle">
           <div class="breakhead" id="breakhead" hidden><b>Kurze Pause</b><span>Gleich geht es weiter. Ihr könnt schon Songs aussuchen.</span></div>
+          <div class="bigcode" id="bigcode" aria-label="Raumcode">······</div>
           <div class="joinbox">
             <div class="qrcol"><div class="qrwrap"><canvas id="qr" width="10" height="10" aria-label="QR-Code zum Beitreten"></canvas></div>
               <div class="guests"><div class="g-who" id="g-who"></div><div class="g-names" id="g-names"></div></div></div>
             <div class="joininfo">
-              <div class="eyebrow">Raumcode</div>
-              <div class="bigcode" id="bigcode">······</div>
               <ol class="steps">
                 <li>QR-Code mit der Handykamera scannen</li>
                 <li>Namen eingeben</li>
@@ -1069,19 +947,19 @@ function startHost() {
               </ol>
               <p class="hintline" id="roomstate">Verbinde …</p>
               <p class="hintline">Klappt der QR-Code nicht? Öffne <b>vnhngy.github.io/karaoke/?j=1</b> am Handy und gib den Code ein.</p>
+              <button class="btn startbtn" id="b-start" type="button">Session starten</button>
             </div>
           </div>
-          <button class="btn startbtn" id="b-start" type="button">Session starten</button>
         </div>
         <div class="overlay" id="ov-count">
           <div class="hintline">Mach dich bereit</div>
-          <div class="cdwho" id="cd-who"></div>
+          <div class="cdwho"><span class="sung" id="cd-who"></span></div>
           <div class="cdsong" id="cd-title"></div>
-          <div class="cdring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="cd-bg" cx="50" cy="50" r="46"/><circle class="cd-fg" id="cd-ring" cx="50" cy="50" r="46"/></svg><div class="cdnum" id="cd-num">10</div></div>
+          <div class="cdnum" id="cd-num">10</div>
         </div>
       </div>
       <div class="nowbar">
-        <div class="t"><b id="now-t">Noch nichts in der Warteschlange</b><span id="now-s">Scannt den QR-Code und sucht euch Songs aus.</span></div>
+        <div class="t"><b class="sung" id="now-t">Noch nichts in der Warteschlange</b><span id="now-s">Scannt den QR-Code und sucht euch Songs aus.</span></div>
         <input type="range" id="b-vol" min="0" max="100" step="5" aria-label="Lautstärke" title="Lautstärke">
         <button class="btn sm ghost" id="b-brk" type="button" hidden>Pause nach diesem Song</button>
         <button class="icon-btn" id="b-pp" aria-label="Pause / Weiter">${ico('pause')}</button>
@@ -1103,7 +981,7 @@ function startHost() {
     <button class="btn ghost" type="button" id="s-pin-rm" hidden>PIN entfernen</button>
     <span class="muted" id="s-quota"></span>
     <button class="btn ghost" type="button" id="s-stats">Wer hat wie oft gesungen?</button>
-    <a class="btn ghost" href="?admin=1" style="text-decoration:none">Schlüssel verwalten (Admin)</a>
+    <a class="btn ghost" href="?admin=1">Schlüssel verwalten (Admin)</a>
     <div id="s-yt" hidden style="display:grid;gap:8px"><span class="muted" id="s-yt-state"></span><button class="btn ghost" type="button" id="s-yt-btn">Bei YouTube anmelden</button></div>
     <button class="btn ghost" type="button" id="s-new">Neuen Zufallscode erzeugen</button>
     <div class="rowbtns"><button class="btn" value="ok">Speichern</button></div>
@@ -1125,7 +1003,15 @@ function startHost() {
   $('.host').appendChild(ctl.el);
 
   // QR + Code
+  // Der große Raumcode füllt immer genau die Breite der Bühne: Buchstaben sind verschieden breit, darum messen
+  function fitCode() {
+    const el = $('#bigcode'); if (!el) return;
+    const m = document.createElement('canvas').getContext('2d'); m.font = '600 100px "Be Vietnam Pro",system-ui,sans-serif';
+    el.style.setProperty('--em', (m.measureText(code).width / 100 - .035 * code.length + .04).toFixed(3));
+  }
+  document.fonts?.load('600 100px "Be Vietnam Pro"', 'A9').then(fitCode, () => {});
   function drawQR() {
+    fitCode();
     $('#code-chip').textContent = code; $('#bigcode').textContent = code; $('#pill-code').textContent = code;
     const qr = qrcode(0, 'M'); qr.addData(joinUrl(code)); qr.make();
     const n = qr.getModuleCount(), px = 10, quiet = 4, size = (n + quiet * 2) * px;
@@ -1302,7 +1188,7 @@ function startHost() {
     let w = host.querySelector(':scope > .qnote-wrap');
     if (!w) { w = document.createElement('div'); w.className = 'qnote-wrap'; w.setAttribute('aria-live', 'polite'); host.appendChild(w); }
     const n = document.createElement('div'); n.className = 'qnote';
-    n.innerHTML = `<img alt="" onerror="this.remove()" src="https://i.ytimg.com/vi/${esc(item.video.id)}/mqdefault.jpg"><div><div class="qn-tag">${tag ? tag : at < 0 ? 'Startet gleich' : at === 0 ? 'Als Nächstes' : 'Neu in der Warteschlange · Platz ' + (at + 1)}</div><div class="qn-title">${esc(item.video.title || "Unbekannter Song")}</div><div class="qn-name">🎤 ${esc(item.singer)}</div></div>`;
+    n.innerHTML = `<img alt="" onerror="this.remove()" src="https://i.ytimg.com/vi/${esc(item.video.id)}/mqdefault.jpg"><div><div class="qn-tag">${tag ? tag : at < 0 ? 'Startet gleich' : at === 0 ? 'Als Nächstes' : 'Neu in der Warteschlange · Platz ' + (at + 1)}</div><div class="qn-title">${esc(item.video.title || "Unbekannter Song")}</div><div class="qn-name">${esc(item.singer)}</div></div>`;
     w.appendChild(n);
     while (w.children.length > 3) w.firstChild.remove();
     setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 450); }, ms);
@@ -1320,12 +1206,12 @@ function startHost() {
     setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 450); }, 5000);
   }
   // Karte oben rechts: ca. 15 s vor Songende „Gleich als Nächstes“, danach Countdown bis die Person dran ist
-  let upSoonGen = -1, upEl = null, upCountKey = '';
-  function upcard(item, mode, secs, total) {
+  let upSoonGen = -1, upEl = null;
+  function upcard(item, mode, secs) {
     if (!item) return upHide();
     if (!upEl) {
       upEl = document.createElement('div'); upEl.className = 'upcard';
-      upEl.innerHTML = `<div class="uc-ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="uc-bg" cx="20" cy="20" r="17"/><circle class="uc-fg" cx="20" cy="20" r="17"/></svg><b class="uc-num"></b></div>
+      upEl.innerHTML = `<b class="uc-num"></b>
         <div class="uc-txt"><div class="uc-tag"></div><div class="uc-name"></div><div class="uc-song"></div></div>`;
       // Normal oben in der Mitte der Kopfleiste (zwischen „verbunden“ und Sprache), im Vollbild oben rechts
       (document.fullscreenElement || document.getElementById('qslot') || document.body).appendChild(upEl);
@@ -1335,20 +1221,10 @@ function startHost() {
     upEl.querySelector('.uc-tag').textContent = mode === 'count' ? 'Gleich dran' : 'Gleich als Nächstes';
     upEl.querySelector('.uc-name').textContent = item.singer;
     upEl.querySelector('.uc-song').textContent = item.video.title;
-    if (mode === 'count') {
-      upEl.querySelector('.uc-num').textContent = secs;
-      // Kreis läuft als eine durchgehende Animation über die restliche Zeit
-      const key = item.qid + ':' + total, fg = upEl.querySelector('.uc-fg');
-      const expectedEnd = performance.now() + secs * 1000;
-      if (upCountKey !== key || Math.abs((fg._end || 0) - expectedEnd) > 1100) {
-        upCountKey = key; fg._end = expectedEnd;
-        const done = 1 - secs / total;
-        fg.animate([{ strokeDashoffset: 106.8 * done }, { strokeDashoffset: 106.8 }], { duration: secs * 1000, easing: 'linear', fill: 'forwards' });
-      }
-    }
+    if (mode === 'count') upEl.querySelector('.uc-num').textContent = secs;
   }
   function upHide() {
-    const el = upEl; upEl = null; upCountKey = ''; if (!el) return;
+    const el = upEl; upEl = null; if (!el) return;
     el.classList.remove('in'); el.classList.add('leave'); setTimeout(() => el.remove(), 700);
   }
   setInterval(() => {
@@ -1387,15 +1263,6 @@ function startHost() {
     cdTimer = setInterval(() => { H.countdown--; if (H.countdown <= 0) { clearInterval(cdTimer); playCurrent(); } else broadcast(); }, 1000);
   }
   let playGen = 0;
-  // Sänger-Ansage: groß „Jetzt singt: Name“ über der Bühne, blendet nach gut 3 Sekunden aus
-  function announceSinger(item) {
-    const st = $('#stage'); if (!st || !item) return;
-    st.querySelector('.announce')?.remove();
-    const el = document.createElement('div'); el.className = 'announce';
-    el.innerHTML = `<div class="an-inner"><div class="an-kicker">Jetzt singt</div><div class="an-name">${esc(item.singer)}</div><div class="an-song">${esc(item.video.title)}</div></div>`;
-    st.appendChild(el);
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 1300); }, 3400);
-  }
   async function playCurrent() {
     if (!H.current) return;
     const gen = playGen;
@@ -1403,7 +1270,7 @@ function startHost() {
     if (H.status === 'countdown') { const oc = $('#ov-count'), st = $('#stage');
       if (oc && st) { st.querySelectorAll('.ov-fade').forEach(x => x.remove());
         const f = oc.cloneNode(true); f.removeAttribute('id'); f.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); f.classList.add('ov-fade'); f.style.display = 'flex';
-        f.querySelector('.cdring')?.remove(); const k = f.querySelector('.hintline'); if (k) k.textContent = 'Jetzt singt';
+        f.querySelector('.cdnum')?.remove(); f.querySelector('.sung')?.style.setProperty('--p', '100%'); const k = f.querySelector('.hintline'); if (k) k.textContent = 'Jetzt singt';
         st.appendChild(f); setTimeout(() => f.remove(), 4400); } }
     H.status = 'playing'; H.countdown = 0; broadcast();
     // Große Ansage „Jetzt singt“ auf Vinhs Wunsch entfernt: der Name steht schon im Countdown-Bild („Mach dich bereit“)
@@ -1447,12 +1314,12 @@ function startHost() {
     });
   }
 
-  // Countdown-Kreis: läuft flüssig mit jedem Bildschirmbild ab (nicht sekundenweise)
+  // Countdown: der Name füllt sich mit jedem Bildschirmbild ein Stück weiter (nicht sekundenweise)
   let ringEnd = 0, ringTotal = 1, ringRaf = 0;
   function ringFrame() {
-    const ring = $('#cd-ring'); if (!ring) return;
+    const who = $('#cd-who'); if (!who) return;
     const left = Math.max(0, ringEnd - performance.now());
-    ring.style.strokeDashoffset = String(289 * (1 - left / (ringTotal * 1000)));
+    who.style.setProperty('--p', (100 * (1 - left / (ringTotal * 1000))).toFixed(2) + '%');
     ringRaf = left > 0 ? requestAnimationFrame(ringFrame) : 0;
   }
   function ringRun(secLeft, total) {
@@ -1461,7 +1328,7 @@ function startHost() {
     if (!ringRaf || Math.abs(expected - ringEnd) > 1100 || total !== ringTotal) { ringEnd = expected; ringTotal = total; }
     if (!ringRaf) ringRaf = requestAnimationFrame(ringFrame);
   }
-  function ringStop() { if (ringRaf) cancelAnimationFrame(ringRaf); ringRaf = 0; const r = $('#cd-ring'); if (r) r.style.strokeDashoffset = '0'; }
+  function ringStop() { if (ringRaf) cancelAnimationFrame(ringRaf); ringRaf = 0; $('#cd-who')?.style.setProperty('--p', '0%'); }
   function renderStage(s) {
     const st = $('#stage');
     st.classList.toggle('idle', s.status === 'idle');
@@ -1469,7 +1336,7 @@ function startHost() {
     $('#users-chip').textContent = s.n + (s.n === 1 ? ' verbunden' : ' verbunden');
     const c = s.current;
     if (s.status !== 'countdown') ringStop();
-    if (s.status === 'countdown' && c) upcard(c, 'count', s.countdown, Math.max(H.cd, s.countdown, 1));
+    if (s.status === 'countdown' && c) upcard(c, 'count', s.countdown);
     else if (!(s.status === 'playing' && upSoonGen === playGen && H.queue[0])) upHide();
     if (s.status === 'countdown' && c) {
       $('#cd-who').textContent = c.singer; $('#cd-num').textContent = s.countdown; $('#cd-title').textContent = c.video.title;
@@ -1479,7 +1346,7 @@ function startHost() {
     { const sb = $('#b-start'); sb.hidden = H.started; if (!H.started) { const w = H.brk ? 'Weiter singen' : 'Session starten'; sb.textContent = s.queue.length ? `${w} (${s.queue.length} ${s.queue.length === 1 ? 'Song' : 'Songs'})` : w; } }
     $('#breakhead').hidden = !(H.brk && !H.started); st.classList.toggle('brk', H.brk && !H.started);
     { const bb = $('#b-brk'), on = !!c && s.status !== 'idle'; bb.hidden = !(on && (H.started || H.brk)); bb.textContent = H.brk ? 'Pause aufheben' : 'Pause nach diesem Song'; bb.classList.toggle('on', H.brk); }
-    { const cs = $('#cb-singer'); cs.hidden = !(c && (s.status === 'playing' || s.status === 'countdown')); if (c) cs.textContent = '♪ ' + c.singer; }
+    { const cs = $('#cb-singer'); cs.hidden = !(c && (s.status === 'playing' || s.status === 'countdown')); if (c) cs.textContent = c.singer; }
     $('#now-s').textContent = c ? `${c.singer} singt${s.queue.length ? ' · danach ' + s.queue[0].singer : ''}` : 'Scannt den QR-Code und sucht euch Songs aus.';
     { const pp = $('#b-pp'), lb = s.status === 'countdown' ? 'Jetzt starten' : s.status === 'paused' ? 'Weiter' : 'Pause';
       pp.innerHTML = ico(s.status === 'paused' || s.status === 'countdown' ? 'play' : 'pause'); pp.setAttribute('aria-label', lb); pp.title = lb; }
@@ -1491,7 +1358,7 @@ function startHost() {
     if (document.getElementById('bigqr-ov')) return;
     const ov = document.createElement('div'); ov.id = 'bigqr-ov';
     ov.style.cssText = 'position:fixed;inset:0;z-index:100;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;text-align:center;cursor:pointer';
-    ov.innerHTML = `<div style="background:#fff;padding:22px;border-radius:24px"><img alt="QR-Code zum Beitreten" src="${$('#qr').toDataURL()}" style="display:block;width:min(70vh,70vw);height:min(70vh,70vw);image-rendering:pixelated"></div><div style="font:800 clamp(30px,6.4vw,70px)/1 var(--code);letter-spacing:.06em;color:#fff">${esc(code)}</div><div class="hintline">Mit der Kamera scannen · zum Schließen klicken oder Esc</div>`;
+    ov.innerHTML = `<div style="background:#fff;padding:22px;"><img alt="QR-Code zum Beitreten" src="${$('#qr').toDataURL()}" style="display:block;width:min(70vh,70vw);height:min(70vh,70vw);image-rendering:pixelated"></div><div style="font-weight:600;font-size:clamp(44px,12vh,120px);line-height:1;letter-spacing:-.03em">${esc(code)}</div><div class="hintline">Mit der Kamera scannen · zum Schließen klicken oder Esc</div>`;
     (document.fullscreenElement || document.body).appendChild(ov);
     KD?.setExternalBounds?.({ x: 0, y: 0, width: 1, height: 1 });
     const close = () => { ov.remove(); document.removeEventListener('keydown', onkey, true); if (H.ext) sendBounds(); };
@@ -1561,6 +1428,7 @@ function startHost() {
     const on = !H.ext && (H.status === 'playing' || H.status === 'paused') && H.current;
     if (on) { try { d = player.getDuration() || 0; t = player.getCurrentTime() || 0; } catch {} }
     $('#seekrow').hidden = !(on && d > 0);
+    $('#now-t').style.setProperty('--p', on && d > 0 ? (100 * t / d).toFixed(2) + '%' : '0%');   // Titel füllt sich mit dem Song
     if (!(on && d > 0) || seekDrag) return;
     seekEl.max = String(Math.floor(d)); seekEl.value = String(Math.floor(t));
     $('#seek-cur').textContent = fmtT(t); $('#seek-dur').textContent = fmtT(d);
@@ -1583,7 +1451,7 @@ function startHost() {
   const sha = async s => { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('kc|' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch { return 'p|' + s; } };
   const askPin = () => new Promise(res => {
     const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:120;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px';
-    ov.innerHTML = '<form class="card" style="gap:12px;max-width:320px;width:100%"><h2 class="display">PIN eingeben</h2><input class="field" id="pinq" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><div class="rowbtns"><button class="btn ghost" type="button" id="pin-x">Abbrechen</button><button class="btn" type="submit">OK</button></div></form>';
+    ov.innerHTML = '<form class="card" style="gap:16px;max-width:380px;padding:28px"><h2 class="display">PIN eingeben</h2><input class="field" id="pinq" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><div class="rowbtns"><button class="btn ghost" type="button" id="pin-x">Abbrechen</button><button class="btn" type="submit">OK</button></div></form>';
     document.body.appendChild(ov); const inp = ov.querySelector('#pinq'); inp.focus();
     ov.querySelector('#pin-x').onclick = () => { ov.remove(); res(null); };
     ov.querySelector('form').onsubmit = e => { e.preventDefault(); const v = inp.value; ov.remove(); res(v); };
@@ -1609,7 +1477,7 @@ function startHost() {
   $('#s-stats').onclick = () => {
     const rows = Object.entries(H.stats).sort((a, b) => b[1] - a[1]);
     const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:120;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px';
-    ov.innerHTML = '<div class="card" style="gap:10px;max-width:380px;width:100%"><h2 class="display">Gesungen heute</h2>' + (rows.length ? rows.map(([n, c], i) => `<div style="display:flex;justify-content:space-between"><span>${i + 1}. ${esc(n)}</span><b>${c}</b></div>`).join('') : '<p class="muted">Noch niemand.</p>') + '<div class="rowbtns"><button class="btn ghost" id="st-reset">Zurücksetzen</button><button class="btn" id="st-x">Schließen</button></div></div>';
+    ov.innerHTML = '<div class="card" style="gap:10px;max-width:400px;padding:28px"><h2 class="display">Gesungen heute</h2>' + (rows.length ? rows.map(([n, c], i) => `<div style="display:flex;justify-content:space-between"><span>${i + 1}. ${esc(n)}</span><b>${c}</b></div>`).join('') : '<p class="muted">Noch niemand.</p>') + '<div class="rowbtns"><button class="btn ghost" id="st-reset">Zurücksetzen</button><button class="btn" id="st-x">Schließen</button></div></div>';
     document.body.appendChild(ov);
     const esc2 = e => { if (e.key === 'Escape') close2(); }, close2 = () => { ov.remove(); removeEventListener('keydown', esc2, true); };
     ov.querySelector('#st-x').onclick = close2; ov.onclick = e => { if (e.target === ov) close2(); }; addEventListener('keydown', esc2, true);
@@ -1663,7 +1531,7 @@ function startHost() {
   // Neue Version online: Hinweis zum Neuladen (nicht automatisch, damit kein Song abbricht)
   watchVersion(() => {
     const n = document.createElement('button'); n.className = 'btn';
-    n.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:80;box-shadow:0 8px 24px #0008';
+    n.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:80';
     n.textContent = 'Neue Version verfügbar – jetzt neu laden';
     n.onclick = () => location.reload(); (document.fullscreenElement || document.body).appendChild(n);
     if (!H.started && !H.queue.length) location.reload();
@@ -1729,7 +1597,7 @@ function renderName(code) {
 function scanQR(onCode) {
   const ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px';
-  ov.innerHTML = '<video playsinline muted style="width:100%;max-width:420px;border-radius:16px;background:#111"></video><p class="muted" id="sq-m">Halte die Kamera auf den QR-Code am Bildschirm.</p><button class="btn ghost" id="sq-x">Abbrechen</button>';
+  ov.innerHTML = '<video playsinline muted style="width:100%;max-width:420px;background:#111"></video><p class="muted" id="sq-m">Halte die Kamera auf den QR-Code am Bildschirm.</p><button class="btn ghost" id="sq-x">Abbrechen</button>';
   document.body.appendChild(ov);
   const v = ov.querySelector('video'), msg = ov.querySelector('#sq-m');
   let stream, stop = false;
@@ -1770,8 +1638,8 @@ function renderGuest(code) {
     const url = joinUrl(code);
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const ov = document.createElement('div');
-    ov.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.8);display:flex;overflow-y:auto;padding:20px';
-    ov.innerHTML = `<div class="card" style="text-align:center;gap:14px;max-width:340px;width:100%;margin:auto"><p class="muted">Raumcode</p><div style="font:800 36px/1 var(--code);letter-spacing:.06em;white-space:nowrap">${esc(code)}</div><img alt="QR-Code" style="width:200px;height:200px;margin:auto;background:#fff;padding:8px;border-radius:12px" src="${qr.createDataURL(6, 0)}"><button class="btn" id="o-share">Teilen</button><button class="btn ghost" id="o-copy">Code kopieren</button><button class="btn ghost" id="o-name">Name ändern (${esc(me.name)})</button><button class="btn ghost" id="o-close">Schließen</button></div>`;
+    ov.style.cssText = 'position:fixed;inset:0;z-index:50;background:#000;display:flex;overflow-y:auto;padding:20px';
+    ov.innerHTML = `<div class="card" style="gap:14px;max-width:340px;padding:28px"><p class="muted">Raumcode</p><div class="jp-code">${esc(code)}</div><img alt="QR-Code" class="jp-qr" src="${qr.createDataURL(6, 0)}"><button class="btn" id="o-share">Teilen</button><button class="btn ghost" id="o-copy">Code kopieren</button><button class="btn ghost" id="o-name">Name ändern (${esc(me.name)})</button><button class="btn ghost" id="o-close">Schließen</button></div>`;
     document.body.appendChild(ov);
     ov.querySelector('#o-close').onclick = () => ov.remove();
     ov.querySelector('#o-name').onclick = () => { ov.remove(); me.name = ''; LS.set('kc_name', ''); location.href = '?r=' + code; };
@@ -1876,7 +1744,7 @@ function renderRemote(msg) {
     <h1 class="display">${SCREEN ? 'Zweiter Bildschirm' : 'Fernbedienung'}</h1>
     <p class="muted">${SCREEN ? 'Zeigt denselben Raumcode und QR-Code wie dein Laptop. Der Laptop spielt die Videos ab.' : 'Steuere KaraPro am PC von deinem Tablet aus.'}</p>
     <label class="muted" style="font-size:13px">Dein KaraPro-Schlüssel (Tablet-Schlüssel oder der vom PC)</label>
-    <input class="field" id="rk" maxlength="20" placeholder="KARA-0000-0000-0000" aria-label="Schlüssel" autocapitalize="characters" spellcheck="false" value="${esc(key)}" style="text-align:center;font:700 18px var(--code);letter-spacing:.05em;text-transform:uppercase">
+    <input class="field" id="rk" maxlength="20" placeholder="KARA-0000-0000-0000" aria-label="Schlüssel" autocapitalize="characters" spellcheck="false" value="${esc(key)}" style="font-weight:600;font-size:22px;text-transform:uppercase">
     <p class="muted" id="rmsg" style="color:var(--danger)">${esc(msg || '')}</p>
     <button class="btn" type="submit">Verbinden</button>
   </form></div>`;
@@ -1923,7 +1791,7 @@ function buildRemote(code, key, net, pending, seen) {
         ${SCREEN ? `<div class="rcard rjoin"><img id="r-qr" alt="QR-Code zum Beitreten" width="200" height="200"><div><div class="eyebrow">Raumcode</div><b class="rcode" data-notr>${esc(code)}</b><p class="muted" style="font-size:13px">QR-Code scannen oder <b>vnhngy.github.io/karaoke/?j=1</b> öffnen und den Code eingeben.</p></div></div>` : ''}
         <div class="rcard rnow">
           <div class="eyebrow" id="r-stat">Bereit</div>
-          <b id="r-title">Noch nichts in der Warteschlange</b>
+          <div><b class="sung" id="r-title">Noch nichts in der Warteschlange</b></div>
           <span id="r-singer" data-notr></span>
           <div class="rseek" id="r-seekrow"><span id="r-cur">0:00</span><input type="range" id="r-seek" min="0" max="100" value="0" aria-label="Position im Song"><span id="r-dur">0:00</span></div>
           <div class="rbtns">
@@ -1967,7 +1835,7 @@ function buildRemote(code, key, net, pending, seen) {
     const c = st.current, live = !!c && st.status !== 'idle';
     $('#r-stat').textContent = st.status === 'countdown' ? `Startet gleich (${st.countdown})` : st.status === 'paused' ? 'Pausiert' : live ? 'Läuft gerade' : st.brk ? 'Kurze Pause' : !st.started ? 'Session noch nicht gestartet' : 'Bereit';
     $('#r-title').textContent = c ? c.video.title : 'Noch nichts in der Warteschlange';
-    $('#r-singer').textContent = c ? '♪ ' + c.singer : '';
+    $('#r-singer').textContent = c ? c.singer : '';
     $('#r-pp').textContent = st.status === 'paused' ? 'Weiter' : st.status === 'countdown' ? 'Jetzt starten' : 'Pause';
     $('#r-pp').disabled = !live; $('#r-skip').disabled = !c && !st.queue.length;
     const sb = $('#r-start'); sb.hidden = !!st.started; sb.textContent = (st.brk ? 'Weiter singen' : 'Session starten') + (st.queue.length ? ` (${st.queue.length} ${st.queue.length === 1 ? 'Song' : 'Songs'})` : '');
@@ -1975,6 +1843,7 @@ function buildRemote(code, key, net, pending, seen) {
     $('#r-seekrow').hidden = !(live && st.status !== 'countdown' && pos.d > 0);
   };
   const renderPos = () => {
+    $('#r-title').style.setProperty('--p', st.current && st.status !== 'countdown' && pos.d > 0 ? (100 * pos.t / pos.d).toFixed(2) + '%' : '0%');
     if (!dragSeek && pos.d > 0) { $('#r-seek').max = String(Math.floor(pos.d)); $('#r-seek').value = String(Math.floor(pos.t)); $('#r-cur').textContent = fmt(pos.t); $('#r-dur').textContent = fmt(pos.d); }
     render();
   };
@@ -2135,7 +2004,7 @@ function switchLang() {
 const PICK_T = { de: 'Sprache wählen', en: 'Choose language', vi: 'Chọn ngôn ngữ' };
 function langPicker(onDone) {
   const ov = document.createElement('div'); ov.className = 'langov';
-  ov.innerHTML = `<div class="card" style="text-align:center"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
+  ov.innerHTML = `<div class="card"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
     <h1 class="langtitle" data-notr>${PICK_T[LANG || 'de']}<span>${Object.entries(PICK_T).filter(([k]) => k !== (LANG || 'de')).map(([, v]) => v).join(' · ')}</span></h1>
     ${LANGS.map(([c, n]) => `<button class="btn ${c === (LANG || 'de') && LANG ? '' : 'ghost'} langbtn" data-lang="${c}" data-notr><span>${n}</span></button>`).join('')}
   </div>`;
@@ -2215,7 +2084,7 @@ function renderSetup(code) {
     <h1 class="display">TV-Box einrichten</h1>
     <p class="muted">Tippe hier die Schlüssel ein, sie erscheinen dann auf der TV-Box. Ein Feld darf leer bleiben.</p>
     <label class="muted" style="font-size:13px">KaraPro-Schlüssel für die TV-Box</label>
-    <input class="field" id="sk" maxlength="20" placeholder="KARA-0000-0000-0000" aria-label="KaraPro-Schlüssel" autocapitalize="characters" spellcheck="false" style="text-align:center;font:700 18px var(--code);letter-spacing:.05em;text-transform:uppercase">
+    <input class="field" id="sk" maxlength="20" placeholder="KARA-0000-0000-0000" aria-label="KaraPro-Schlüssel" autocapitalize="characters" spellcheck="false" style="font-weight:600;font-size:22px;text-transform:uppercase">
     <label class="muted" style="font-size:13px">YouTube-API-Schlüssel (für die Suche)</label>
     <input class="field" id="sy" placeholder="AIza…" aria-label="YouTube-API-Schlüssel" autocomplete="off" spellcheck="false" value="${esc(LS.get('kc_key', ''))}">
     <p class="muted" id="smsg"></p>
@@ -2423,8 +2292,8 @@ function tvYtHint() {
   if (el) return;
   const c = setupCode();
   el = document.createElement('div'); el.id = 'tvyt';
-  el.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:90;display:flex;gap:14px;align-items:center;max-width:520px;padding:12px 16px;border-radius:16px;background:rgba(20,24,22,.94);border:1px solid rgba(255,255,255,.12);font-size:14px;line-height:1.4';
-  el.innerHTML = `<img alt="" width="96" height="96" style="background:#fff;border-radius:10px;padding:4px;flex:none"><div><b>YouTube-Schlüssel fehlt</b><br><span class="muted">Die Suche geht noch nicht. Am Laptop: Einstellungen → „An TV-Box senden“ und diesen Code eingeben:</span> <b data-notr style="font-family:var(--code);letter-spacing:.05em">${esc(fmtSetup(c))}</b><br><span class="muted">Oder den QR-Code mit dem Handy scannen.</span></div>`;
+  el.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:90;display:flex;gap:14px;align-items:center;max-width:520px;padding:12px 16px;background:#000;font-size:14px;line-height:1.4';
+  el.innerHTML = `<img alt="" width="96" height="96" style="background:#fff;padding:4px;flex:none"><div><b>YouTube-Schlüssel fehlt</b><br><span class="muted">Die Suche geht noch nicht. Am Laptop: Einstellungen → „An TV-Box senden“ und diesen Code eingeben:</span> <b data-notr style="font-family:var(--code);letter-spacing:.05em">${esc(fmtSetup(c))}</b><br><span class="muted">Oder den QR-Code mit dem Handy scannen.</span></div>`;
   try { const qr = qrcode(0, 'M'); qr.addData(setupUrl(c)); qr.make(); el.querySelector('img').src = qr.createDataURL(4, 1); } catch {}
   document.body.appendChild(el);
 }
@@ -2435,11 +2304,11 @@ function hostGate(start) {
   const check = k => fetch(SB_URL + '/rest/v1/rpc/karapro_check_key', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ k, dev }) })
     .then(r => { if (!r.ok) throw new Error('net'); return r.json(); });
   const lock = (msg) => {
-    $('#app').innerHTML = `<div class="center"${TV ? ' style="flex-direction:row;gap:24px;flex-wrap:wrap"' : ''}>${TV ? `<div class="card tvsetup" style="align-items:center;text-align:center"><h2 class="display">Am Handy einrichten</h2><img id="tvs-qr" alt="QR-Code zum Einrichten" width="220" height="220" style="background:#fff;border-radius:14px;padding:8px"><p class="muted">QR-Code mit dem Handy scannen und dort die Schlüssel eintippen. Das geht schneller als mit der Fernbedienung.</p><p class="muted" style="font-size:13px">Einrichtungs-Code: <b data-notr>${esc(fmtSetup(setupCode()))}</b></p></div>` : ''}<form class="card" id="kf" autocomplete="off">
+    $('#app').innerHTML = `<div class="center"${TV ? ' style="flex-direction:row;gap:24px;flex-wrap:wrap"' : ''}>${TV ? `<div class="card tvsetup" style="align-items:center;text-align:center"><h2 class="display">Am Handy einrichten</h2><img id="tvs-qr" alt="QR-Code zum Einrichten" width="220" height="220" style="background:#fff;padding:8px"><p class="muted">QR-Code mit dem Handy scannen und dort die Schlüssel eintippen. Das geht schneller als mit der Fernbedienung.</p><p class="muted" style="font-size:13px">Einrichtungs-Code: <b data-notr>${esc(fmtSetup(setupCode()))}</b></p></div>` : ''}<form class="card" id="kf" autocomplete="off">
       <span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
       <h1 class="display">KaraPro freischalten</h1>
       <p class="muted">Gib deinen persönlichen Schlüssel ein. Du musst das nur einmal machen.</p>
-      <input class="field" id="kk" maxlength="20" placeholder="KARA-0000-0000-0000" inputmode="text" aria-label="Schlüssel" autocapitalize="characters" spellcheck="false" style="text-align:center;font:700 22px var(--code);letter-spacing:.06em;text-transform:uppercase">
+      <input class="field" id="kk" maxlength="20" placeholder="KARA-0000-0000-0000" inputmode="text" aria-label="Schlüssel" autocapitalize="characters" spellcheck="false" style="font-weight:600;font-size:22px;text-transform:uppercase">
       <p class="muted" id="kmsg" style="color:var(--danger)">${esc(msg || '')}</p>
       <button class="btn" type="submit">Freischalten</button>
       <p class="muted" style="font-size:13px">Du willst nur mitsingen? Scanne den QR-Code am Bildschirm oder öffne <b>vnhngy.github.io/karaoke/?j=1</b>.</p>
