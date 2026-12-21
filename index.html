@@ -427,7 +427,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-21-0245';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-0330';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -469,13 +469,29 @@ function quotaDay() { return new Date(Date.now() - 8 * 36e5).toISOString().slice
 function quotaUsed() { const q = LS.get('kc_quota', null); return q && q.d === quotaDay() ? q.u : 0; }
 function quotaAdd(n) { const u = quotaUsed() + n; LS.set('kc_quota', { d: quotaDay(), u }); return u; }
 /* Liefert { items, next }. Holt bei Bedarf mehrere Ergebnisseiten, bis genug echte Karaoke-Videos da sind. */
-async function ytSearch(q, page = '') {
+/* Gleiche Suche, die gerade schon läuft (z. B. zwei Handys gleichzeitig), wird nur einmal bezahlt */
+const ytBusy = new Map();
+function ytSearch(q, page = '') {
+  const k = q + '\u0000' + page;
+  if (ytBusy.has(k)) return ytBusy.get(k);
+  const p = ytSearchRun(q, page).finally(() => ytBusy.delete(k));
+  ytBusy.set(k, p);
+  return p;
+}
+/* Notlösung, wenn YouTube nicht antwortet oder das Tageslimit voll ist: im gemeinsamen Speicher suchen */
+async function ytFallback(q) {
+  try {
+    const r = await Promise.race([rpc('karapro_cache_find', { q }), new Promise(res => setTimeout(() => res(null), 4000))]);
+    return Array.isArray(r) ? r.filter(v => v && v.id && v.title).map(v => ({ id: v.id, title: v.title, channel: v.channel || '' })) : [];
+  } catch { return []; }
+}
+async function ytSearchRun(q, page = '') {
   const id = parseId(q);
   if (id) return { items: [await oembed(id)], next: '' };
   const key = LS.get('kc_key', '');
   if (!key) throw new Error('Suche nicht möglich: Im Host-Fenster unter Einstellungen fehlt der YouTube-API-Schlüssel. Du kannst aber einen YouTube-Link einfügen.');
   // Gleiche Suche = gleicher Eintrag: Groß/klein, Satzzeichen und doppelte Leerzeichen zählen nicht
-  const norm = q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const norm = q.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const term = /karaok/i.test(q) ? q.trim() : q.trim() + ' karaoke';
   const ck = (DESKTOP ? 'd|' : '') + (/karaok/.test(norm) ? norm : norm + ' karaoke') + '|' + page, hit = cacheGet(ck);
   if (hit) return hit;
@@ -491,11 +507,15 @@ async function ytSearch(q, page = '') {
     const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video' + (DESKTOP ? '' : '&videoEmbeddable=true&videoSyndicated=true') + '&maxResults=50&q='
       + encodeURIComponent(term) + (token ? '&pageToken=' + encodeURIComponent(token) : '') + '&key=' + encodeURIComponent(key);
     if (quotaAdd(100) >= 9000) toast('Achtung: Das Tageslimit der YouTube-Suche ist fast erreicht (' + quotaUsed() + ' von 10.000).');
-    const r = await fetch(url);
-    const j = await r.json();
+    let r, j;
+    try { r = await fetch(url); j = await r.json(); } catch { r = { ok: false }; j = null; }
     if (!r.ok) {
       if (items.length) break;
       const msg = j?.error?.message || '';
+      if (!page) {
+        const alt = await ytFallback(q);
+        if (alt.length) { toast(/quota/i.test(msg) ? 'Tageslimit erreicht: Treffer aus früheren Suchen.' : 'YouTube antwortet nicht: Treffer aus früheren Suchen.'); return { items: alt, next: '' }; }
+      }
       throw new Error(/quota/i.test(msg) ? 'Das Tageslimit der YouTube-Suche ist erreicht. Morgen geht es weiter, oder füge einen YouTube-Link ein.' : (msg ? 'YouTube: ' + msg : 'YouTube-Suche fehlgeschlagen.'));
     }
     for (const i of j.items || []) {
