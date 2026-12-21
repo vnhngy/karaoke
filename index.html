@@ -494,6 +494,58 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Songlisten: Titel immer vollständig (mehrzeilig statt „…“) */
 .song .m b{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;overflow-wrap:anywhere}
 .song .m span{white-space:normal!important;overflow:visible!important}
+/* ---------- Feinschliff 1: Warteschlange – Titel über die volle Breite, Knöpfe neben dem Namen ---------- */
+.host .song.q:not(.now){grid-template-columns:24px 84px minmax(0,1fr) auto;grid-template-areas:"p i t t" "p i n a";row-gap:3px}
+.host .song.q:not(.now) .m{display:contents}
+.host .song.q:not(.now) .pos{grid-area:p}.host .song.q:not(.now) img{grid-area:i}
+.host .song.q:not(.now) .m b{grid-area:t;align-self:end}
+.host .song.q:not(.now) .m .singer{grid-area:n;justify-self:start;align-self:center;margin-top:0}
+.host .song.q:not(.now) .a{grid-area:a;min-height:32px}
+/* ---------- Feinschliff 2: Songsuche (PC und Handy) – Knöpfe neben dem Kanal ---------- */
+@media (max-width:560px),(min-width:901px){
+  :is(.host,.guest) .song:not(.q){grid-template-columns:84px minmax(0,1fr) auto;grid-template-areas:"i t t" "i n a";row-gap:3px}
+  :is(.host,.guest) .song:not(.q) .m{display:contents}
+  .song:not(.q) img{grid-area:i;align-self:center}
+  .song:not(.q) .m b{grid-area:t;align-self:end}
+  .song:not(.q) .m span{grid-area:n;align-self:center}
+  .song:not(.q) .a{grid-area:a}
+}
+@media (max-width:560px){.guest .song:not(.q){grid-template-columns:72px minmax(0,1fr) auto}}
+/* ---------- Feinschliff 3: Startbild – alles mittig, größer und von Weitem lesbar ---------- */
+@media (min-width:901px){
+  .joinbox{gap:clamp(36px,4vw,80px)}
+  .joininfo{max-width:clamp(400px,30vw,600px);gap:clamp(10px,1.8vh,20px)}
+  .qrwrap{padding:4px;overflow:hidden}
+  .qrwrap canvas{width:clamp(180px,34vh,380px)}
+  .qrcol{max-width:none;width:calc(clamp(180px,34vh,380px) + 8px)}
+  .bigcode{font-size:clamp(48px,5.2vw,100px)}
+  .steps{font-size:clamp(16px,1.2vw,23px);gap:clamp(8px,1.2vh,14px)}
+  .hintline{font-size:clamp(14px,.95vw,18px)}
+  .g-who,.g-names span{font-size:clamp(14px,.95vw,18px)}
+  .joininfo .eyebrow{font-size:clamp(14px,1vw,19px)}
+  .startbtn{font-size:clamp(17px,1.2vw,23px)}
+}
+/* niedrige Laptop-Bildschirme: nichts wird oben oder unten abgeschnitten, auch nicht mit vielen Gästen oder in der Pause */
+@media (min-width:901px) and (max-height:780px){
+  .qrwrap canvas{width:clamp(150px,29vh,220px)}
+  .qrcol{width:clamp(220px,34vh,260px);gap:8px}
+  .overlay{padding:12px 24px;gap:8px}
+  .startbtn{margin-top:clamp(4px,calc((100vh - 600px)*.15),20px);padding-block:11px}
+  .g-names{max-height:58px;margin-top:4px}
+  .stage.brk .qrwrap canvas{width:clamp(130px,22vh,170px)}
+}
+.tv .ctl .song .m b{font-size:16px}
+.tv .ctl .song .m .singer{font-size:14px}
+/* ---------- Feinschliff 4: Einstellungen – Fenster in der Mitte, Häkchen neben dem Text ---------- */
+dialog{margin:auto}
+dialog label.chk{flex-direction:row;align-items:center;gap:10px;font-size:14px}
+dialog label.chk input{flex:none}
+dialog select.field{font-family:var(--body)}
+/* ---------- Feinschliff 5: Handy und Tablet – Abstände, keine Lücken ---------- */
+.guest .remote{margin:12px 12px 0;padding:12px 16px}
+.guest .status{padding:2px 4px 6px}
+.rbtns:has(#r-brk) .btn{grid-column:1/-1}
+@media (pointer:coarse){.qhint{display:none}}
 </style>
 </head>
 <body>
