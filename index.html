@@ -1961,24 +1961,54 @@ function tr(t) {
   return out === undefined ? t : m[1] + out + m[3];
 }
 const NOTR = '.m b, .qn-title, .qn-name, .an-name, .an-song, .uc-name, .uc-song, #cd-title, #cd-who, .g-names, .nm, .ky, .singer, .cb-s, input, textarea, [data-notr]';
+// Übersetzung arbeitet auf dem deutschen Text. Für jeden geänderten Text merken wir uns das deutsche Original,
+// damit man die Sprache ohne Neuladen wechseln kann (Neuladen machte den Bildschirm kurz schwarz und stoppte das Video).
+const TR_ORIG = new WeakMap();
+const trBase = (key, cur) => { const r = TR_ORIG.get(key); return r && r.out === cur ? r.de : cur; };
+function trText(node) {
+  const p = node.parentElement; if (!p || p.closest(NOTR)) return;
+  const de = trBase(node, node.nodeValue), v = tr(de);
+  if (v !== de || TR_ORIG.has(node)) TR_ORIG.set(node, { de, out: v });
+  if (v !== node.nodeValue) node.nodeValue = v;
+}
+function trAttrs(el) {
+  for (const a of ['placeholder', 'aria-label', 'title', 'alt']) {
+    const cur = el.getAttribute?.(a); if (!cur) continue;
+    let m = TR_ORIG.get(el); const r = m && m[a];
+    const de = r && r.out === cur ? r.de : cur, v = tr(de);
+    if (v !== de || r) { if (!m) { m = {}; TR_ORIG.set(el, m); } m[a] = { de, out: v }; }
+    if (v !== cur) el.setAttribute(a, v);
+  }
+}
 function trNode(root) {
-  if (!LANG || LANG === 'de' || !root) return;
-  if (root.nodeType === 3) { const p = root.parentElement; if (p && !p.closest(NOTR)) { const v = tr(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; } return; }
+  if (!root) return;
+  if (root.nodeType === 3) return trText(root);
   if (root.nodeType !== 1) return;
-  const els = [root, ...root.querySelectorAll('[placeholder],[aria-label],[title],img[alt]')];
-  for (const el of els) for (const a of ['placeholder', 'aria-label', 'title', 'alt']) { const v = el.getAttribute?.(a); if (v) { const t = tr(v); if (t !== v) el.setAttribute(a, t); } }
+  [root, ...root.querySelectorAll('[placeholder],[aria-label],[title],img[alt]')].forEach(trAttrs);
   if (root.closest?.(NOTR) && root.matches?.(NOTR)) return;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; const list = [];
   while ((n = w.nextNode())) list.push(n);
-  list.forEach(trNode);
+  list.forEach(trText);
 }
+let trObs = null;
 function startI18n() {
   document.documentElement.lang = LANG || 'de';
-  if (!LANG || LANG === 'de') return;
+  if ((!LANG || LANG === 'de') && !trObs) return;
   trNode(document.body);
-  new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') trNode(m.target); else if (m.type === 'attributes') trNode(m.target); else m.addedNodes.forEach(trNode); } })
-    .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title', 'alt'] });
+  if (trObs) return;
+  trObs = new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') trNode(m.target); else if (m.type === 'attributes') trNode(m.target); else m.addedNodes.forEach(trNode); } });
+  trObs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title', 'alt'] });
   const c = window.confirm.bind(window); window.confirm = msg => c(tr(msg));
+}
+// Sprache sofort umstellen, ohne Neuladen
+function switchLang() {
+  if (!trObs) { const c = window.confirm.bind(window); window.confirm = msg => c(tr(msg)); }
+  document.documentElement.lang = LANG || 'de';
+  trNode(document.body);
+  if (!trObs) { trObs = new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') trNode(m.target); else if (m.type === 'attributes') trNode(m.target); else m.addedNodes.forEach(trNode); } });
+    trObs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title', 'alt'] }); }
+  const cur = LANGS.find(l => l[0] === (LANG || 'de'));
+  document.querySelectorAll('.langchip').forEach(b => { b.textContent = cur[0].toUpperCase(); b.title = PICK_T[LANG || 'de']; });
 }
 const PICK_T = { de: 'Sprache wählen', en: 'Choose language', vi: 'Chọn ngôn ngữ' };
 function langPicker(onDone) {
@@ -1989,7 +2019,7 @@ function langPicker(onDone) {
   </div>`;
   ov.onclick = e => { const b = e.target.closest('[data-lang]'); if (!b) { if (LANG && e.target === ov) ov.remove(); return; }
     const was = LANG; LANG = b.dataset.lang; LS.set('kc_lang', LANG); ov.remove();
-    if (was && was !== LANG) location.reload(); else onDone?.(); };
+    if (was && was !== LANG) switchLang(); else onDone?.(); };
   (document.fullscreenElement || document.body).appendChild(ov);
 }
 function langButton() {
