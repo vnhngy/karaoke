@@ -494,6 +494,38 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Songlisten: Titel immer vollständig (mehrzeilig statt „…“) */
 .song .m b{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;overflow-wrap:anywhere}
 .song .m span{white-space:normal!important;overflow:visible!important}
+/* ---------- Mehr Grün (Vinh-Wunsch 21.12.): dunkelgrüne Flächen, kräftig grüne Knöpfe. Zum Zurückwechseln: diesen Block löschen ---------- */
+:root{--bg:#03130b;--panel:#07241a;--panel2:#0c3324;--line:rgba(52,229,138,.38);--hair:rgba(52,229,138,.38);--muted:#b4dcc7}
+body,.ghead{background:var(--bg)}
+.ctl,.nowbar,.rcard,.card,.remote,.qnote,.upcard{background:var(--panel)}
+.guest .ctl{background:var(--bg)}
+.overlay{background:radial-gradient(90% 110% at 50% 0%,#0d4a31,#07241a 60%,#04180f)}
+.ov-fade{background:radial-gradient(circle at 50% 50%,rgba(4,24,15,.85),rgba(4,24,15,.5) 60%,transparent)!important}
+.searchrow{background:linear-gradient(var(--panel) 75%,transparent)}
+.guest .searchrow{background:linear-gradient(var(--bg) 75%,transparent)}
+/* Nebenknöpfe und Felder: dunkelgrün */
+.btn.ghost,.icon-btn,.chip,.field,select.field,.tabs,.g-names span,.person .pav,.rg,.rbtns .btn:not(#r-pp):not(#r-start){background:var(--panel2);border-color:var(--hair)}
+.field:focus{background:var(--panel2)}
+.chip b{color:var(--accent)}
+.langchip.fab{background:var(--panel2)}
+.btn.ghost.armed,.icon-btn.armed{background:var(--danger);border-color:var(--danger)}
+/* Das Wichtigste: kräftig grün mit dunkler Schrift */
+.song .a [data-a=sing],.searchrow .btn,#b-pp,.icon-btn.on,#b-brk.on,.tab[aria-selected=true],.song .m .singer,.steps li::before,.st.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.song .m .singer,.steps li::before,.st.on{font-weight:700}
+.tab[aria-selected=true] .badge{background:var(--accent-ink);color:var(--accent)}
+.bigcode,.jp-code,.rjoin .rcode,.cdnum,.sect,.eyebrow{color:var(--accent)}
+.rnow #r-singer,.nowbar .t span{color:var(--accent)}
+.song .a [data-a=sing]:hover,.searchrow .btn:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+/* Song, der gerade läuft */
+.song.now{background:linear-gradient(100deg,#14694a,#0c3f2c);border-color:var(--accent)}
+.song.now .m span:not(.singer){color:#d5f5e4}
+.song{border-bottom-color:rgba(52,229,138,.2)}
+.stage{border-color:var(--hair)}
+@media (hover:hover){
+  .btn.ghost:hover,.icon-btn:not(.on):not(#b-pp):hover{background:#13523a;border-color:var(--accent);color:#fff}
+  .song .a [data-a=sing]:hover,.searchrow .btn:hover,#b-pp:hover{background:#5cf0a5;color:var(--accent-ink);border-color:#5cf0a5}
+  .song:not(.now):hover{background:rgba(52,229,138,.1)}
+}
 </style>
 </head>
 <body>
