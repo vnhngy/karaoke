@@ -504,6 +504,23 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .codebar b{font-size:13px}
 .codebar .cb-s{font-size:11.5px;padding-right:7px}
 .codebar .cb-l{font-size:10px}
+/* Einstieg für neue Gastgeber (3 Schritte) */
+#intro{width:min(580px,94vw);margin:auto}
+.in-pic{display:block;width:100%;height:auto;border:1px solid var(--hair);border-radius:18px;margin-bottom:18px}
+.in-pic text{font-family:var(--body);font-weight:700}
+.in-body{display:flex;flex-direction:column;gap:12px}
+.in-body h2{font-size:24px;line-height:1.15}
+.in-body .steps{gap:10px}
+.in-key{display:flex;gap:8px;flex-wrap:wrap}
+.in-key .field{flex:1 1 220px;width:auto}
+.in-tv{display:flex;gap:16px;align-items:center}
+.in-tv img{width:132px;height:132px;flex:none;background:#fff;border-radius:12px;padding:5px}
+.in-foot{display:flex;align-items:center;gap:8px;margin-top:20px}
+.in-dots{display:flex;gap:7px;margin-right:auto}
+.in-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25)}
+.in-dots i.on{background:var(--accent)}
+@media (max-height:700px){#intro{padding:18px 24px}.in-pic{height:112px;margin-bottom:12px}.in-foot{margin-top:14px}}
+@media (max-width:480px){#intro{padding:18px}.in-foot .btn{padding:10px 14px}}
 /* Songlisten: Titel immer vollständig (mehrzeilig statt „…“) */
 .song .m b{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;overflow-wrap:anywhere}
 .song .m span{white-space:normal!important;overflow:visible!important}
@@ -1153,6 +1170,7 @@ function startHost() {
     <button class="btn ghost" type="button" id="s-stats">Wer hat wie oft gesungen?</button>
     <a class="btn ghost" href="?admin=1" style="text-decoration:none">Schlüssel verwalten (Admin)</a>
     <div id="s-yt" hidden style="display:grid;gap:8px"><span class="muted" id="s-yt-state"></span><button class="btn ghost" type="button" id="s-yt-btn">Bei YouTube anmelden</button></div>
+    <button class="btn ghost" type="button" id="s-intro">Einstieg nochmal ansehen</button>
     <button class="btn ghost" type="button" id="s-end">Abend beenden</button>
     <button class="btn ghost" type="button" id="s-new">Neuen Zufallscode erzeugen</button>
     <div class="rowbtns"><button class="btn" value="ok">Speichern</button></div>
@@ -1590,7 +1608,7 @@ function startHost() {
     const onkey = e => { if (e.key === 'Escape' || e.key === 'q' || e.key === 'Q') { e.preventDefault(); close(); } };
     ov.onclick = close; document.addEventListener('keydown', onkey, true);
   }
-  addEventListener('keydown', e => { if ((e.key === 'q' || e.key === 'Q') && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') && !$('#dlg').open) showBigQR(); });
+  addEventListener('keydown', e => { if ((e.key === 'q' || e.key === 'Q') && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') && !document.querySelector('dialog[open]')) showBigQR(); });
   let skipArm = 0;
   $('#b-skip').onclick = () => {
     if (!(H.current || H.queue.length)) return;
@@ -1754,6 +1772,9 @@ function startHost() {
     { const pv = $('#s-pin').value.trim(); if (pv) sha(pv).then(h => LS.set('kc_pin', h)); }
     toast('Gespeichert');
   });
+  // Kurzer Einstieg: von selbst nur, wenn dieses Gerät gerade zum ersten Mal freigeschaltet wurde
+  const intro = () => showIntro({ code, qr: $('#qr').toDataURL() });
+  $('#s-intro').onclick = () => { dlg.close('cancel'); intro(); };
   // Abend beenden: Musik aus, Warteschlange leer, Gäste verabschieden, neuer Raumcode. Favoriten und beliebte Songs bleiben.
   let endArmed = 0, endT = 0;
   $('#s-end').onclick = () => {
@@ -1786,6 +1807,7 @@ function startHost() {
   try { const sq = JSON.parse(sessionStorage.getItem('kc_q_s') || 'null');
     if (sq && Array.isArray(sq.q)) { H.queue = sq.q.filter(x => x && x.qid && cleanVideo(x.video)).slice(0, 300); if (H.queue.length && sq.on) { H.brk = true; } if (H.queue.length) setTimeout(() => toast('Warteschlange wiederhergestellt'), 600); } } catch {}
   loadYT(); openRoom(); broadcast();
+  if (LS.get('kc_intro', '') === 'neu') intro();
   // Neue Version online: Hinweis zum Neuladen (nicht automatisch, damit kein Song abbricht)
   watchVersion(() => {
     const n = document.createElement('button'); n.className = 'btn';
@@ -1796,6 +1818,68 @@ function startHost() {
   });
   // Herzschlag: Gäste erkennen, dass der Raum lebt; abgemeldete Gäste entfernen
   setInterval(() => { const now = Date.now(); users.forEach((u, k) => { if (now - u.seen > 16000) users.delete(k); }); broadcast(); }, 5000);
+}
+
+/* ---------- Einstieg für neue Gastgeber: 3 kurze Schritte mit Bild ----------
+   Merker kc_intro: 'neu' = beim Start zeigen, 'ok' = gesehen oder übersprungen. */
+const YT_KEY_URL = 'https://console.cloud.google.com/apis/library/youtube.googleapis.com';
+const YT_KEY_RE = /^[\w-]{20,60}$/;
+let introRefresh = null;   // TV-Box: Schlüssel kam gerade vom Handy, Schritt 1 neu zeichnen
+function introPic(step, { code, qr }) {
+  const row = (x, y, w) => `<rect x="${x}" y="${y}" width="34" height="22" rx="5" fill="none" stroke="#34e58a" stroke-opacity=".45"/><rect x="${x + 44}" y="${y + 4}" width="${w}" height="5" rx="2.5" fill="#fff" fill-opacity=".75"/><rect x="${x + 44}" y="${y + 14}" width="${w * .55}" height="4" rx="2" fill="#fff" fill-opacity=".3"/>`;
+  const body = [
+    `<rect x="110" y="28" width="300" height="44" rx="22" fill="none" stroke="#34e58a" stroke-width="2"/><g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><circle cx="135" cy="49" r="7"/><path d="M140 54l6 6"/></g><rect x="160" y="47" width="96" height="6" rx="3" fill="#fff" fill-opacity=".75"/>
+     <circle cx="384" cy="50" r="30" fill="#000" stroke="#34e58a" stroke-width="2"/><g fill="none" stroke="#34e58a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="375" cy="50" r="7"/><path d="M382 50h17v7M392 50v5"/></g>
+     ${row(130, 92, 170)}${row(130, 124, 130)}${row(130, 156, 150)}`,
+    `<rect x="70" y="16" width="270" height="150" rx="12" fill="none" stroke="#34e58a" stroke-width="2"/><path d="M175 184h60M205 166v18" stroke="#34e58a" stroke-width="2" stroke-linecap="round"/>
+     <image href="${qr}" x="84" y="30" width="122" height="122"/><text x="272" y="100" text-anchor="middle" font-size="25" fill="#fff" data-notr>${esc(code)}</text>
+     <rect x="384" y="44" width="74" height="138" rx="13" fill="#000" stroke="#fff" stroke-width="2"/><path d="M412 54h18" stroke="#fff" stroke-width="2" stroke-linecap="round"/><g fill="none" stroke="#34e58a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M400 96v-8h8M434 88h8v8M442 122v8h-8M408 130h-8v-8"/><path d="M412 109l6 6 12-12"/></g><path d="M352 100h18M364 94l6 6-6 6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+    `${row(60, 48, 100)}${row(60, 86, 76)}${row(60, 124, 90)}<path d="M226 100h20M239 93l7 7-7 7" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+     <rect x="268" y="74" width="200" height="50" rx="25" fill="#34e58a"/><text x="368" y="105" text-anchor="middle" font-size="17" fill="#04180d">Session starten</text>
+     <path d="M428 112l0 30 8-7 6 13 6-3-6-12 10-1z" fill="#fff" stroke="#000" stroke-width="2" stroke-linejoin="round"/>`
+  ][step];
+  return `<svg class="in-pic" viewBox="0 0 520 200" aria-hidden="true">${body}</svg>`;
+}
+function showIntro(room) {
+  if (document.getElementById('intro')) return;
+  const d = document.createElement('dialog'); d.id = 'intro'; d.setAttribute('aria-labelledby', 'in-h');
+  let step = 0;
+  const keyStep = () => {
+    const have = LS.get('kc_key', '');
+    if (TV) return have ? '<p>Fertig: Dein YouTube-Schlüssel ist eingetragen.</p>'
+      : `<div class="in-tv"><img id="in-qr" alt="QR-Code zum Einrichten"><div class="in-body"><p>QR-Code mit dem Handy scannen und dort den YouTube-Schlüssel eintippen.</p><p class="muted">Oder am Laptop: Einstellungen → „An TV-Box senden“ und diesen Code eingeben:</p><b data-notr style="font:700 20px var(--code);letter-spacing:.05em">${esc(fmtSetup(setupCode()))}</b></div></div>`;
+    return `<ol class="steps"><li>Google-Seite öffnen, anmelden und auf „Aktivieren“ klicken</li><li>„Anmeldedaten erstellen“ und dann „API-Schlüssel“ wählen</li><li>Schlüssel kopieren und hier einfügen</li></ol>
+      <div class="in-key"><input class="field" id="in-key" autocomplete="off" spellcheck="false" placeholder="AIza…" aria-label="YouTube-Schlüssel" value="${esc(have)}"><a class="btn ghost" href="${YT_KEY_URL}" target="_blank" rel="noopener" style="text-decoration:none">Google-Seite öffnen</a></div><p id="in-msg" role="alert" hidden>Der YouTube-Schlüssel sieht nicht richtig aus.</p>`;
+  };
+  const steps = [
+    () => `<h2 class="display" id="in-h">YouTube-Schlüssel eintragen</h2><p>Für die Songsuche braucht KaraPro einen kostenlosen Schlüssel von Google. Das machst du nur einmal.</p>${keyStep()}`,
+    () => '<h2 class="display" id="in-h">Gäste einladen</h2><p>Gäste scannen den QR-Code mit der Handykamera, geben ihren Namen ein und suchen Songs aus.</p><p class="muted">Klappt der QR-Code nicht? Am Handy vnhngy.github.io/karaoke/?j=1 öffnen und den Raumcode eingeben.</p>',
+    () => '<h2 class="display" id="in-h">Session starten</h2><p>Songs aussuchen geht sofort. Das erste Video läuft erst, wenn du auf „Session starten“ drückst.</p><p class="muted">Diesen Einstieg findest du später in den Einstellungen wieder.</p>'
+  ];
+  const render = () => {
+    d.innerHTML = `${introPic(step, room)}<div class="in-body">${steps[step]()}</div>
+      <div class="in-foot"><span class="in-dots" role="img" aria-label="Schritt ${step + 1} von 3">${steps.map((_, i) => `<i${i === step ? ' class="on"' : ''}></i>`).join('')}</span>
+      ${step < 2 ? '<button class="btn ghost" type="button" data-in="x">Überspringen</button>' : ''}${step ? '<button class="btn ghost" type="button" data-in="back">Zurück</button>' : ''}<button class="btn" type="button" data-in="next">${step < 2 ? 'Weiter' : 'Fertig'}</button></div>`;
+    const img = $('#in-qr', d);
+    if (img) try { const q = qrcode(0, 'M'); q.addData(setupUrl(setupCode())); q.make(); img.src = q.createDataURL(6, 2); } catch {}
+    $('[data-in=next]', d).focus({ preventScroll: true }); d.scrollTop = 0;
+  };
+  const next = () => {
+    const f = $('#in-key', d), k = f ? f.value.trim() : '';
+    // Leer lassen ist erlaubt und löscht keinen vorhandenen Schlüssel
+    if (k && !YT_KEY_RE.test(k)) { $('#in-msg', d).hidden = false; f.focus(); return; }
+    if (k) LS.set('kc_key', k);
+    if (step === 2) { d.close(); return; }
+    step++; render();
+  };
+  d.addEventListener('click', e => {
+    const a = e.target.closest('[data-in]')?.dataset.in;
+    if (a === 'x') d.close(); else if (a === 'back') { step--; render(); } else if (a === 'next') next();
+  });
+  d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'in-key') { e.preventDefault(); next(); } });
+  d.addEventListener('close', () => { LS.set('kc_intro', 'ok'); introRefresh = null; d.remove(); if (TV) tvYtHint(); });
+  introRefresh = () => { if (step === 0) render(); };
+  document.body.appendChild(d); render(); d.showModal(); $('[data-in=next]', d).focus({ preventScroll: true }); d.scrollTop = 0;
 }
 
 /* ---------- Beitreten ---------- */
@@ -2268,6 +2352,8 @@ Object.assign(I18N.en, {"Dein Song lässt sich nicht abspielen. Bitte such eine 
 Object.assign(I18N.vi, {"Dein Song lässt sich nicht abspielen. Bitte such eine andere Version.": "Không phát được bài của bạn. Hãy chọn phiên bản khác.", "Dieses Video lässt sich nicht abspielen. Bitte such eine andere Version.": "Không phát được video này. Hãy chọn phiên bản khác.", "Lässt sich nicht abspielen:": "Không phát được:", "Bitte such eine andere Version.": "Hãy chọn phiên bản khác."});
 Object.assign(I18N.en, {"Wie am Fernseher": "Same as TV", "Am Laptop abspielen": "Play on laptop", "Nochmal klicken: Laptop bekommt eigenen Raumcode": "Click again: laptop gets its own room code", "TV-Box ist an. Nach diesem Song geht es dort weiter.": "TV box is on. It continues there after this song.", "Fernbedienung verbunden": "Remote connected"});
 Object.assign(I18N.vi, {"Wie am Fernseher": "Giống TV", "Am Laptop abspielen": "Phát trên laptop", "Nochmal klicken: Laptop bekommt eigenen Raumcode": "Nhấn lần nữa: laptop sẽ có mã phòng riêng", "TV-Box ist an. Nach diesem Song geht es dort weiter.": "TV box đã bật. Sau bài này sẽ tiếp tục ở đó.", "Fernbedienung verbunden": "Đã kết nối điều khiển"});
+Object.assign(I18N.en, {"Einstieg nochmal ansehen": "Show the intro again", "YouTube-Schlüssel eintragen": "Add your YouTube key", "Für die Songsuche braucht KaraPro einen kostenlosen Schlüssel von Google. Das machst du nur einmal.": "To search for songs, KaraPro needs a free key from Google. You only do this once.", "Google-Seite öffnen, anmelden und auf „Aktivieren“ klicken": "Open the Google page, sign in and click “Enable”", "„Anmeldedaten erstellen“ und dann „API-Schlüssel“ wählen": "Choose “Create credentials”, then “API key”", "Schlüssel kopieren und hier einfügen": "Copy the key and paste it here", "Google-Seite öffnen": "Open Google page", "YouTube-Schlüssel": "YouTube key", "Fertig: Dein YouTube-Schlüssel ist eingetragen.": "Done: your YouTube key is saved.", "QR-Code mit dem Handy scannen und dort den YouTube-Schlüssel eintippen.": "Scan the QR code with your phone and enter the YouTube key there.", "Oder am Laptop: Einstellungen → „An TV-Box senden“ und diesen Code eingeben:": "Or on the laptop: Settings → “Send to TV box” and enter this code:", "QR-Code zum Einrichten": "QR code for setup", "Gäste einladen": "Invite guests", "Gäste scannen den QR-Code mit der Handykamera, geben ihren Namen ein und suchen Songs aus.": "Guests scan the QR code with their phone camera, enter their name and pick songs.", "Klappt der QR-Code nicht? Am Handy vnhngy.github.io/karaoke/?j=1 öffnen und den Raumcode eingeben.": "QR code not working? Open vnhngy.github.io/karaoke/?j=1 on the phone and enter the room code.", "Songs aussuchen geht sofort. Das erste Video läuft erst, wenn du auf „Session starten“ drückst.": "You can all pick songs right away. The first video only plays once you press “Start session”.", "Diesen Einstieg findest du später in den Einstellungen wieder.": "You can find this intro again later in the settings.", "Zurück": "Back", "Fertig": "Done", "Schritt 1 von 3": "Step 1 of 3", "Schritt 2 von 3": "Step 2 of 3", "Schritt 3 von 3": "Step 3 of 3", "Dein KaraPro-Schlüssel (Tablet-Schlüssel oder der vom PC)": "Your KaraPro key (tablet key or the PC key)", "KaraPro läuft gerade nicht am PC. Starte KaraPro am PC. Ein Tablet-Schlüssel muss auf der Admin-Seite dem PC zugeordnet sein.": "KaraPro isn't running on the PC right now. Start KaraPro on the PC. A tablet key must be assigned to the PC on the admin page."});
+Object.assign(I18N.vi, {"Einstieg nochmal ansehen": "Xem lại hướng dẫn", "YouTube-Schlüssel eintragen": "Nhập khóa YouTube", "Für die Songsuche braucht KaraPro einen kostenlosen Schlüssel von Google. Das machst du nur einmal.": "Để tìm bài hát, KaraPro cần một khóa miễn phí từ Google. Bạn chỉ cần làm một lần.", "Google-Seite öffnen, anmelden und auf „Aktivieren“ klicken": "Mở trang Google, đăng nhập và nhấn “Bật” (Enable)", "„Anmeldedaten erstellen“ und dann „API-Schlüssel“ wählen": "Chọn “Tạo thông tin xác thực” (Create credentials), rồi “Khóa API” (API key)", "Schlüssel kopieren und hier einfügen": "Sao chép khóa và dán vào đây", "Google-Seite öffnen": "Mở trang Google", "YouTube-Schlüssel": "Khóa YouTube", "Fertig: Dein YouTube-Schlüssel ist eingetragen.": "Xong: khóa YouTube của bạn đã được lưu.", "QR-Code mit dem Handy scannen und dort den YouTube-Schlüssel eintippen.": "Quét mã QR bằng điện thoại và nhập khóa YouTube ở đó.", "Oder am Laptop: Einstellungen → „An TV-Box senden“ und diesen Code eingeben:": "Hoặc trên laptop: Cài đặt → “Gửi đến TV box” và nhập mã này:", "QR-Code zum Einrichten": "Mã QR để cài đặt", "Gäste einladen": "Mời khách", "Gäste scannen den QR-Code mit der Handykamera, geben ihren Namen ein und suchen Songs aus.": "Khách quét mã QR bằng camera điện thoại, nhập tên và chọn bài hát.", "Klappt der QR-Code nicht? Am Handy vnhngy.github.io/karaoke/?j=1 öffnen und den Raumcode eingeben.": "Mã QR không hoạt động? Mở vnhngy.github.io/karaoke/?j=1 trên điện thoại và nhập mã phòng.", "Songs aussuchen geht sofort. Das erste Video läuft erst, wenn du auf „Session starten“ drückst.": "Mọi người có thể chọn bài ngay. Video đầu tiên chỉ phát khi bạn nhấn “Bắt đầu buổi hát”.", "Diesen Einstieg findest du später in den Einstellungen wieder.": "Bạn có thể xem lại hướng dẫn này trong phần cài đặt.", "Zurück": "Quay lại", "Fertig": "Xong", "Schritt 1 von 3": "Bước 1 / 3", "Schritt 2 von 3": "Bước 2 / 3", "Schritt 3 von 3": "Bước 3 / 3", "Dein KaraPro-Schlüssel (Tablet-Schlüssel oder der vom PC)": "Khóa KaraPro của bạn (khóa máy tính bảng hoặc khóa của máy tính)", "KaraPro läuft gerade nicht am PC. Starte KaraPro am PC. Ein Tablet-Schlüssel muss auf der Admin-Seite dem PC zugeordnet sein.": "KaraPro hiện không chạy trên máy tính. Hãy mở KaraPro trên máy tính. Khóa của máy tính bảng phải được gán cho máy tính trên trang quản trị."});
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
   const m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2]; if (!core) return t;
@@ -2615,11 +2701,12 @@ const DEV_MSG = 'Dieser Schlüssel wird schon auf einem anderen Gerät benutzt. 
 var tvSetup, tvOnKey;   // var ohne Startwert: route() läuft schon, bevor diese Zeile erreicht ist
 function tvListen(onKey) {
   tvOnKey = onKey;
-  if (!tvSetup) tvSetup = setupListen(k => tvOnKey ? tvOnKey(k) : { ok: true, msg: 'KaraPro ist schon freigeschaltet.' }, () => { toast('YouTube-Schlüssel übernommen'); tvYtHint(); });
+  if (!tvSetup) tvSetup = setupListen(k => tvOnKey ? tvOnKey(k) : { ok: true, msg: 'KaraPro ist schon freigeschaltet.' }, () => { toast('YouTube-Schlüssel übernommen'); tvYtHint(); introRefresh?.(); });
 }
 // Box läuft, aber ohne YouTube-Schlüssel: kleiner Hinweis mit Code und QR, verschwindet von selbst
 function tvYtHint() {
   let el = document.getElementById('tvyt');
+  if (document.getElementById('intro')) return;   // der Einstieg zeigt Code und QR schon selbst
   if (LS.get('kc_key', '')) { el?.remove(); return; }
   if (el) return;
   const c = setupCode();
@@ -2635,6 +2722,8 @@ function hostGate(start) {
   const dev = LS.get('kc_devid', '') || (() => { const v = rid() + rid() + rid(); LS.set('kc_devid', v); return v; })();
   const check = k => fetch(SB_URL + '/rest/v1/rpc/karapro_check_key', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ k, dev }) })
     .then(r => { if (!r.ok) throw new Error('net'); return r.json(); });
+  // Zum ersten Mal auf diesem Gerät freigeschaltet: danach den kurzen Einstieg zeigen
+  const unlocked = k => { if (LS.get('kc_hostkey_ok', null) === null) LS.set('kc_intro', 'neu'); LS.set('kc_hostkey', k); LS.set('kc_hostkey_ok', Date.now()); };
   const lock = (msg) => {
     $('#app').innerHTML = `<div class="center${TV ? ' tvgate' : ''}">${TV ? `<div class="card tvsetup" style="align-items:center;text-align:center"><h2 class="display">Am Handy einrichten</h2><img id="tvs-qr" alt="QR-Code zum Einrichten" width="220" height="220" style="background:#fff;border-radius:14px;padding:8px"><p class="muted">QR-Code mit dem Handy scannen und dort die Schlüssel eintippen. Das geht schneller als mit der Fernbedienung.</p><p class="muted" style="font-size:13px">Einrichtungs-Code: <b data-notr>${esc(fmtSetup(setupCode()))}</b></p></div>` : ''}<form class="card" id="kf" autocomplete="off">
       <span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
@@ -2653,7 +2742,7 @@ function hostGate(start) {
       k = k.replace(/^(KARA)(\d{4})(\d{4})(\d{4})$/, '$1-$2-$3-$4');
       const b = $('#kf [type=submit]'); b.disabled = true; b.textContent = 'Prüfe …';
       check(k).then(r => {
-        if (r && r.ok) { LS.set('kc_hostkey', k); LS.set('kc_keydraft', ''); LS.set('kc_hostkey_ok', Date.now()); toast('Freigeschaltet' + (r.name ? ' für ' + r.name : '')); start(); }
+        if (r && r.ok) { unlocked(k); toast('Freigeschaltet' + (r.name ? ' für ' + r.name : '')); start(); }
         else { b.disabled = false; b.textContent = 'Freischalten'; $('#kmsg').textContent = r && r.reason === 'device' ? DEV_MSG : 'Dieser Schlüssel ist ungültig oder gesperrt.'; }
       }).catch(() => { b.disabled = false; b.textContent = 'Freischalten'; $('#kmsg').textContent = 'Keine Verbindung. Prüfe das Internet und versuch es nochmal.'; });
     };
@@ -2670,7 +2759,7 @@ function hostGate(start) {
       try { const qr = qrcode(0, 'M'); qr.addData(setupUrl(setupCode())); qr.make(); $('#tvs-qr').src = qr.createDataURL(8, 2); } catch {}
       // Schlüssel kommt vom Handy: wie eingetippt prüfen
       tvListen((k) => check(k).then(r => {
-        if (r && r.ok) { LS.set('kc_hostkey', k); LS.set('kc_keydraft', ''); LS.set('kc_hostkey_ok', Date.now()); toast('Freigeschaltet' + (r.name ? ' für ' + r.name : '')); setTimeout(start, 50); return { ok: true, msg: 'KaraPro ist auf der TV-Box freigeschaltet.' }; }
+        if (r && r.ok) { unlocked(k); toast('Freigeschaltet' + (r.name ? ' für ' + r.name : '')); setTimeout(start, 50); return { ok: true, msg: 'KaraPro ist auf der TV-Box freigeschaltet.' }; }
         return { ok: false, msg: r && r.reason === 'device' ? 'Dieser Schlüssel gehört schon zu einem anderen Gerät.' : 'Dieser KaraPro-Schlüssel ist ungültig oder gesperrt.' };
       }).catch(() => ({ ok: false, msg: 'Keine Verbindung zur Schlüsselprüfung.' })));
     }
