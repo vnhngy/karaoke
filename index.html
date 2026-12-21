@@ -490,6 +490,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .codebar b{font-size:13px}
 .codebar .cb-s{font-size:11.5px;padding-right:7px}
 .codebar .cb-l{font-size:10px}
+/* Songlisten: Titel immer vollständig (mehrzeilig statt „…“) */
+.song .m b{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;overflow-wrap:anywhere}
+.song .m span{white-space:normal!important;overflow:visible!important}
 </style>
 </head>
 <body>
@@ -698,7 +701,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-1815';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1825';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
