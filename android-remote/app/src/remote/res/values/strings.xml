@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">KaraPro Remote</string>
+    <string name="start_url">https://vnhngy.github.io/karaoke/?remote=1&amp;app=1</string>
+    <string name="ua_tag">KaraProRemote/1</string>
+</resources>

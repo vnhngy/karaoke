@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -15,13 +16,17 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 
 /**
- * KaraPro Fernbedienung: zeigt die Fernbedienungs-Seite der Web-App im Vollbild.
+ * KaraPro-Hülle: zeigt die Web-App im Vollbild. Welche Seite (Fernbedienung oder Bühne)
+ * steht in res/values/strings.xml der jeweiligen Variante (remote / buehne).
  * Die Seite selbst kommt immer aktuell von GitHub Pages, die App ist nur die Hülle.
  */
 class MainActivity : Activity() {
 
     private lateinit var web: WebView
-    private val startUrl = "https://vnhngy.github.io/karaoke/?remote=1&app=1"
+    private lateinit var root: FrameLayout
+    private val startUrl by lazy { getString(R.string.start_url) }
+    private var fullView: View? = null
+    private var fullCallback: WebChromeClient.CustomViewCallback? = null
     private val host = "vnhngy.github.io"
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -29,7 +34,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        val root = FrameLayout(this)
+        root = FrameLayout(this)
         root.setBackgroundColor(Color.rgb(7, 9, 8))
         web = WebView(this)
         web.setBackgroundColor(Color.rgb(7, 9, 8))
@@ -47,7 +52,19 @@ class MainActivity : Activity() {
             javaScriptEnabled = true
             domStorageEnabled = true        // Schlüssel und Raumcode bleiben gespeichert
             mediaPlaybackRequiresUserGesture = false
-            userAgentString = "$userAgentString KaraProRemote/1"
+            userAgentString = "$userAgentString ${getString(R.string.ua_tag)}"
+        }
+        // Vollbild-Knopf der Bühne: Video über den ganzen Bildschirm legen
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                if (fullView != null) { callback.onCustomViewHidden(); return }
+                fullView = view; fullCallback = callback
+                view.setBackgroundColor(Color.BLACK)
+                root.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+                @Suppress("DEPRECATION")
+                window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            }
+            override fun onHideCustomView() { leaveFullscreen() }
         }
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -63,6 +80,14 @@ class MainActivity : Activity() {
             }
         }
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(startUrl)
+    }
+
+    private fun leaveFullscreen() {
+        val v = fullView ?: return
+        root.removeView(v); fullView = null
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+        fullCallback?.onCustomViewHidden(); fullCallback = null
     }
 
     private fun showOffline() {
@@ -81,6 +106,7 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (fullView != null) { leaveFullscreen(); return }
         if (web.canGoBack()) web.goBack() else @Suppress("DEPRECATION") super.onBackPressed()
     }
 }

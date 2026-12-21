@@ -1,4 +1,4 @@
-name: Tablet-Fernbedienung (APK) bauen
+name: Tablet-Apps (APK) bauen
 on:
   workflow_dispatch:
   push:
@@ -29,11 +29,14 @@ jobs:
           KS_PASS: ${{ secrets.KS_PASS }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/KaraPro-Remote.apk"
+          ./gradlew --no-daemon assembleRemoteRelease assembleBuehneRelease
+          cp app/build/outputs/apk/remote/release/app-remote-release.apk "$RUNNER_TEMP/KaraPro-Remote.apk"
+          cp app/build/outputs/apk/buehne/release/app-buehne-release.apk "$RUNNER_TEMP/KaraPro.apk"
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: remote-${{ github.run_number }}
-          name: KaraPro Remote fürs Tablet (Build ${{ github.run_number }})
-          body: APK für das Tablet. Auf dem Tablet öffnen und installieren.
-          files: ${{ runner.temp }}/KaraPro-Remote.apk
+          name: KaraPro Tablet-Apps (Build ${{ github.run_number }})
+          body: "KaraPro.apk = normale App (Bühne), KaraPro-Remote.apk = Fernbedienung. Auf dem Tablet öffnen und installieren."
+          files: |
+            ${{ runner.temp }}/KaraPro.apk
+            ${{ runner.temp }}/KaraPro-Remote.apk
