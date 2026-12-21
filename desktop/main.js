@@ -8,6 +8,10 @@ app.setPath('userData', path.join(app.getPath('appData'), 'Karaoke'));
 const ICON = path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 const APP_URL = 'https://vnhngy.github.io/karaoke/?desktop=1';
 
+// Als normaler Chrome-Browser auftreten (YouTube-Player und Google-Anmeldung mögen das lieber).
+// Muss vor dem ersten Fenster gesetzt sein, sonst gilt es für dieses nicht.
+app.userAgentFallback = app.userAgentFallback.replace(/ Electron\/\S+/, '').replace(/ (karaoke-desktop|KaraPro)\/\S+/i, '');
+
 let mainWin = null, extView = null, extTimer = null;
 let extVol = 100;
 let extBounds = { x: 0, y: 0, width: 640, height: 360 };
@@ -138,10 +142,6 @@ function createWindow() {
       backgroundThrottling: false // Raum bleibt auch im Hintergrund erreichbar
     }
   });
-
-  // Als normaler Chrome-Browser auftreten (YouTube-Player und Google-Anmeldung mögen das lieber)
-  const ses = session.defaultSession;
-  ses.setUserAgent(ses.getUserAgent().replace(/ Electron\/\S+/, '').replace(/ (karaoke-desktop|KaraPro)\/\S+/i, ''));
 
   mainWin = win;
   win.loadURL(APP_URL);

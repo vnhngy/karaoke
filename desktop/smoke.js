@@ -22,11 +22,15 @@ const finish = code => { app.kill(); process.exit(code); };
   const send = (method, params = {}) => new Promise(r => { open.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
   const js = async expression => (await send('Runtime.evaluate', { expression })).result.value;
   await wait(4000);
-  const state = JSON.parse(await js(`JSON.stringify({ title: document.title, bridge: !!window.karaokeDesktop, version: typeof APP_V === 'string' ? APP_V : '', text: document.querySelector('#app')?.innerText.slice(0, 300) || '', ua: navigator.userAgent })`));
+  // Erster Start: Sprache wählen, danach muss die Schlüssel-Abfrage kommen
+  const lang = await js(`(() => { const b = [...document.querySelectorAll('.langov button')].find(x => /Deutsch/.test(x.innerText)); if (b) b.click(); return !!b; })()`);
+  console.log('Sprachauswahl:', lang);
+  await wait(3000);
+  const state = JSON.parse(await js(`JSON.stringify({ title: document.title, bridge: !!window.karaokeDesktop, version: typeof APP_V === 'string' ? APP_V : '', text: document.body.innerText.slice(0, 300), ua: navigator.userAgent })`));
   console.log(state);
   const shot = await send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync('smoke.png', Buffer.from(shot.data, 'base64'));
-  const good = state.bridge && state.version && state.text.length > 20 && !/Electron|KaraPro/.test(state.ua);
+  const good = state.bridge && state.version && /Schlüssel/i.test(state.text) && !/Electron|KaraPro/.test(state.ua);
   console.log(good ? 'Alles in Ordnung' : 'FEHLER: Seite oder Verbindung zur App fehlt');
   finish(good ? 0 : 1);
 })().catch(e => { console.error(e); finish(1); });

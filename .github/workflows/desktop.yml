@@ -26,6 +26,7 @@ jobs:
           Start-Process -Wait -FilePath "dist\KaraPro-Setup.exe" -ArgumentList "/S"
           node smoke.js
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: test-bild
           path: desktop/smoke.png
