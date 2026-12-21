@@ -22,10 +22,13 @@ set "KICON=%KDIR%\karapro-2.ico"
 if not exist "%KICON%" set "KICON=%CH%"
 set "KARGS=--app=https://vnhngy.github.io/karaoke/?app=1 --user-data-dir="%LocalAppData%\KaraokeChrome" --autoplay-policy=no-user-gesture-required --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --window-size=1440,880"
 echo Lege Verknuepfungen an ...
+rem Die Windows-App legt ihr Symbol auch als "KaraPro" ab. Damit man beide unterscheiden kann:
+rem Chrome-Fenster = "KaraPro ohne Werbung", Windows-App = "KaraPro Windows-App (mit Werbung)".
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$ws = New-Object -ComObject WScript.Shell;" ^
+  "$ErrorActionPreference = 'Stop'; $ws = New-Object -ComObject WScript.Shell;" ^
   "$targets = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'));" ^
-  "foreach ($d in $targets) { $s = $ws.CreateShortcut((Join-Path $d 'KaraPro.lnk')); $s.TargetPath = $env:CH; $s.Arguments = $env:KARGS; $s.IconLocation = $env:KICON + ',0'; $s.WorkingDirectory = $env:KDIR; $s.Description = 'KaraPro (werbefrei mit YouTube Premium)'; $s.Save() }"
+  "foreach ($d in $targets) { $s = $ws.CreateShortcut((Join-Path $d 'KaraPro ohne Werbung.lnk')); $s.TargetPath = $env:CH; $s.Arguments = $env:KARGS; $s.IconLocation = $env:KICON + ',0'; $s.WorkingDirectory = $env:KDIR; $s.Description = 'KaraPro (werbefrei mit YouTube Premium)'; $s.Save();" ^
+  "$o = Join-Path $d 'KaraPro.lnk'; if (Test-Path $o) { $t = $ws.CreateShortcut($o).TargetPath; if ($t -like '*karaoke-desktop*') { Move-Item -Force $o (Join-Path $d 'KaraPro Windows-App (mit Werbung).lnk') } elseif ($t -like '*chrome.exe') { Remove-Item $o } } }"
 if errorlevel 1 (
   echo Die Verknuepfung konnte nicht angelegt werden.
   pause
@@ -34,7 +37,7 @@ if errorlevel 1 (
 rem Symbol-Speicher von Windows auffrischen
 ie4uinit.exe -show >nul 2>&1
 echo.
-echo Fertig! Auf dem Desktop und im Startmenue gibt es jetzt "KaraPro".
+echo Fertig! Auf dem Desktop und im Startmenue gibt es jetzt "KaraPro ohne Werbung".
 echo Beim ersten Start: Einstellungen oeffnen, "Bei YouTube anmelden" klicken und mit Premium anmelden.
 echo Die Anmeldung bleibt danach gespeichert.
 echo.
