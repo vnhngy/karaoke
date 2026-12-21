@@ -603,7 +603,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-1355';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1405';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -1395,6 +1395,14 @@ function startHost() {
     if ($('#dlg')?.open || document.querySelector('dialog[open]')) return;
     if (H.status !== 'playing' && H.status !== 'paused') return;
     e.preventDefault(); doPause();
+  }, true);
+  // Taste F = Vollbild an/aus (nicht beim Tippen und nicht, wenn ein Fenster offen ist)
+  addEventListener('keydown', e => {
+    if (e.code !== 'KeyF' && e.key !== 'f' && e.key !== 'F') return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable) return;
+    if ($('#dlg')?.open || document.querySelector('dialog[open]')) return;
+    e.preventDefault(); $('#b-full')?.click();
   }, true);
   // Pause nach diesem Song: der laufende Song spielt zu Ende, dann zeigt die Bühne den Pause-Bildschirm
   function toggleBreak() {
