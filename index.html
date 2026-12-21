@@ -260,7 +260,7 @@ body:has(.topbar) .langchip.fab,body:has(.ghead) .langchip.fab{display:none}
 
 .announce{position:absolute;inset:0;z-index:8;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(7,9,8,.78),rgba(7,9,8,.55) 60%,rgba(7,9,8,0) 100%);animation:an-bg .5s ease-out both}
 .announce.out{animation:an-out 1.2s ease-in-out both}
-.ov-fade{z-index:7;pointer-events:none;animation:ov-fade 1.2s ease-in-out both}
+.ov-fade{z-index:7;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.72),rgba(0,0,0,.45) 60%,rgba(0,0,0,0) 100%)!important;animation:ov-fade 1.2s ease-in-out 3s both}
 @keyframes ov-fade{from{opacity:1}to{opacity:0}}
 .an-inner{text-align:center;padding:0 6%;will-change:transform,opacity}
 .an-kicker{font:700 clamp(14px,1.8vw,22px)/1 var(--body);letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.75);animation:an-up .6s cubic-bezier(.2,.8,.2,1) .05s both}
@@ -272,7 +272,7 @@ body:has(.topbar) .langchip.fab,body:has(.ghead) .langchip.fab{display:none}
 @keyframes an-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.announce,.announce *{animation-duration:.01s!important;animation-delay:0s!important}}
 /* Ausblenden auch bei „Animationen aus“ in Windows weich lassen (reines Verblassen, keine Bewegung) */
-@media (prefers-reduced-motion:reduce){.stage.countdown #ov-count{animation:ov-in .5s ease-out both!important}.announce.out{animation:an-fade 1.2s ease-in-out both!important}.ov-fade{animation:ov-fade 1.2s ease-in-out both!important}}
+@media (prefers-reduced-motion:reduce){.stage.countdown #ov-count{animation:ov-in .5s ease-out both!important}.announce.out{animation:an-fade 1.2s ease-in-out both!important}.ov-fade{animation:ov-fade 1.2s ease-in-out 3s both!important}}
 @keyframes an-fade{to{opacity:0}}
 
 .upcard{position:fixed;top:16px;right:16px;z-index:72;display:flex;align-items:center;gap:14px;width:min(360px,calc(100vw - 32px));padding:12px 16px 12px 12px;border-radius:16px;background:rgba(14,18,16,.95);border:1px solid var(--line);border-left:4px solid var(--accent);box-shadow:0 12px 34px rgba(0,0,0,.5);color:var(--text);pointer-events:none;transform:translateX(calc(100% + 40px));opacity:0;transition:transform .9s cubic-bezier(.22,1,.36,1),opacity .6s ease}
@@ -682,7 +682,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-1755';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1805';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -1359,7 +1359,10 @@ function startHost() {
     const gen = playGen;
     // Countdown-Bild nicht hart wegschalten, sondern sanft ausblenden
     if (H.status === 'countdown') { const oc = $('#ov-count'), st = $('#stage');
-      if (oc && st) { const f = oc.cloneNode(true); f.removeAttribute('id'); f.classList.add('ov-fade'); f.style.display = 'flex'; st.appendChild(f); setTimeout(() => f.remove(), 1300); } }
+      if (oc && st) { st.querySelectorAll('.ov-fade').forEach(x => x.remove());
+        const f = oc.cloneNode(true); f.removeAttribute('id'); f.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); f.classList.add('ov-fade'); f.style.display = 'flex';
+        f.querySelector('.cdring')?.remove(); const k = f.querySelector('.hintline'); if (k) k.textContent = 'Jetzt singt';
+        st.appendChild(f); setTimeout(() => f.remove(), 4400); } }
     H.status = 'playing'; H.countdown = 0; broadcast();
     // Große Ansage „Jetzt singt“ auf Vinhs Wunsch entfernt: der Name steht schon im Countdown-Bild („Mach dich bereit“)
     const ok = await Promise.race([ytReady.then(() => true), new Promise(r => setTimeout(() => r(false), 15000))]);
