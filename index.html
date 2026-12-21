@@ -369,6 +369,8 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .remote{border-color:transparent;background:#ffffff08}
 .an-name{font-weight:700;letter-spacing:-.03em;text-shadow:none}
 .overlay{background:#0b0f0d}
+/* Vollbild: ohne Bewegung verschwindet nach ein paar Sekunden auch der Mauszeiger (Leiste und Raum-Hinweis blenden sich schon aus) */
+.stage:fullscreen:not(.awake),.stage:fullscreen:not(.awake) *{cursor:none!important}
 </style>
 </head>
 <body>
@@ -425,7 +427,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-21-0230';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-0245';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
