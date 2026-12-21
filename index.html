@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="KaraPro">
 <title>KaraPro</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%2730 20 196 220%27%3E%3Crect x=%2794%27 y=%2730%27 width=%2768%27 height=%27112%27 rx=%2734%27 fill=%27%2334e58a%27/%3E%3Cpath d=%27M66 118v8a62 62 0 0 0 124 0v-8M128 188v38M98 226h60%27 fill=%27none%27 stroke=%27%2334e58a%27 stroke-width=%2714%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Cdefs%3E%3ClinearGradient id=%22bg%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23151a18%22/%3E%3Cstop offset=%221%22 stop-color=%22%2307090a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x=%228%22 y=%228%22 width=%22496%22 height=%22496%22 rx=%22110%22 fill=%22url(%23bg)%22/%3E%3Cg transform=%22translate(256 262) scale(2.3)%22 fill=%22none%22 stroke=%22%23eaf3ee%22 stroke-width=%2215%22 stroke-linecap=%22round%22%3E%3Crect x=%22-26%22 y=%22-70%22 width=%2252%22 height=%2292%22 rx=%2226%22 fill=%22%23eaf3ee%22 stroke=%22none%22/%3E%3Cpath d=%22M-50 -4a50 50 0 0 0 100 0%22/%3E%3Cpath d=%22M0 46v22%22/%3E%3C/g%3E%3Ccircle cx=%22400%22 cy=%22118%22 r=%2234%22 fill=%22%2334e58a%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -475,7 +475,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-21-0400';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-0900';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
