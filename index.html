@@ -486,6 +486,16 @@ const LS = {
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const genCode = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), x => ALPHA[x % ALPHA.length]).join('');
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => (x % 36).toString(36)).join('');
+// Schlüssel-Eingabe (PC #kk, Tablet #rk): nach je 4 Ziffern kommt automatisch ein Bindestrich → KARA-1234-5678-9012
+document.addEventListener('input', e => {
+  const el = e.target; if (!el || (el.id !== 'kk' && el.id !== 'rk')) return;
+  const raw = el.value.toUpperCase(), del = /^delete/.test(e.inputType || '');
+  let d = raw.replace(/^\s*K?A?R?A?/, '').replace(/\D/g, '').slice(0, 12);
+  if (!d) { const l = raw.replace(/[^A-Z]/g, ''); el.value = 'KARA'.startsWith(l) ? (l === 'KARA' && !del ? 'KARA-' : l) : raw; return; }
+  let v = 'KARA-' + d.match(/.{1,4}/g).join('-');
+  if (!del && d.length % 4 === 0 && d.length < 12) v += '-';
+  el.value = v; try { el.setSelectionRange(v.length, v.length); } catch {}
+});
 const thumb = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 const LOGO = '<svg class="logo-i" viewBox="-57 -76 114 150" aria-hidden="true"><rect x="-26" y="-70" width="52" height="92" rx="26" fill="currentColor"/><path d="M-50 -4a50 50 0 0 0 100 0M0 46v22" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/></svg><span class="logo-t">Kara<b>Pro</b></span>';
 /* ---------- Verbindung: Supabase Realtime (nur Nachrichtenkanal, keine Datenbank) ---------- */
@@ -635,7 +645,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-1615';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1625';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
