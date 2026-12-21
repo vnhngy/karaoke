@@ -352,6 +352,14 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .qslot .qnote>div{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
 .qslot .qn-tag{flex-basis:100%;font-size:10px}
 .qslot .qn-title{font-size:14px;-webkit-line-clamp:1;flex:0 1 auto;min-width:0}
+.qslot .upcard{position:absolute;top:50%;left:50%;right:auto;width:min(420px,100%);padding:5px 14px 5px 6px;gap:10px;border-radius:12px;transform:translate(-50%,-50%) translateY(-14px);z-index:3}
+.qslot .upcard.in{transform:translate(-50%,-50%)}
+.qslot .upcard.leave{transform:translate(-50%,-50%) translateY(-14px)}
+.qslot .uc-ring{height:34px}.qslot .upcard.count .uc-ring{width:34px}.qslot .uc-ring svg{width:34px;height:34px}.qslot .uc-num{font-size:14px}
+.qslot .uc-txt{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
+.qslot .uc-tag{flex-basis:100%;font-size:10px}
+.qslot .uc-name{font-size:14px;margin:0}
+.qslot .uc-song{flex:1 1 0;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qslot .qn-name{font-size:12px;margin:0;white-space:nowrap}
 /* Ruhige, gut lesbare Zahlen (Platz in der Warteschlange, Schritte) */
 .pos{font:600 14px/1 var(--body);font-variant-numeric:tabular-nums;color:var(--muted)}
@@ -627,7 +635,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-1530';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1555';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -1230,7 +1238,8 @@ function startHost() {
       upEl = document.createElement('div'); upEl.className = 'upcard';
       upEl.innerHTML = `<div class="uc-ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="uc-bg" cx="20" cy="20" r="17"/><circle class="uc-fg" cx="20" cy="20" r="17"/></svg><b class="uc-num"></b></div>
         <div class="uc-txt"><div class="uc-tag"></div><div class="uc-name"></div><div class="uc-song"></div></div>`;
-      (document.fullscreenElement || document.body).appendChild(upEl);
+      // Normal oben in der Mitte der Kopfleiste (zwischen „verbunden“ und Sprache), im Vollbild oben rechts
+      (document.fullscreenElement || document.getElementById('qslot') || document.body).appendChild(upEl);
       requestAnimationFrame(() => requestAnimationFrame(() => upEl?.classList.add('in')));
     }
     upEl.classList.toggle('count', mode === 'count');
