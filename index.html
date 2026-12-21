@@ -201,14 +201,14 @@ body:has(.topbar) .fab,body:has(.ghead) .fab{display:none}
 .searchrow .field{min-height:60px;font-size:24px;letter-spacing:-.02em}
 .searchrow .btn{width:52px;min-height:60px;justify-content:flex-end;border-bottom:1px solid var(--line)}
 .list{display:flex;flex-direction:column}
-.song{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:11px 0}
-.song img{display:none}   /* Vorschaubilder aus: nur Titel und Name. Zeile löschen = Bilder wieder da */
+.song{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:11px 0}
+.song img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#1a1a1a;align-self:start;margin-top:4px}
 .song .m b{display:block;font-size:17px;font-weight:400;line-height:1.35;letter-spacing:-.01em;overflow-wrap:anywhere}
 .song .m span{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
 .song .a{display:flex;align-items:center;gap:4px}
 .song .a .btn svg{display:none}
 /* Warteschlange wie ein Liedblatt: was gerade dran ist grün, was später kommt immer leiser */
-.song.q{grid-template-columns:20px minmax(0,1fr) auto}
+.song.q{grid-template-columns:14px 88px minmax(0,1fr) auto}
 .song.q .m b{font-size:19px}
 .pos{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;align-self:start;line-height:26px}
 .song.now{margin-bottom:12px}
@@ -359,6 +359,16 @@ dialog .field::placeholder{color:var(--muted)}
   .nowbar .t>span{grid-column:1/-1}
   .host .ctl{height:auto;min-height:520px;padding:12px 20px 0}
   #users-chip{display:none}
+}
+
+/* Handy: Bild und Titel nebeneinander, „Singen“ und Herz darunter, damit der Titel Platz hat */
+@media (max-width:560px){
+  .song{grid-template-columns:96px minmax(0,1fr);gap:0 14px}
+  .song:not(.q) img{grid-row:1/3}
+  .song:not(.q) .a{grid-column:2;justify-content:space-between}
+  .song.q{grid-template-columns:12px 80px minmax(0,1fr) auto;column-gap:12px}
+  .song.q .m b{font-size:17px}
+  .song.now .m b{font-size:21px}
 }
 
 /* TV-Box: sichtbar, welcher Knopf gerade ausgewählt ist */
@@ -589,7 +599,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-2330';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-2350';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
