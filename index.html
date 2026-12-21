@@ -395,6 +395,9 @@ body{background:radial-gradient(900px 600px at 0% 0%,rgba(52,229,138,.07),transp
 .nowbar,.remote,.rcard,.card,dialog{background:var(--glass);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border:1px solid var(--hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 50px rgba(0,0,0,.35)}
 .card,dialog{border-radius:28px}
 dialog{background:#000;backdrop-filter:none;-webkit-backdrop-filter:none}
+dialog,dialog label,dialog .muted,dialog p,dialog .field,dialog select,dialog b{color:#fff!important}
+dialog .field::placeholder{color:rgba(255,255,255,.55)}
+dialog select option{color:#fff;background:#111}
 .ctl{background:rgba(255,255,255,.025);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-left:1px solid var(--hair)}
 .guest .ctl{background:transparent}
 .searchrow{background:linear-gradient(#0a0d0ef2 70%,transparent)}
@@ -604,7 +607,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-1452';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1515';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
