@@ -13,8 +13,11 @@ if not exist "%CH%" (
 set "KDIR=%LocalAppData%\Karaoke"
 if not exist "%KDIR%" mkdir "%KDIR%"
 echo Lade Admin-Symbol ...
-curl.exe -s -L -o "%KDIR%\karapro-admin.ico" "https://vnhngy.github.io/karaoke/karapro-admin.ico"
-set "KICON=%KDIR%\karapro-admin.ico"
+rem Neuer Dateiname, damit Windows nicht das alte, zwischengespeicherte Symbol zeigt
+del /q "%KDIR%\karapro-admin.ico" >nul 2>&1
+curl.exe -s -L -o "%KDIR%\karapro-admin-2.ico" "https://vnhngy.github.io/karaoke/karapro-admin.ico?v=2"
+if not exist "%KDIR%\karapro-admin-2.ico" powershell -NoProfile -Command "try { Invoke-WebRequest -UseBasicParsing 'https://vnhngy.github.io/karaoke/karapro-admin.ico?v=2' -OutFile $env:KDIR'\karapro-admin-2.ico' } catch {}"
+set "KICON=%KDIR%\karapro-admin-2.ico"
 if not exist "%KICON%" set "KICON=%CH%"
 set "KARGS=--app=https://vnhngy.github.io/karaoke/?admin=1 --user-data-dir="%LocalAppData%\KaraokeChrome" --window-size=820,900"
 echo Lege Verknuepfung an ...
@@ -27,6 +30,8 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+rem Symbol-Speicher von Windows auffrischen
+ie4uinit.exe -show >nul 2>&1
 echo.
 echo Fertig! Auf dem Desktop gibt es jetzt "KaraPro Admin".
 echo.
