@@ -270,6 +270,9 @@ body:has(.topbar) .langchip.fab,body:has(.ghead) .langchip.fab{display:none}
 @keyframes an-up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @keyframes an-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.announce,.announce *{animation-duration:.01s!important;animation-delay:0s!important}}
+/* Ausblenden auch bei „Animationen aus“ in Windows weich lassen (reines Verblassen, keine Bewegung) */
+@media (prefers-reduced-motion:reduce){.announce.out{animation:an-fade 1.2s ease-in-out both!important}.ov-fade{animation:ov-fade 1.2s ease-in-out both!important}}
+@keyframes an-fade{to{opacity:0}}
 
 .upcard{position:fixed;top:16px;right:16px;z-index:72;display:flex;align-items:center;gap:14px;width:min(360px,calc(100vw - 32px));padding:12px 16px 12px 12px;border-radius:16px;background:rgba(14,18,16,.95);border:1px solid var(--line);border-left:4px solid var(--accent);box-shadow:0 12px 34px rgba(0,0,0,.5);color:var(--text);pointer-events:none;transform:translateX(calc(100% + 40px));opacity:0;transition:transform .9s cubic-bezier(.22,1,.36,1),opacity .6s ease}
 .upcard.in{transform:none;opacity:1}
@@ -678,7 +681,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-1735';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1745';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
