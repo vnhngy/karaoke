@@ -488,7 +488,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-21-1045';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1050';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -1069,7 +1069,7 @@ function startHost() {
     n.innerHTML = `<span class="qj-ic">${LOGO}</span><div class="qj-tx"><div class="qj-top"><b>KaraPro</b><span>jetzt</span></div><div class="qj-msg">${esc(name)} ist beigetreten</div></div>`;
     w.appendChild(n);
     while (w.children.length > 3) w.firstChild.remove();
-    setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 450); }, 4000);
+    setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 450); }, 5000);
   }
   // Karte oben rechts: ca. 15 s vor Songende „Gleich als Nächstes“, danach Countdown bis die Person dran ist
   let upSoonGen = -1, upEl = null, upCountKey = '';
