@@ -2,14 +2,15 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#070908">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <script>if (/[?&]remote/.test(location.search)) document.querySelector('link[rel=manifest]').href = 'manifest-remote.webmanifest';</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="KaraPro">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>KaraPro</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Cdefs%3E%3ClinearGradient id=%22bg%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23151a18%22/%3E%3Cstop offset=%221%22 stop-color=%22%2307090a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x=%228%22 y=%228%22 width=%22496%22 height=%22496%22 rx=%22110%22 fill=%22url(%23bg)%22/%3E%3Cg transform=%22translate(256 262) scale(2.3)%22 fill=%22none%22 stroke=%22%23eaf3ee%22 stroke-width=%2215%22 stroke-linecap=%22round%22%3E%3Crect x=%22-26%22 y=%22-70%22 width=%2252%22 height=%2292%22 rx=%2226%22 fill=%22%23eaf3ee%22 stroke=%22none%22/%3E%3Cpath d=%22M-50 -4a50 50 0 0 0 100 0%22/%3E%3Cpath d=%22M0 46v22%22/%3E%3C/g%3E%3Ccircle cx=%22400%22 cy=%22118%22 r=%2234%22 fill=%22%2334e58a%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -470,6 +471,9 @@ body{background:#000}
 .g-names span,.person .pav,.steps li::before{background:#000;border:1px solid var(--hair)}
 .rg{background:#000;border-color:var(--hair)}
 .bigcode{background:none;color:#fff}
+/* Handy/Tablet wie eine App: kein Zoomen (auch nicht beim Tippen ins Suchfeld), nur Scrollen und Wischen */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (pointer:coarse){html,body{touch-action:pan-x pan-y;overscroll-behavior-x:none}input,select,textarea,.field{font-size:16px!important}*{-webkit-tap-highlight-color:transparent}}
 </style>
 </head>
 <body>
@@ -498,6 +502,33 @@ document.addEventListener('input', e => {
   if (!del && d.length % 4 === 0 && d.length < 12) v += '-';
   el.value = v; try { el.setSelectionRange(v.length, v.length); } catch {}
 });
+// Kein Zoomen per zwei Finger (iPhone); Doppeltippen-Zoom verhindert touch-action im CSS
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+// Handy/Tablet: nach links/rechts wischen = nächster/vorheriger Reiter (Suche, Warteschlange, Playlist, …)
+{ let sx = 0, sy = 0, st = 0, ok = false;
+  document.addEventListener('touchstart', e => {
+    ok = false; if (e.touches.length !== 1 || !document.querySelector('.guest, .remotepage')) return;
+    if (e.target.closest('input,textarea,select,.tabs,.seekrow,[draggable=true],.drag,.ghead,dialog,.langov')) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); ok = true;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!ok) return; ok = false;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Date.now() - st > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    const tabs = [...document.querySelectorAll('.tabs [data-a=tab]')].filter(b => b.offsetParent);
+    const i = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true'); if (i < 0) return;
+    const nx = tabs[i + (dx < 0 ? 1 : -1)]; if (!nx) return;
+    nx.click(); nx.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }, { passive: true });
+}
+// Als App vom Home-Bildschirm gestartet: mit alter Raum-Adresse nicht in einen alten Raum, sondern zur Beitreten-Seite (Code oder QR)
+const STANDALONE = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+if (STANDALONE && !sessionStorage.getItem('kc_pwa_started')) {
+  sessionStorage.setItem('kc_pwa_started', '1');
+  const q = new URLSearchParams(location.search);
+  if (q.has('r') && !q.has('remote') && !q.has('admin')) location.replace(location.pathname + '?j=1');
+}
 const thumb = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 const LOGO = '<svg class="logo-i" viewBox="-57 -76 114 150" aria-hidden="true"><rect x="-26" y="-70" width="52" height="92" rx="26" fill="currentColor"/><path d="M-50 -4a50 50 0 0 0 100 0M0 46v22" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/></svg><span class="logo-t">Kara<b>Pro</b></span>';
 /* ---------- Verbindung: Supabase Realtime (nur Nachrichtenkanal, keine Datenbank) ---------- */
@@ -647,7 +678,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-1720';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1735';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -1665,7 +1696,7 @@ function renderGuest(code) {
   if (!GID) { makeIdentity(localStorage, 'kc_gid').then(id => { GID = id; me.nid = id.uid; clientId = id.uid + '.' + rid(); renderGuest(code); }, () => { $('#app').innerHTML = '<div class="center"><div class="card"><h1 class="display">Browser zu alt</h1><p class="muted">Bitte aktualisiere deinen Browser (Safari oder Chrome) und versuch es nochmal.</p></div></div>'; }); return; }
   // Veraltete Seite (z. B. alter Safari-Tab): beim Zurückkehren neu laden, dann greift auch die Namensabfrage
   watchVersion(() => location.reload());
-  $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><button class="chip" id="gcode" aria-label="Raumcode zeigen">Raum <b>${esc(code)}</b> ▾</button><span class="spacer"></span><span class="status" id="gs">Verbinde …</span><span class="dot" id="gd"></span><span id="langslot"></span><a class="icon-btn" href="${esc(location.pathname)}" aria-label="Raum verlassen">✕</a></header><div class="notice" id="gconn" hidden style="margin:8px 12px 0"></div></div>`;
+  $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><button class="chip" id="gcode" aria-label="Raumcode zeigen">Raum <b>${esc(code)}</b> ▾</button><span class="spacer"></span><span class="status" id="gs">Verbinde …</span><span class="dot" id="gd"></span><span id="langslot"></span><a class="icon-btn" href="${esc(location.pathname)}?j=1" aria-label="Raum verlassen">✕</a></header><div class="notice" id="gconn" hidden style="margin:8px 12px 0"></div></div>`;
   $('#langslot')?.replaceWith(langButton());
   LS.set('kc_last_room', code);
   $('#gcode').onclick = () => {
