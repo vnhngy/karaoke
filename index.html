@@ -371,6 +371,54 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .overlay{background:#0b0f0d}
 /* Vollbild: ohne Bewegung verschwindet nach ein paar Sekunden auch der Mauszeiger (Leiste und Raum-Hinweis blenden sich schon aus) */
 .stage:fullscreen:not(.awake),.stage:fullscreen:not(.awake) *{cursor:none!important}
+/* ---------- Moderner Look (Glas, Tiefe, weiche Verläufe). Zum Zurückwechseln: diesen Block löschen ---------- */
+:root{--r:20px;--glass:rgba(255,255,255,.045);--glass2:rgba(255,255,255,.075);--hair:rgba(255,255,255,.08);--grad:linear-gradient(135deg,#3ff09a,#1fc7a8)}
+body{background:radial-gradient(900px 600px at 0% 0%,rgba(52,229,138,.07),transparent 60%),radial-gradient(900px 700px at 100% 100%,rgba(31,199,168,.05),transparent 60%),#06080a;background-attachment:fixed}
+/* Glasflächen mit feiner Lichtkante oben */
+.nowbar,.remote,.rcard,.card,dialog{background:var(--glass);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border:1px solid var(--hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 50px rgba(0,0,0,.35)}
+.card,dialog{border-radius:28px}
+.ctl{background:rgba(255,255,255,.025);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-left:1px solid var(--hair)}
+.guest .ctl{background:transparent}
+.searchrow{background:linear-gradient(#0a0d0ef2 70%,transparent)}
+.guest .searchrow{background:linear-gradient(#06080af2 70%,transparent)}
+/* Bühne: mehr Tiefe */
+.stage{border-radius:26px;border:1px solid var(--hair);box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.02)}
+.overlay{background:radial-gradient(80% 90% at 20% 10%,rgba(52,229,138,.10),transparent 60%),radial-gradient(70% 80% at 90% 100%,rgba(31,199,168,.08),transparent 60%),#090c0d}
+.qrwrap{border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.bigcode{background:linear-gradient(180deg,#fff 10%,#8ff5c2 120%);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.04em}
+.steps li::before{background:var(--glass2);border:0;color:#cfeee0}
+/* Knöpfe: Hauptknopf mit sanftem Verlauf, Rest Glas */
+.btn{background:var(--grad);box-shadow:0 8px 22px rgba(31,199,168,.18),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .15s,filter .15s,box-shadow .15s}
+.btn:hover{filter:brightness(1.06);box-shadow:0 10px 28px rgba(31,199,168,.24),inset 0 1px 0 rgba(255,255,255,.25)}
+.btn.ghost,.searchrow .btn,.song .a [data-a=sing],.remote .btn.sm:not(#r-pause),.rbtns .btn:not(#r-pp):not(#r-start){background:var(--glass2);color:var(--text);border:1px solid var(--hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.btn.ghost:hover,.searchrow .btn:hover,.song .a [data-a=sing]:hover{background:rgba(255,255,255,.11);color:var(--text);border-color:rgba(255,255,255,.14)}
+.btn.armed{background:var(--danger);box-shadow:none}
+.icon-btn{background:var(--glass2);border:1px solid var(--hair);transition:background .15s,transform .15s}
+.icon-btn:hover{background:rgba(255,255,255,.12)}
+.icon-btn:active,.btn:active{transform:scale(.96)}
+.chip{background:var(--glass2);border:1px solid var(--hair)}
+.field{background:var(--glass2);border:1px solid var(--hair);transition:border-color .15s,background .15s}
+.field:focus{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.22)}
+/* Reiter als Segment-Schalter */
+.tabs{gap:4px;margin:12px 12px 0;padding:4px;border:1px solid var(--hair);border-radius:14px;background:rgba(255,255,255,.035)}
+.tabs .tab{border:0;border-radius:10px;padding:9px 6px;transition:background .2s,color .2s}
+.tab[aria-selected=true]{background:rgba(255,255,255,.1);color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 8px rgba(0,0,0,.25)}
+.badge{background:var(--grad)}
+/* Songliste: runde Vorschaubilder mit Schatten, sanftes Hervorheben */
+.song{border-bottom:1px solid rgba(255,255,255,.05);padding:12px 8px;transition:background .15s}
+.song:hover{background:rgba(255,255,255,.035)}
+.song img{border-radius:12px;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.song.now{border:1px solid rgba(63,240,154,.25);background:linear-gradient(100deg,rgba(63,240,154,.10),rgba(31,199,168,.03) 60%,transparent);border-radius:18px}
+.song .m .singer{background:rgba(63,240,154,.12);color:#7ff2bb}
+.g-names span{background:var(--glass2);border-color:var(--hair)}
+/* Hinweise und Karten oben */
+.qnote,.upcard{background:rgba(16,20,22,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--hair);border-left:3px solid var(--accent)}
+#toast{background:rgba(240,250,245,.95);backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.ghead{background:rgba(6,8,10,.6);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--hair)}
+.person .pav{background:var(--glass2);border:1px solid var(--hair)}
+.rg{border-color:var(--hair);background:rgba(255,255,255,.02)}
+.rctl .ctl{border-color:var(--hair)}
+@media (max-width:900px){.ctl{border-top:1px solid var(--hair)}}
 </style>
 </head>
 <body>
@@ -427,7 +475,7 @@ const decodeHtml = s => { const t = document.createElement('textarea'); t.innerH
 const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: String(v.title || '').slice(0, 140), channel: String(v.channel || '').slice(0, 80) } : null;
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
-const APP_V = '2026-12-21-0330';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-0310m';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
