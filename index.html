@@ -603,7 +603,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-1345';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1355';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -1719,7 +1719,8 @@ function renderRemote(msg) {
     remoteFind(k);
   };
   // Schlüssel schon gespeichert: gleich verbinden
-  if (key && !msg) remoteFind(key); else $('#rk').focus();
+  // Nach „Trennen“ nicht gleich wieder verbinden: dann kann man einen anderen Schlüssel eingeben
+  if (key && !msg && !params.has('trennen')) remoteFind(key); else { $('#rk').focus(); $('#rk').select(); }
   // Zweiter Bildschirm: wartet von selbst, bis der Laptop läuft
   if (SCREEN && key && (msg === NOROOM || /^Keine Verbindung/.test(msg || ''))) {
     $('#rmsg').textContent = 'Warte auf KaraPro am Laptop … Sobald es läuft, erscheint hier derselbe Raumcode.'; $('#rmsg').style.color = 'var(--muted)';
@@ -1746,7 +1747,7 @@ function remoteConnect(code, key) {
 function buildRemote(code, key, net, pending, seen) {
   const cmd = (a, x = {}) => net.send({ t: 'adm', a, ...x, from: clientId, to: 'host' });
   $('#app').innerHTML = `<div class="remotepage">
-    <header class="ghead"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><span class="chip">Raum <b>${esc(code)}</b></span><span class="chip">${SCREEN ? 'Wie am Laptop' : 'Fernbedienung'}</span><span class="spacer"></span><span class="dot" id="rd"></span><span id="langslot"></span><a class="icon-btn" href="?remote=1${SCREEN ? '&screen=1' : ''}" aria-label="Trennen">✕</a></header>
+    <header class="ghead"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><span class="chip">Raum <b>${esc(code)}</b></span><span class="chip">${SCREEN ? 'Wie am Laptop' : 'Fernbedienung'}</span><span class="spacer"></span><span class="dot" id="rd"></span><span id="langslot"></span><a class="icon-btn" href="?remote=1${SCREEN ? '&screen=1' : ''}&trennen=1" aria-label="Trennen">✕</a></header>
     <div class="rgrid">
       <div class="rcol">
         ${SCREEN ? `<div class="rcard rjoin"><img id="r-qr" alt="QR-Code zum Beitreten" width="200" height="200"><div><div class="eyebrow">Raumcode</div><b class="rcode" data-notr>${esc(code)}</b><p class="muted" style="font-size:13px">QR-Code scannen oder <b>vnhngy.github.io/karaoke/?j=1</b> öffnen und den Code eingeben.</p></div></div>` : ''}
