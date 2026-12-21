@@ -589,7 +589,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-1215';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1240';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -708,8 +708,7 @@ function createController(api, { isHost, people = false }) {
   const root = document.createElement('section');
   root.className = 'ctl';
   root.innerHTML = `
-    <div class="remote" id="remote" hidden><div class="rt" id="remote-t"></div>
-      <button class="btn sm" data-a="r-pause" id="r-pause">Pause</button><button class="btn sm" data-a="r-vold">Leiser</button><button class="btn sm" data-a="r-volu">Lauter</button><button class="btn sm ghost" data-a="r-skip">Überspringen</button></div>
+    <div class="remote" id="remote" hidden><div class="rt" id="remote-t"></div></div>
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" data-a="tab" data-t="search" aria-selected="true">Suche</button>
       <button class="tab" role="tab" data-a="tab" data-t="queue" aria-selected="false">Warteschlange<span class="badge" hidden>0</span></button>
@@ -873,7 +872,6 @@ function createController(api, { isHost, people = false }) {
     const c = state.current, mine = !!(c && c.uid === me.nid && state.status !== 'idle');
     rm.hidden = !mine; if (!mine) return;
     $('#remote-t', root).innerHTML = 'Du singst: <b>' + esc(c.video.title) + '</b>';
-    $('#r-pause', root).textContent = state.status === 'paused' ? 'Weiter' : state.status === 'countdown' ? 'Jetzt starten' : 'Pause';
   };
   renderPl(); renderQueue();
   // Tab „Teilnehmer“: alle, die gerade im Raum sind, mit Songs in der Warteschlange und gesungenen Songs
