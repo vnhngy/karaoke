@@ -1,17 +1,27 @@
-const { app, BrowserWindow, WebContentsView, Menu, shell, ipcMain, session } = require('electron');
+const { app, BrowserWindow, WebContentsView, Menu, shell, ipcMain, session, powerSaveBlocker } = require('electron');
 const path = require('path');
 // Alte Einstellungen (Raumcode usw.) behalten: Datenordner heißt weiter "Karaoke"
 app.setPath('userData', path.join(app.getPath('appData'), 'Karaoke'));
 
 // Die App lädt die Karaoke-Seite von GitHub Pages. So bleibt sie immer aktuell,
 // und der QR-Code im Fenster zeigt auf dieselbe Adresse, die auch das Handy öffnet.
+const ICON = path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 const APP_URL = 'https://vnhngy.github.io/karaoke/?desktop=1';
 
+// Als normaler Chrome-Browser auftreten (YouTube-Player und Google-Anmeldung mögen das lieber).
+// Muss vor dem ersten Fenster gesetzt sein, sonst gilt es für dieses nicht.
+app.userAgentFallback = app.userAgentFallback.replace(/ Electron\/\S+/, '').replace(/ (karaoke-desktop|KaraPro)\/\S+/i, '');
+
 let mainWin = null, extView = null, extTimer = null;
+let extVol = 100;
 let extBounds = { x: 0, y: 0, width: 640, height: 360 };
 
 /* ---------- Videos ohne Einbettung: laufen IM Hauptfenster über der Bühne ---------- */
 function extSend(ev) { if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('ext:event', ev); }
+// Lautstärke vom PC oder Tablet auch für Videos ohne Einbettung übernehmen
+function applyVol() {
+  if (extView && !extView.webContents.isDestroyed()) extView.webContents.executeJavaScript(`(()=>{const p=document.querySelector('#movie_player'),v=document.querySelector('video');if(p&&p.setVolume){p.unMute&&p.unMute();p.setVolume(${extVol})}else if(v)v.volume=${extVol / 100}})()`).catch(() => {});
+}
 function applyBounds() { if (extView && !extView.webContents.isDestroyed()) extView.setBounds(extBounds); }
 function extStop() {
   clearTimeout(extTimer);
@@ -25,7 +35,17 @@ function ensureView() {
   extView.webContents.on('console-message', (e, level, message) => {
     const msg = typeof message === 'string' ? message : e.message;
     if (msg === 'KC:ended') { clearTimeout(extTimer); extStop(); extSend('ended'); }
-    else if (msg === 'KC:started') clearTimeout(extTimer);
+    else if (msg === 'KC:started') { clearTimeout(extTimer); applyVol(); }
+  });
+  // Tasten der App (Leertaste, F, Q) auch dann, wenn zuletzt ins Video geklickt wurde
+  extView.webContents.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown' || input.control || input.alt || input.meta || input.isAutoRepeat) return;
+    const keyCode = { ' ': 'Space', f: 'F', q: 'Q', escape: 'Escape' }[input.key.toLowerCase()];
+    if (!keyCode || !mainWin || mainWin.isDestroyed()) return;
+    e.preventDefault();
+    mainWin.webContents.focus();
+    mainWin.webContents.sendInputEvent({ type: 'keyDown', keyCode });
+    mainWin.webContents.sendInputEvent({ type: 'keyUp', keyCode });
   });
   extView.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 }
@@ -36,11 +56,17 @@ const PLAYER_CSS = `
   html, body {overflow:hidden !important; background:#000 !important}
   #movie_player {position:fixed !important; inset:0 !important; width:100vw !important; height:100vh !important; z-index:2147483000 !important}
   #movie_player .html5-video-container, #movie_player video {width:100% !important; height:100% !important; left:0 !important; top:0 !important; object-fit:contain !important}
+  .ytp-caption-window-container, .caption-window {display:none !important}
   #movie_player .ytp-chrome-bottom {width:calc(100% - 24px) !important; left:12px !important}`;
 ipcMain.on('ext:bounds', (_e, r) => {
   if (!r) return;
   extBounds = { x: Math.round(r.x), y: Math.round(r.y), width: Math.max(1, Math.round(r.width)), height: Math.max(1, Math.round(r.height)) };
   applyBounds();
+});
+ipcMain.on('ext:volume', (_e, v) => {
+  if (!Number.isFinite(v)) return;
+  extVol = Math.max(0, Math.min(100, Math.round(v)));
+  applyVol();
 });
 ipcMain.on('ext:stop', extStop);
 ipcMain.on('ext:toggle', () => {
@@ -83,7 +109,7 @@ function openLogin() {
   if (!mainWin) return;
   const w = new BrowserWindow({
     width: 540, height: 760, parent: mainWin, modal: true, title: T().login, autoHideMenuBar: true,
-    icon: path.join(__dirname, 'icon.png'),
+    icon: ICON,
     webPreferences: { contextIsolation: true, nodeIntegration: false }
   });
   w.loadURL('https://accounts.google.com/ServiceLogin?service=youtube&continue=' + encodeURIComponent('https://www.youtube.com/'));
@@ -106,7 +132,7 @@ function createWindow() {
     width: 1440, height: 880, minWidth: 900, minHeight: 600,
     backgroundColor: '#070908',
     title: 'KaraPro',
-    icon: path.join(__dirname, 'icon.png'),
+    icon: ICON,
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
@@ -116,10 +142,6 @@ function createWindow() {
       backgroundThrottling: false // Raum bleibt auch im Hintergrund erreichbar
     }
   });
-
-  // Als normaler Chrome-Browser auftreten (YouTube-Player und Google-Anmeldung mögen das lieber)
-  const ses = session.defaultSession;
-  ses.setUserAgent(ses.getUserAgent().replace(/ Electron\/\S+/, '').replace(/ karaoke-desktop\/\S+/i, ''));
 
   mainWin = win;
   win.loadURL(APP_URL);
@@ -165,6 +187,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else app.on('second-instance', () => { if (mainWin) { if (mainWin.isMinimized()) mainWin.restore(); mainWin.focus(); } });
 
 app.whenReady().then(() => {
+  powerSaveBlocker.start('prevent-display-sleep'); // Bildschirm bleibt an, solange KaraPro offen ist
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
