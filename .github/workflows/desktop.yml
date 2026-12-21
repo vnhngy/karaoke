@@ -17,12 +17,25 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - run: npm install
       - run: npx electron-builder --win --publish never
+      # Die fertige App einmal echt starten: Installation, Live-Seite und Verbindung zur App müssen klappen
+      - name: Fertige App testen
+        run: |
+          Start-Process -Wait -FilePath "dist\KaraPro-Setup.exe" -ArgumentList "/S"
+          node smoke.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-bild
+          path: desktop/smoke.png
+          if-no-files-found: ignore
+      # Veröffentlicht wird nur der freigegebene Stand (main), Zweige werden nur gebaut und getestet
       - uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
         with:
           tag_name: desktop-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
           name: KaraPro für Windows (Build ${{ github.run_number }})
           files: |
             desktop/dist/*.exe
