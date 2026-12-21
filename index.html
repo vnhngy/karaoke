@@ -478,6 +478,18 @@ body{background:#000}
 /* Handy/Tablet wie eine App: kein Zoomen (auch nicht beim Tippen ins Suchfeld), nur Scrollen und Wischen */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (pointer:coarse){html,body{touch-action:pan-x pan-y;overscroll-behavior-x:none}input,select,textarea,.field{font-size:16px!important}*{-webkit-tap-highlight-color:transparent}}
+/* PC: alle Reiter rechts passen in die Spalte (auch „Teilnehmer“) */
+.ctl .tabs{gap:2px}
+.ctl .tabs .tab{flex:1 1 auto;padding:9px 7px;font-size:13px}
+@media (min-width:901px){.host{grid-template-columns:minmax(0,1fr) clamp(460px,27vw,520px)}}
+@media (max-width:1700px){.ctl .tabs .tab{padding:8px 4px;font-size:12px}.ctl .tabs .badge{margin-left:3px;min-width:18px;padding:0 5px;line-height:18px;font-size:11px}}
+.ctl .tabs .badge{margin-left:5px}
+/* Karte oben im Video (Name, QR, Raum): kleiner und halb durchsichtig */
+.codebar{background:rgba(0,0,0,.45)!important;border-color:rgba(255,255,255,.12)!important;padding:3px 10px 3px 4px;gap:7px;opacity:.85;box-shadow:none}
+.codebar img{width:24px;height:24px;border-radius:4px}
+.codebar b{font-size:13px}
+.codebar .cb-s{font-size:11.5px;padding-right:7px}
+.codebar .cb-l{font-size:10px}
 </style>
 </head>
 <body>
@@ -533,6 +545,10 @@ if (STANDALONE && !sessionStorage.getItem('kc_pwa_started')) {
   const q = new URLSearchParams(location.search);
   if (q.has('r') && !q.has('remote') && !q.has('admin')) location.replace(location.pathname + '?j=1');
 }
+// Nur in den Songlisten: Vorsilben wie „KARAOKE |“, „[MV KARAOKE - BEAT GỐC]“, „[Karaoke]“ am Anfang weglassen, damit mehr vom Titel sichtbar ist
+const listTitle = t => { let s = String(t || ''), o = s;
+  for (let i = 0; i < 3; i++) { const n = s.replace(/^\s*(?:\[[^\]]*karaoke[^\]]*\]|\([^)]*karaoke[^)]*\)|【[^】]*karaoke[^】]*】|karaoke)\s*[-|:–—·]*\s*/i, ''); if (n === s) break; s = n; }
+  return s.trim().length >= 3 ? s.trim() : o; };
 const thumb = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 const LOGO = '<svg class="logo-i" viewBox="-57 -76 114 150" aria-hidden="true"><rect x="-26" y="-70" width="52" height="92" rx="26" fill="currentColor"/><path d="M-50 -4a50 50 0 0 0 100 0M0 46v22" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/></svg><span class="logo-t">Kara<b>Pro</b></span>';
 /* ---------- Verbindung: Supabase Realtime (nur Nachrichtenkanal, keine Datenbank) ---------- */
@@ -682,7 +698,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-21-1805';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-21-1815';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -840,7 +856,7 @@ function createController(api, { isHost, people = false }) {
 
   const songRow = v => {
     vmap.set(v.id, v);
-    return `<div class="song"><img loading="lazy" alt="" src="${thumb(v.id)}"><div class="m"><b>${esc(v.title)}</b><span>${esc(v.channel)}</span></div>
+    return `<div class="song"><img loading="lazy" alt="" src="${thumb(v.id)}"><div class="m"><b title="${esc(v.title)}">${esc(listTitle(v.title))}</b><span>${esc(v.channel)}</span></div>
       <div class="a"><button class="btn sm" data-a="sing" data-id="${v.id}" aria-label="In die Warteschlange">${ico('plus')}Singen</button>
       <button class="icon-btn ${inPl(v.id) ? 'on' : ''}" data-a="pl" data-id="${v.id}" aria-label="Playlist" aria-pressed="${inPl(v.id)}">${ico('heart')}</button></div></div>`;
   };
@@ -869,11 +885,11 @@ function createController(api, { isHost, people = false }) {
     let h = '';
     if (cur) {
       const label = state.status === 'countdown' ? `Gleich: ${state.countdown}s` : state.status === 'paused' ? 'Pausiert' : 'Auf der Bühne';
-      h += `<div class="song q now"><span class="pos">♪</span><img alt="" src="${thumb(cur.video.id)}"><div class="m"><b>${esc(cur.video.title)}</b><span>${label}</span><span class="singer">${esc(cur.singer)}</span></div><span></span></div>`;
+      h += `<div class="song q now"><span class="pos">♪</span><img alt="" src="${thumb(cur.video.id)}"><div class="m"><b title="${esc(cur.video.title)}">${esc(listTitle(cur.video.title))}</b><span>${label}</span><span class="singer">${esc(cur.singer)}</span></div><span></span></div>`;
     }
     const mine = q.findIndex(x => x.uid === me.nid);
     if (!isHost && mine >= 0) h += `<p class="status">Dein nächster Song ist an Position ${mine + 1}.</p>`;
-    h += q.map((x, i) => `<div class="song q${isHost ? ' drag' : ''}"${isHost ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos" title="Zum Verschieben ziehen">${i + 1}</span><img loading="lazy" alt="" draggable="false" src="${thumb(x.video.id)}"><div class="m"><b>${esc(x.video.title)}</b><span class="singer">${esc(x.singer)}</span></div>
+    h += q.map((x, i) => `<div class="song q${isHost ? ' drag' : ''}"${isHost ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos" title="Zum Verschieben ziehen">${i + 1}</span><img loading="lazy" alt="" draggable="false" src="${thumb(x.video.id)}"><div class="m"><b title="${esc(x.video.title)}">${esc(listTitle(x.video.title))}</b><span class="singer">${esc(x.singer)}</span></div>
       <div class="a">${isHost && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button><button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${isHost && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${(isHost || x.uid === me.nid) ? `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : ''}</div></div>`).join('');
     if (isHost && q.length > 1) h += `<p class="qhint">Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.</p>`;
     if (!cur && !q.length) h = `<div class="empty"><b>Noch niemand dran</b>Such dir einen Song aus, du kannst gleich loslegen.</div>`;
