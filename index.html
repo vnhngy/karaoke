@@ -415,7 +415,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 /* Name des Sängers, Countdown, große Zahlen: kräftig, aber nicht verspielt */
 .cdwho{font-weight:700;letter-spacing:-.02em}
 /* Löschen / Überspringen bei fremden Songs: ausgegraut */
-.btn.off,.icon-btn.off{opacity:.3;filter:grayscale(1);cursor:not-allowed}
+.btn.off,.icon-btn.off,.rseek.off{opacity:.3;filter:grayscale(1);cursor:not-allowed}
 .cdnum{font-weight:600}
 .bigcode{font-weight:700}
 /* Leiste „Du singst“ am Handy: ohne grünen Rahmen */
@@ -756,7 +756,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-2245';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-22-2300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -764,6 +764,7 @@ const addedMsg = pos => pos === 'next' ? 'Song vorgezogen' : 'In der Warteschlan
 const GUEST_MOVE = 'all';   // Gäste verschieben in der Warteschlange: 'own' = nur eigene Songs, 'all' = alle, '' = gar nicht
 const GUEST_CTL = 'all';   // Bedienung am Gäste-Handy (Pause, Lautstärke, Stelle, Pause nach Song): 'all' = bei allen Songs wie am Laptop, 'own' = nur bei eigenen, '' = nur eigenen überspringen/löschen
 const GUEST_DEL = 'own';   // Löschen und Überspringen am Gäste-Handy: 'own' = nur eigene Songs, 'all' = alle
+const GUEST_SEEK = 'own';   // Zeit-Regler am Gäste-Handy: 'own' = nur beim eigenen Song (sonst ließe sich ein fremder damit beenden), 'all' = bei allen. Laptop und Tablet immer
 const HOST_DEL = 'own';   // Löschen und Überspringen an Laptop, TV-Box und Tablet: 'own' = nur dort selbst hinzugefügte Songs, 'all' = alle. Knöpfe bei fremden Songs sind ausgegraut
 const HOST_MOVE = true;   // Verschieben an Laptop, TV-Box und Tablet (Pfeile, Ziehen)
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
@@ -1222,6 +1223,7 @@ function createController(api, { isHost, people = false }) {
   const gFmt = x => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
   const gTick = () => {
     const p = state.pos, on = !!p && p.d > 0 && (state.status === 'playing' || state.status === 'paused'); $('#g-seekrow', root).hidden = !on;
+    const no = state.gseek === 'own' && state.current?.uid !== me.nid; $('#g-seek', root).disabled = no; $('#g-seekrow', root).classList.toggle('off', no); if (no) gDragS = false;
     if (!on || gDragS) return;
     const t = Math.min(p.d, p.t + (state.status === 'playing' ? (Date.now() - gAt) / 1000 : 0));
     const sk = $('#g-seek', root); sk.max = Math.floor(p.d); sk.value = Math.floor(t); $('#g-cur', root).textContent = gFmt(t); $('#g-dur', root).textContent = gFmt(p.d);
@@ -1529,7 +1531,10 @@ function startHost() {
     else if (a === 'vol') { if (Number.isFinite(v)) setVol(v); }
     else if (a === 'volsave') saveSongVol();
     else if (a === 'brk') { if (!!d.v !== H.brk) toggleBreak(); }
-    else if (a === 'seek') { if (Number.isFinite(v)) seekSong(v); }
+    else if (a === 'seek') {
+      if (GUEST_SEEK !== 'all' && H.current.uid !== u.uid) reply({ t: 'err', msg: 'Den Zeit-Regler kannst du nur bei deinem eigenen Song benutzen.' });
+      else if (Number.isFinite(v)) seekSong(v);
+    }
   }
   // Springen im Song, danach allen die neue Stelle schicken (Regler am Handy)
   function seekSong(v) {
@@ -1543,7 +1548,7 @@ function startHost() {
   }
 
   function snapshot() {
-    return { jc, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, pos: playPos(), vs: canSaveVol(), pick: 1, pop: Object.values(H.pop).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
+    return { jc, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, gseek: GUEST_SEEK, pos: playPos(), vs: canSaveVol(), pick: 1, pop: Object.values(H.pop).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
   }
   /* Tablet-Fernbedienung: meldet sich mit dem KaraPro-Schlüssel an, danach darf sie alles steuern */
   function adminHello(from) {
@@ -2603,8 +2608,8 @@ Object.assign(I18N.en, {"Bei euch beliebt": "Popular with you", "Beliebte Songs 
 Object.assign(I18N.vi, {"Bei euch beliebt": "Được yêu thích", "Beliebte Songs zeigen": "Xem bài được yêu thích"});
 Object.assign(I18N.en, {"Wann singen?": "When to sing?", "Zu Favoriten": "Add to favorites", "In deinen Favoriten": "In your favorites", "Zum Entfernen nochmal tippen": "Tap again to remove", "Unter „Meine Playlist“ speichern": "Save to “My playlist”", "Ans Ende der Warteschlange": "Add to end of queue", "Alle kommen der Reihe nach dran": "Everyone takes turns", "Als Nächstes singen": "Sing next", "Nach den Liedern, die schon vorgezogen sind": "After the songs already moved up", "Kommt als Erstes dran": "Will be the first song", "Direkt nach dem laufenden Lied": "Right after the current song", "Song vorgezogen": "Song moved up", "Das Lied vor dir wurde schon vorgezogen.": "The song before yours was already moved up."});
 Object.assign(I18N.vi, {"Wann singen?": "Hát khi nào?", "Zu Favoriten": "Thích", "In deinen Favoriten": "Đã thích", "Zum Entfernen nochmal tippen": "Chạm lần nữa để bỏ", "Unter „Meine Playlist“ speichern": "Lưu vào danh sách của tôi", "Ans Ende der Warteschlange": "Chọn", "Alle kommen der Reihe nach dran": "Vào cuối hàng chờ, mọi người lần lượt hát", "Als Nächstes singen": "Ưu tiên", "Nach den Liedern, die schon vorgezogen sind": "Sau các bài đã được ưu tiên trước", "Kommt als Erstes dran": "Sẽ là bài đầu tiên", "Direkt nach dem laufenden Lied": "Ngay sau bài đang hát", "Song vorgezogen": "Đã ưu tiên bài hát", "Das Lied vor dir wurde schon vorgezogen.": "Bài trước bạn đã được ưu tiên rồi."});
-Object.assign(I18N.en, {"Du bist als Nächstes dran:": "You're up next:", "singt:": "is singing:", "Du kannst nur deine eigenen Songs löschen.": "You can only delete your own songs.", "Du kannst nur deinen eigenen Song überspringen.": "You can only skip your own song.", "Mehr": "More", "Weniger": "Less", "Nochmal tippen zum Löschen": "Tap again to delete"});
-Object.assign(I18N.vi, {"Du bist als Nächstes dran:": "Tiếp theo là bạn:", "singt:": "đang hát:", "Du kannst nur deine eigenen Songs löschen.": "Bạn chỉ có thể xóa bài của mình.", "Du kannst nur deinen eigenen Song überspringen.": "Bạn chỉ có thể bỏ qua bài của mình.", "Mehr": "Thêm", "Weniger": "Thu gọn", "Nochmal tippen zum Löschen": "Nhấn lần nữa để xóa"});
+Object.assign(I18N.en, {"Du bist als Nächstes dran:": "You're up next:", "singt:": "is singing:", "Du kannst nur deine eigenen Songs löschen.": "You can only delete your own songs.", "Du kannst nur deinen eigenen Song überspringen.": "You can only skip your own song.", "Den Zeit-Regler kannst du nur bei deinem eigenen Song benutzen.": "You can only use the time slider for your own song.", "Mehr": "More", "Weniger": "Less", "Nochmal tippen zum Löschen": "Tap again to delete"});
+Object.assign(I18N.vi, {"Du bist als Nächstes dran:": "Tiếp theo là bạn:", "singt:": "đang hát:", "Du kannst nur deine eigenen Songs löschen.": "Bạn chỉ có thể xóa bài của mình.", "Du kannst nur deinen eigenen Song überspringen.": "Bạn chỉ có thể bỏ qua bài của mình.", "Den Zeit-Regler kannst du nur bei deinem eigenen Song benutzen.": "Bạn chỉ có thể tua bài của mình.", "Mehr": "Thêm", "Weniger": "Thu gọn", "Nochmal tippen zum Löschen": "Nhấn lần nữa để xóa"});
 I18N_RX.push([/^Dein nächster Song ist an Position (\d+), in etwa (\d+) Minuten\.$/, { en: 'Your next song is at position $1, in about $2 minutes.', vi: 'Bài tiếp theo của bạn ở vị trí $1, khoảng $2 phút nữa.' }]);
 Object.assign(I18N.en, {"Abend beenden": "End the evening", "Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus": "Click again: the queue is cleared and all guests leave", "Abend beendet. Danke fürs Singen!": "Evening ended. Thanks for singing!", "Danke fürs Mitsingen!": "Thanks for singing along!", "Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.": "The karaoke evening is over. Your favorites stay saved on this phone.", "Neuem Raum beitreten": "Join a new room"});
 Object.assign(I18N.vi, {"Abend beenden": "Kết thúc buổi hát", "Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus": "Nhấn lần nữa: xóa hàng chờ và tất cả khách rời phòng", "Abend beendet. Danke fürs Singen!": "Buổi hát đã kết thúc. Cảm ơn mọi người!", "Danke fürs Mitsingen!": "Cảm ơn bạn đã hát cùng!", "Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.": "Buổi karaoke đã kết thúc. Các bài yêu thích vẫn được lưu trên điện thoại này.", "Neuem Raum beitreten": "Vào phòng mới"});
