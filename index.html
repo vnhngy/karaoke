@@ -756,7 +756,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-2300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-22-2350';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1046,7 +1046,7 @@ function createController(api, { isHost, people = false }) {
     el.innerHTML = h;
   };
   const mayCtl = x => isHost || state.gctl === 'all' || x.uid === me.nid;   // GUEST_CTL der Bühne
-  const mayDel = x => x.uid === me.nid || (isHost ? HOST_DEL : state.gdel ?? state.gctl) === 'all';   // GUEST_DEL der Bühne
+  const mayDel = x => x.uid === me.nid || (isHost ? HOST_DEL : state.gdel) === 'all';   // GUEST_DEL der Bühne. Läuft dort noch eine alte Version ohne diese Angabe, bleiben fremde Songs gesperrt
   // Gäste-Handy: laufenden Song direkt in der Warteschlange anhalten oder löschen (Löschen zweimal tippen)
   const guestNow = cur => {
     if (isHost) return '<span></span>';
@@ -1223,7 +1223,7 @@ function createController(api, { isHost, people = false }) {
   const gFmt = x => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
   const gTick = () => {
     const p = state.pos, on = !!p && p.d > 0 && (state.status === 'playing' || state.status === 'paused'); $('#g-seekrow', root).hidden = !on;
-    const no = state.gseek === 'own' && state.current?.uid !== me.nid; $('#g-seek', root).disabled = no; $('#g-seekrow', root).classList.toggle('off', no); if (no) gDragS = false;
+    const no = state.gseek !== 'all' && state.current?.uid !== me.nid; $('#g-seek', root).disabled = no; $('#g-seekrow', root).classList.toggle('off', no); if (no) gDragS = false;
     if (!on || gDragS) return;
     const t = Math.min(p.d, p.t + (state.status === 'playing' ? (Date.now() - gAt) / 1000 : 0));
     const sk = $('#g-seek', root); sk.max = Math.floor(p.d); sk.value = Math.floor(t); $('#g-cur', root).textContent = gFmt(t); $('#g-dur', root).textContent = gFmt(p.d);
