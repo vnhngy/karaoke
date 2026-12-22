@@ -423,8 +423,8 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .remote .rt>div+div{margin-top:6px}.remote .gn{color:var(--text);font-weight:600}
 .gbtns{flex:1 1 100%;display:flex;gap:8px}.gbtns[hidden],.gstart[hidden],.remote .btn[hidden]{display:none}
 .gbtns .btn{flex:1 1 auto;min-height:42px;padding:8px 10px;white-space:nowrap}.gstart{flex:1 1 100%}
-#remote .gbtns .btn.sm.armed,.guest .song.q .icon-btn.sm.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
-.guest .song.q:not(.now) .m,.guest .song.q:not(.now) .a{grid-column:3/-1}.guest .song.q .a{gap:8px}.guest .song.q .icon-btn.sm{width:40px;height:40px}.guest .song.q .a:empty{display:none}
+#remote .gbtns .btn.sm.armed,.guest .song.q .btn.sm.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
+.guest .song.q .m,.guest .song.q .a{grid-column:3/-1}.guest .song.q .a{gap:8px}.guest .song.q .icon-btn.sm{width:40px;height:40px}.guest .song.q .a:empty{display:none}.guest .song.q .a .btn{min-height:40px}
 #remote.nx .gnx{color:var(--text);font-size:15px}
 .an-name{font-weight:700;letter-spacing:-.03em;text-shadow:none}
 .overlay{background:#0b0f0d}
@@ -754,7 +754,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-2030';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-22-2050';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1034,21 +1034,31 @@ function createController(api, { isHost, people = false }) {
     if (hist.length) h += `<div class="sect">Zuletzt gesungen</div>` + hist.map(songRow).join('');
     el.innerHTML = h;
   };
+  // Gäste-Handy: laufenden Song direkt in der Warteschlange anhalten oder löschen (Löschen zweimal tippen)
+  const guestNow = cur => {
+    if (isHost) return '<span></span>';
+    if (!(state.gctl || cur.uid === me.nid)) return '<div class="a"></div>';
+    const pp = state.status === 'paused' ? 'Weiter' : state.status === 'countdown' ? 'Jetzt starten' : 'Pause', arm = rmArm === cur.qid;
+    return `<div class="a">${state.gctl ? `<button class="btn sm ghost" type="button" data-a="r-pause">${pp}</button>` : ''}<button class="btn sm ${arm ? 'armed' : 'ghost'}" type="button" data-a="rmnow" data-qid="${cur.qid}">${arm ? 'Wirklich?' : 'Löschen'}</button></div>`;
+  };
+  let queueH = null;
   const renderQueue = () => {
     const el = $('#queue', root), q = state.queue, cur = state.current;
     const canMove = x => isHost ? HOST_MOVE : state.gmove === 'all' || (state.gmove === 'own' && x.uid === me.nid);   // GUEST_MOVE der Bühne
-    let h = '';
+    let h = '', label = '';
     if (cur) {
-      const label = state.status === 'countdown' ? `Gleich: ${state.countdown}s` : state.status === 'paused' ? 'Pausiert' : 'Auf der Bühne';
-      h += `<div class="song q now"><span class="pos">♪</span><img alt="" src="${thumb(cur.video.id)}"><div class="m"><b title="${esc(cur.video.title)}">${esc(listTitle(cur.video.title))}</b><span>${label}</span><span class="singer">${esc(cur.singer)}</span></div><span></span></div>`;
+      label = state.status === 'countdown' ? `Gleich: ${state.countdown}s` : state.status === 'paused' ? 'Pausiert' : 'Auf der Bühne';
+      h += `<div class="song q now"><span class="pos">♪</span><img alt="" src="${thumb(cur.video.id)}"><div class="m"><b title="${esc(cur.video.title)}">${esc(listTitle(cur.video.title))}</b><span class="nowl"></span><span class="singer">${esc(cur.singer)}</span></div>${guestNow(cur)}</div>`;
     }
     const mine = q.findIndex(x => x.uid === me.nid);
     if (!isHost && mine >= 0) h += `<p class="status">Dein nächster Song ist an Position ${mine + 1}${mine && state.started ? ', in etwa ' + (mine * 4 + (cur ? 2 : 0)) + ' Minuten' : ''}.</p>`;
     h += q.map((x, i) => `<div class="song q${isHost && HOST_MOVE ? ' drag' : ''}"${isHost && HOST_MOVE ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos"${isHost && HOST_MOVE ? ' title="Zum Verschieben ziehen"' : ''}>${i + 1}</span><img loading="lazy" alt="" draggable="false" src="${thumb(x.video.id)}"><div class="m"><b title="${esc(x.video.title)}">${esc(listTitle(x.video.title))}</b><span class="singer">${esc(x.singer)}</span></div>
-      <div class="a">${canMove(x) && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button><button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${canMove(x) && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${(isHost || state.gctl || x.uid === me.nid) ? `<button class="icon-btn sm${rmArm === x.qid ? ' armed' : ''}" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : ''}</div></div>`).join('');
+      <div class="a">${canMove(x) && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button><button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${canMove(x) && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${(isHost || state.gctl || x.uid === me.nid) ? rmArm === x.qid ? `<button class="btn sm armed" type="button" data-a="rm" data-qid="${x.qid}">Wirklich?</button>` : `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : ''}</div></div>`).join('');
     if (isHost && HOST_MOVE && q.length > 1) h += `<p class="qhint">Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.</p>`;
     if (!cur && !q.length) h = `<div class="empty"><b>Noch niemand dran</b>Such dir einen Song aus, du kannst gleich loslegen.</div>`;
-    el.innerHTML = h;
+    // Nur bei Änderungen neu aufbauen: sonst verschwindet ein Knopf genau unter dem Finger (Countdown, Herzschlag) und der Tipp geht verloren
+    if (h !== queueH) { queueH = h; el.innerHTML = h; }
+    const nl = $('.nowl', el); if (nl && nl.dataset.t !== label) { nl.dataset.t = label; nl.textContent = label; }
     const badge = $('.badge', root), n = q.length;
     badge.hidden = !n; badge.textContent = n;
   };
@@ -1113,12 +1123,13 @@ function createController(api, { isHost, people = false }) {
       else if (a === 'r-start') gsend('start');
     }
     else if (a === 'home') goHome();
-    else if (a === 'rm') {
-      const qid = b.dataset.qid;   // fremder Song am Gäste-Handy: zweimal tippen
-      if (!isHost && rmArm !== qid && state.queue.find(x => x.qid === qid)?.uid !== me.nid) {
+    else if (a === 'rm' || a === 'rmnow') {
+      const qid = b.dataset.qid;   // fremder oder laufender Song am Gäste-Handy: zweimal tippen
+      if (!isHost && rmArm !== qid && (a === 'rmnow' || state.queue.find(x => x.qid === qid)?.uid !== me.nid)) {
         rmArm = qid; clearTimeout(rmArmT); rmArmT = setTimeout(() => { rmArm = ''; renderQueue(); }, 4000); renderQueue(); toast('Nochmal tippen zum Löschen'); return;
       }
-      clearTimeout(rmArmT); rmArm = ''; api.remove(qid);
+      clearTimeout(rmArmT); rmArm = ''; renderQueue();
+      if (a === 'rmnow') { if (state.current?.qid === qid) gsend('skip'); } else api.remove(qid);
     }
     else if (a === 'mv') api.move?.(b.dataset.qid, b.dataset.dir);
     else if (a === 'more') {
