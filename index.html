@@ -321,7 +321,8 @@ body:has(.topbar) .langchip.fab,body:has(.ghead) .langchip.fab{display:none}
 .breakhead span{color:var(--muted)}
 .breakhead[hidden]{display:none}
 #b-brk{white-space:nowrap}
-#b-brk[hidden]{display:none}
+#b-brk[hidden],#b-vsave[hidden]{display:none}
+#b-vsave{white-space:nowrap}
 .stage.brk .steps,.stage.brk #roomstate{display:none}
 #b-brk.on{background:var(--accent);color:#000;border-color:var(--accent)}
 .person{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
@@ -1023,7 +1024,7 @@ function createController(api, { isHost, people = false }) {
 let HID = null;
 function startHost() {
   if (!HID) { makeIdentity(sessionStorage, 'kc_hostid').then(id => { HID = id; startHost(); }, () => { $('#app').innerHTML = '<div class="center"><div class="card"><h1 class="display">Browser zu alt</h1><p class="muted">Bitte Chrome, Edge oder die KaraPro-App in einer aktuellen Version nutzen.</p></div></div>'; }); return; }
-  const H = { brk: false, started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: (() => { if (!LS.get('kc_cd10', 0)) { LS.set('kc_cd10', 1); if (LS.get('kc_cd', 20) === 20) LS.set('kc_cd', 10); } return LS.get('kc_cd', 10); })(), vol: LS.get('kc_vol', 100), stats: LS.get('kc_stats', {}), pop: LS.get('kc_pop', {}) };
+  const H = { brk: false, started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: (() => { if (!LS.get('kc_cd10', 0)) { LS.set('kc_cd10', 1); if (LS.get('kc_cd', 20) === 20) LS.set('kc_cd', 10); } return LS.get('kc_cd', 10); })(), vol: LS.get('kc_vol', 100), base: LS.get('kc_vol', 100), base0: 0, off: 0, svol: LS.get('kc_songvol', {}), stats: LS.get('kc_stats', {}), pop: LS.get('kc_pop', {}) };
   const users = new Map();
   if (TV) { tvListen(null); setTimeout(tvYtHint, 1500); }
   const admins = new Map();   // Tablet-Fernbedienungen (mit gültigem Schlüssel)
@@ -1083,6 +1084,7 @@ function startHost() {
       <div class="nowbar">
         <div class="t"><b id="now-t">Noch nichts in der Warteschlange</b><span id="now-s">Scannt den QR-Code und sucht euch Songs aus.</span></div>
         <input type="range" id="b-vol" min="0" max="100" step="5" aria-label="Lautstärke" title="Lautstärke">
+        <button class="btn sm ghost" id="b-vsave" type="button" title="Dieser Song startet beim nächsten Mal mit dieser Lautstärke" hidden>Lautstärke merken</button>
         <button class="btn sm ghost" id="b-brk" type="button" hidden>Pause nach diesem Song</button>
         <button class="icon-btn" id="b-pp" aria-label="Pause / Weiter">${ico('pause')}</button>
         <button class="icon-btn" id="b-skip" aria-label="Überspringen">${ico('skip')}</button>
@@ -1227,7 +1229,7 @@ function startHost() {
     if (!admins.size || !ready) return;
     let t = 0, d = 0; try { if (!H.ext && (H.status === 'playing' || H.status === 'paused')) { d = player.getDuration() || 0; t = player.getCurrentTime() || 0; } } catch {}
     const now = Date.now();
-    admins.forEach((a, id) => { if (now - a.seen > 20000) { admins.delete(id); return; } net.send({ t: 'adm-info', to: id, users: guestList(), pos: { t, d }, vol: H.vol, code }); });
+    admins.forEach((a, id) => { if (now - a.seen > 20000) { admins.delete(id); return; } net.send({ t: 'adm-info', to: id, users: guestList(), pos: { t, d }, vol: H.vol, vs: canSaveVol(), code }); });
   }
   setInterval(adminInfo, 1000);
   function kickGuest(uid) {
@@ -1243,6 +1245,7 @@ function startHost() {
     if (a === 'pause') doPause();
     else if (a === 'skip') startNext();
     else if (a === 'vol') setVol(+d.v || 0);
+    else if (a === 'volsave') saveSongVol();
     else if (a === 'seek') { try { player.seekTo(Math.max(0, +d.v || 0), true); } catch {} }
     else if (a === 'start') startSession();
     else if (a === 'brk') toggleBreak();
@@ -1376,7 +1379,7 @@ function startHost() {
 
   /* Ablauf: Countdown -> Song -> nächster */
   function startNext() {
-    clearInterval(cdTimer); playGen++;
+    clearInterval(cdTimer); playGen++; songVol(null);
     try { player?.stopVideo(); } catch {}   // alter Song sofort aus, auch beim Überspringen
     if (H.ext) { H.ext = false; $('#stage').classList.remove('ext'); window.karaokeDesktop?.stopExternal(); }
     if (!H.queue.length || !H.started) { H.current = null; H.status = 'idle'; H.countdown = 0; try { player?.stopVideo(); } catch {} broadcast(); return; }
@@ -1405,6 +1408,7 @@ function startHost() {
         const f = oc.cloneNode(true); f.removeAttribute('id'); f.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); f.classList.add('ov-fade'); f.style.display = 'flex';
         f.querySelector('.cdring')?.remove(); const k = f.querySelector('.hintline'); if (k) k.textContent = 'Jetzt singt';
         st.appendChild(f); setTimeout(() => f.remove(), 4400); } }
+    songVol(H.current.video.id);
     H.status = 'playing'; H.countdown = 0; broadcast();
     // Große Ansage „Jetzt singt“ auf Vinhs Wunsch entfernt: der Name steht schon im Countdown-Bild („Mach dich bereit“)
     const ok = await Promise.race([ytReady.then(() => true), new Promise(r => setTimeout(() => r(false), 15000))]);
@@ -1479,6 +1483,7 @@ function startHost() {
     { const sb = $('#b-start'); sb.hidden = H.started; if (!H.started) { const w = H.brk ? 'Weiter singen' : 'Session starten'; sb.textContent = s.queue.length ? `${w} (${s.queue.length} ${s.queue.length === 1 ? 'Song' : 'Songs'})` : w; } }
     $('#breakhead').hidden = !(H.brk && !H.started); st.classList.toggle('brk', H.brk && !H.started);
     { const bb = $('#b-brk'), on = !!c && s.status !== 'idle'; bb.hidden = !(on && (H.started || H.brk)); bb.textContent = H.brk ? 'Pause aufheben' : 'Pause nach diesem Song'; bb.classList.toggle('on', H.brk); }
+    $('#b-vsave').hidden = !canSaveVol();
     { const cs = $('#cb-singer'); cs.hidden = !(c && (s.status === 'playing' || s.status === 'countdown')); if (c) cs.textContent = '♪ ' + c.singer; }
     $('#now-s').textContent = c ? `${c.singer} singt${s.queue.length ? ' · danach ' + s.queue[0].singer : ''}` : 'Scannt den QR-Code und sucht euch Songs aus.';
     { const pp = $('#b-pp'), lb = s.status === 'countdown' ? 'Jetzt starten' : s.status === 'paused' ? 'Weiter' : 'Pause';
@@ -1508,8 +1513,26 @@ function startHost() {
     }
     skipArm = 0; $('#b-skip').classList.remove('armed'); startNext();
   };
+  // Lautstärke pro Song: H.base ist die normale Lautstärke, H.off der gemerkte Unterschied für den laufenden Song.
+  // Gemerkt wird nur auf Knopfdruck; danach geht es beim nächsten Song wieder mit der normalen Lautstärke weiter.
+  const clampV = v => Math.max(0, Math.min(100, Math.round(v)));
+  function songVol(id) {
+    H.off = (id && +H.svol[id]?.o) || 0; H.base0 = H.base; H.vol = clampV(H.base + H.off); $('#b-vol').value = H.vol;
+    try { player.setVolume(H.vol); } catch {}
+  }
+  const canSaveVol = () => (H.status === 'playing' || H.status === 'paused') && !!H.current && H.vol !== clampV(H.base0 + H.off);
+  function saveSongVol() {
+    if (!canSaveVol()) return;
+    const id = H.current.video.id, o = H.vol - H.base0;
+    if (o) H.svol[id] = { o, t: Date.now() }; else delete H.svol[id];
+    const ks = Object.keys(H.svol); if (ks.length > 300) ks.sort((a, b) => H.svol[a].t - H.svol[b].t).slice(0, ks.length - 300).forEach(k => delete H.svol[k]);
+    LS.set('kc_songvol', H.svol);
+    H.off = o; H.base = H.base0; LS.set('kc_vol', H.base);
+    toast('Lautstärke für diesen Song gemerkt'); broadcast(); adminInfo();
+  }
+  $('#b-vsave').onclick = saveSongVol;
   function setVol(v) {
-    H.vol = Math.max(0, Math.min(100, Math.round(v))); LS.set('kc_vol', H.vol); $('#b-vol').value = H.vol;
+    const n = clampV(v); H.base = clampV(H.base + n - H.vol); H.vol = n; LS.set('kc_vol', H.base); $('#b-vol').value = H.vol;
     try { player.setVolume(H.vol); } catch {}
     broadcast();
   }
@@ -1931,6 +1954,7 @@ function buildRemote(code, key, net, pending, seen) {
             <button class="btn ghost" id="r-skip">Überspringen</button>
           </div>
           <div class="rvol"><button class="icon-btn" id="r-vd" aria-label="Leiser">−</button><input type="range" id="r-vol" min="0" max="100" step="5" aria-label="Lautstärke"><button class="icon-btn" id="r-vu" aria-label="Lauter">+</button><span id="r-vn">100</span></div>
+          <button class="btn sm ghost" id="r-vsave" type="button" hidden>Lautstärke für diesen Song merken</button>
           <div class="rbtns">
             <button class="btn" id="r-start">Session starten</button>
             <button class="btn ghost" id="r-brk">Pause nach diesem Song</button>
@@ -2001,6 +2025,7 @@ function buildRemote(code, key, net, pending, seen) {
   const setV = v => { v = Math.max(0, Math.min(100, Math.round(v))); vol.value = v; $('#r-vn').textContent = v; cmd('vol', { v }); };
   vol.oninput = () => { dragVol = true; $('#r-vn').textContent = vol.value; };
   vol.onchange = () => { setV(+vol.value); setTimeout(() => { dragVol = false; }, 600); };
+  $('#r-vsave').onclick = () => { $('#r-vsave').hidden = true; cmd('volsave'); toast('Lautstärke für diesen Song gemerkt'); };
   $('#r-vd').onclick = () => setV(+vol.value - 10);
   $('#r-vu').onclick = () => setV(+vol.value + 10);
   const sk = $('#r-seek');
@@ -2017,7 +2042,7 @@ function buildRemote(code, key, net, pending, seen) {
   render();
   return {
     state(s) { st = s || st; ctl.update(st); render(); },
-    info(d) { pos = d.pos || pos; if (!dragVol) { vol.value = d.vol; $('#r-vn').textContent = d.vol; } const u = d.users || []; ctl.setPeople(u); const k = JSON.stringify(u); if (k !== JSON.stringify(lastUsers)) { lastUsers = u; renderGuestsR(u); } renderPos(); }
+    info(d) { pos = d.pos || pos; $('#r-vsave').hidden = !d.vs; if (!dragVol) { vol.value = d.vol; $('#r-vn').textContent = d.vol; } const u = d.users || []; ctl.setPeople(u); const k = JSON.stringify(u); if (k !== JSON.stringify(lastUsers)) { lastUsers = u; renderGuestsR(u); } renderPos(); }
   };
 }
 
@@ -2075,6 +2100,8 @@ const I18N_RX = [
   [/^Suchlimit heute: etwa (.+) von 10\.000 genutzt \(eine Suche kostet 100\)\.$/, { en: 'Search limit today: about $1 of 10,000 used (one search costs 100).', vi: 'Giới hạn tìm kiếm hôm nay: đã dùng khoảng $1 / 10.000 (mỗi lần tìm tốn 100).' }],
   [/^\. Prüfe: Läuft KaraPro am PC und zeigt sie genau diesen Code\?$/, { en: '. Check: is KaraPro running on the PC and showing exactly this code?', vi: '. Kiểm tra: KaraPro có đang chạy trên máy tính và hiện đúng mã này không?' }],
 ];
+Object.assign(I18N.en, {"Lautstärke merken": "Remember volume", "Lautstärke für diesen Song merken": "Remember volume for this song", "Lautstärke für diesen Song gemerkt": "Volume saved for this song", "Dieser Song startet beim nächsten Mal mit dieser Lautstärke": "Next time this song starts at this volume"});
+Object.assign(I18N.vi, {"Lautstärke merken": "Nhớ âm lượng", "Lautstärke für diesen Song merken": "Nhớ âm lượng cho bài này", "Lautstärke für diesen Song gemerkt": "Đã lưu âm lượng cho bài này", "Dieser Song startet beim nächsten Mal mit dieser Lautstärke": "Lần sau bài này sẽ phát với âm lượng này"});
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
   const m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2]; if (!core) return t;
