@@ -969,7 +969,8 @@ function createController(api, { isHost, people = false }) {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a, v = vmap.get(b.dataset.id);
     if (a === 'tab') showTab(b.dataset.t);
-    else if (a === 'sing' && v) { Promise.resolve(api.add(v)).then(ok => { if (ok !== false) pushHist(v); }); }
+    else if (a === 'badok') { badSong = ''; updateRemote(); }
+    else if (a === 'sing' && v) { Promise.resolve(api.add(v)).then(ok => { if (ok !== false) { pushHist(v); badSong = ''; updateRemote(); } }); }
     else if (a === 'pl' && v) {
       if (inPl(v.id)) playlist = playlist.filter(x => x.id !== v.id); else playlist.push(v);
       savePl(); renderPl(); renderResults(); renderSuggest();
@@ -1007,8 +1008,14 @@ function createController(api, { isHost, people = false }) {
       else results.innerHTML = '<div class="empty"><b>Nichts gefunden</b>Keine Karaoke-Videos dazu. Probier einen anderen Suchbegriff.</div>';
     } catch (err) { if (my !== searchN) return; results.innerHTML = `<div class="empty"><b>Das hat nicht geklappt</b>${esc(err.message)}</div>`; }
   });
+  let badSong = '';
   const updateRemote = () => {
     const rm = $('#remote', root); if (isHost) { rm.hidden = true; return; }
+    if (badSong) {   // eigener Song ließ sich nicht abspielen: bleibt stehen, bis man OK tippt oder einen neuen wählt
+      rm.hidden = false; rm.classList.remove('nx');
+      const h = 'Lässt sich nicht abspielen: <b>' + esc(badSong) + '</b><br><span>Bitte such eine andere Version.</span> <button class="btn sm ghost" type="button" data-a="badok" style="margin-top:8px">OK</button>', rt = $('#remote-t', root);
+      if (rt.dataset.h !== h) { rt.dataset.h = h; rt.innerHTML = h; } return;
+    }
     const c = state.current, mine = !!(c && c.uid === me.nid && state.status !== 'idle');
     // Als Nächstes dran: bleibt in jedem Reiter sichtbar stehen (iPhones können im Browser nicht vibrieren)
     const nx = !mine && state.queue[0]?.uid === me.nid ? state.queue[0] : null;
@@ -1031,7 +1038,7 @@ function createController(api, { isHost, people = false }) {
     if (pplKick !== uid || Date.now() > pplKickT) { pplKick = uid; pplKickT = Date.now() + 4000; renderPeople(); setTimeout(() => { if (pplKick === uid && Date.now() > pplKickT) { pplKick = ''; renderPeople(); } }, 4100); return; }
     pplKick = ''; api.kick(uid); toast('Gast entfernt');
   });
-  return { el: root, setPeople(list) { const k = JSON.stringify(list); if (k === JSON.stringify(ppl)) return; ppl = list; renderPeople(); }, update(s) { if (dragging) { pendingState = s; return; } state = s; renderQueue(); renderSuggest(); renderJoinPane(); updateRemote(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }, showTab };
+  return { el: root, badVideo(t) { badSong = String(t).slice(0, 140); updateRemote(); }, setPeople(list) { const k = JSON.stringify(list); if (k === JSON.stringify(ppl)) return; ppl = list; renderPeople(); }, update(s) { if (dragging) { pendingState = s; return; } state = s; renderQueue(); renderSuggest(); renderJoinPane(); updateRemote(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }, showTab };
 }
 
 /* ---------- Host ---------- */
@@ -1040,6 +1047,21 @@ function startHost() {
   if (!HID) { makeIdentity(sessionStorage, 'kc_hostid').then(id => { HID = id; startHost(); }, () => { $('#app').innerHTML = '<div class="center"><div class="card"><h1 class="display">Browser zu alt</h1><p class="muted">Bitte Chrome, Edge oder die KaraPro-App in einer aktuellen Version nutzen.</p></div></div>'; }); return; }
   const H = { brk: false, started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: (() => { if (!LS.get('kc_cd10', 0)) { LS.set('kc_cd10', 1); if (LS.get('kc_cd', 20) === 20) LS.set('kc_cd', 10); } return LS.get('kc_cd', 10); })(), vol: LS.get('kc_vol', 100), base: LS.get('kc_vol', 100), base0: 0, off: 0, svol: LS.get('kc_songvol', {}), stats: LS.get('kc_stats', {}), pop: LS.get('kc_pop', {}) };
   const users = new Map();
+  // Videos, die sich nicht einbetten lassen: merken (30 Tage), aus der Suche nehmen und nicht nochmal annehmen.
+  // Scheitern drei verschiedene hintereinander, liegt es nicht an den Videos: dann nichts davon merken.
+  let bad = LS.get('kc_bad', {}), badRun = [];
+  const isBad = id => !!bad[id] && Date.now() - bad[id] < 30 * 864e5;
+  function markBad(item) {
+    const id = item.video.id; if (!badRun.includes(id)) badRun.push(id);
+    if (badRun.length >= 3) badRun.forEach(x => delete bad[x]); else bad[id] = Date.now();
+    const ks = Object.keys(bad); if (ks.length > 300) ks.sort((a, b) => bad[a] - bad[b]).slice(0, ks.length - 300).forEach(k => delete bad[k]);
+    LS.set('kc_bad', bad);
+    // nicht als gesungen zählen
+    if (H.stats[item.singer] > 0) { H.stats[item.singer]--; if (!H.stats[item.singer]) delete H.stats[item.singer]; LS.set('kc_stats', H.stats); }
+    if (H.pop[id]) { if (--H.pop[id].c < 1) delete H.pop[id]; LS.set('kc_pop', H.pop); }
+    users.forEach((u, k) => { if (u.uid === item.uid) net.send({ t: 'err', to: k, bad: item.video.title, msg: 'Dein Song lässt sich nicht abspielen. Bitte such eine andere Version.' }); });
+  }
+  const findSongs = async (q, page, guest) => { const r = await ytSearch(q, page, guest); return parseId(q) ? r : { ...r, items: r.items.filter(v => !isBad(v.id)) }; };
   if (TV) { tvListen(null); setTimeout(tvYtHint, 1500); }
   const admins = new Map();   // Tablet-Fernbedienungen (mit gültigem Schlüssel)
   const sec = hostSec(HID, () => code);
@@ -1130,7 +1152,7 @@ function startHost() {
   // Controller rechts
   const api = {
     roomCode: () => code,
-    search: ytSearch,
+    search: findSongs,
     add: v => { const r = addToQueue(v, myName(), me.nid); if (!r.ok) toast(r.msg); else toast('In der Warteschlange'); return r.ok; },
     remove: qid => removeFromQueue(qid, null),
     move: (qid, dir) => moveInQueue(qid, dir),
@@ -1213,7 +1235,7 @@ function startHost() {
     u.seen = Date.now();
     if (d.t === 'search') {
       if (!searchOk(u.uid)) { reply({ t: 'results', rid: d.rid, error: 'Zu viele Suchen auf einmal. Warte kurz und versuch es dann nochmal.' }); return; }
-      try { const r = await ytSearch(String(d.q || '').slice(0, 200), String(d.page || '').slice(0, 120), true); reply({ t: 'results', rid: d.rid, items: r.items, next: r.next }); }
+      try { const r = await findSongs(String(d.q || '').slice(0, 200), String(d.page || '').slice(0, 120), true); reply({ t: 'results', rid: d.rid, items: r.items, next: r.next }); }
       catch (err) { reply({ t: 'results', rid: d.rid, error: err.message }); }
     } else if (d.t === 'add') {
       if (!String(d.name || '').trim()) { reply({ t: 'err', msg: 'Bitte gib zuerst deinen Namen ein.' }); return; }
@@ -1270,7 +1292,7 @@ function startHost() {
     else if (a === 'kick') kickGuest(String(d.uid || ''));
     else if (a === 'add') { const v = cleanVideo(d.video); if (!v) return; const r = addToQueue(v, String(d.name || 'Host').slice(0, 20) || 'Host', String(d.uid || 'host').slice(0, 32)); reply(r.ok ? { t: 'ok', msg: 'In der Warteschlange' } : { t: 'err', msg: r.msg }); }
     else if (a === 'search') {
-      try { const r = await ytSearch(String(d.q || '').slice(0, 200), String(d.page || '').slice(0, 120)); reply({ t: 'results', rid: d.rid, items: r.items, next: r.next }); }
+      try { const r = await findSongs(String(d.q || '').slice(0, 200), String(d.page || '').slice(0, 120)); reply({ t: 'results', rid: d.rid, items: r.items, next: r.next }); }
       catch (err) { reply({ t: 'results', rid: d.rid, error: err.message }); }
     }
     setTimeout(adminInfo, 150);
@@ -1294,6 +1316,7 @@ function startHost() {
   }
 
   function addToQueue(video, singer, uid) {
+    if (isBad(video.id)) return { ok: false, msg: 'Dieses Video lässt sich nicht abspielen. Bitte such eine andere Version.' };
     if (H.queue.filter(x => x.uid === uid).length >= 10) return { ok: false, msg: 'Maximal 10 Songs gleichzeitig in der Warteschlange.' };
     const item = { qid: rid(), video, singer, uid };
     let at = H.queue.length;
@@ -1447,7 +1470,7 @@ function startHost() {
             onReady: res,
             onStateChange: e => {
               if (TV) { clearTimeout(slowT); if (e.data === 3) slowT = setTimeout(slowNet, 2500); }
-              if (e.data === 1) { try { player.setVolume(H.vol); } catch {} noCaps(); setTimeout(noCaps, 1500); }
+              if (e.data === 1) { badRun = []; try { player.setVolume(H.vol); } catch {} noCaps(); setTimeout(noCaps, 1500); }
               if (e.data === 0) startNext();
               else if (e.data === 1 && H.status === 'paused') { H.status = 'playing'; broadcast(); }
               else if (e.data === 2 && H.status === 'playing') { H.status = 'paused'; broadcast(); }
@@ -1457,6 +1480,7 @@ function startHost() {
               if (window.karaokeDesktop && [100, 101, 150, 153].includes(e.data) && H.current) {
                 H.ext = true; H.status = 'playing'; broadcast(); $('#stage').classList.add('ext'); sendBounds(); window.karaokeDesktop.playExternal(H.current.video.id); return;
               }
+              if ([100, 101, 150].includes(e.data) && H.current) markBad(H.current);
               toast('Dieses Video lässt sich nicht einbetten. Nächster Song.'); startNext();
             }
           }
@@ -1844,7 +1868,7 @@ function renderGuest(code) {
     }
     else if (d.t === 'results') { const p = pending.get(d.rid); if (p) { pending.delete(d.rid); d.error ? p.rej(new Error(String(d.error))) : p.res({ items: (Array.isArray(d.items) ? d.items : []).map(cleanVideo).filter(Boolean), next: String(d.next || '') }); } }
     else if (d.t === 'added' || (d.t === 'err' && d.rid)) { const p = adds.get(d.rid); if (p) { adds.delete(d.rid); p(d.t === 'added'); } if (d.t === 'err') toast(d.msg); }
-    else if (d.t === 'err') toast(d.msg);
+    else if (d.t === 'err') { toast(d.msg); if (d.bad) ctl.badVideo(d.bad); }
     else if (d.t === 'ended' && !kicked) {
       kicked = true; try { net.close(); } catch {} LS.set('kc_last_room', '');
       $('#app').innerHTML = `<div class="center"><div class="card"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><h1 class="display">Danke fürs Mitsingen!</h1><p class="muted">Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.</p><a class="btn ghost" style="text-decoration:none" href="${esc(location.pathname)}?j=1">Neuem Raum beitreten</a></div></div>`;
@@ -2143,6 +2167,8 @@ Object.assign(I18N.vi, {"Du bist als Nächstes dran:": "Tiếp theo là bạn:"}
 I18N_RX.push([/^Dein nächster Song ist an Position (\d+), in etwa (\d+) Minuten\.$/, { en: 'Your next song is at position $1, in about $2 minutes.', vi: 'Bài tiếp theo của bạn ở vị trí $1, khoảng $2 phút nữa.' }]);
 Object.assign(I18N.en, {"Abend beenden": "End the evening", "Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus": "Click again: the queue is cleared and all guests leave", "Abend beendet. Danke fürs Singen!": "Evening ended. Thanks for singing!", "Danke fürs Mitsingen!": "Thanks for singing along!", "Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.": "The karaoke evening is over. Your favorites stay saved on this phone.", "Neuem Raum beitreten": "Join a new room"});
 Object.assign(I18N.vi, {"Abend beenden": "Kết thúc buổi hát", "Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus": "Nhấn lần nữa: xóa hàng chờ và tất cả khách rời phòng", "Abend beendet. Danke fürs Singen!": "Buổi hát đã kết thúc. Cảm ơn mọi người!", "Danke fürs Mitsingen!": "Cảm ơn bạn đã hát cùng!", "Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.": "Buổi karaoke đã kết thúc. Các bài yêu thích vẫn được lưu trên điện thoại này.", "Neuem Raum beitreten": "Vào phòng mới"});
+Object.assign(I18N.en, {"Dein Song lässt sich nicht abspielen. Bitte such eine andere Version.": "Your song can't be played. Please pick another version.", "Dieses Video lässt sich nicht abspielen. Bitte such eine andere Version.": "This video can't be played. Please pick another version.", "Lässt sich nicht abspielen:": "Can't be played:", "Bitte such eine andere Version.": "Please pick another version."});
+Object.assign(I18N.vi, {"Dein Song lässt sich nicht abspielen. Bitte such eine andere Version.": "Không phát được bài của bạn. Hãy chọn phiên bản khác.", "Dieses Video lässt sich nicht abspielen. Bitte such eine andere Version.": "Không phát được video này. Hãy chọn phiên bản khác.", "Lässt sich nicht abspielen:": "Không phát được:", "Bitte such eine andere Version.": "Hãy chọn phiên bản khác."});
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
   const m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2]; if (!core) return t;
