@@ -298,6 +298,9 @@ body:has(.topbar) .langchip.fab,body:has(.ghead) .langchip.fab{display:none}
 .rcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:12px}
 .rnow #r-title{font:700 22px/1.25 var(--display)}
 .tv :focus{outline:3px solid var(--accent)!important;outline-offset:3px;box-shadow:0 0 0 6px rgba(53,227,139,.25)!important}
+/* TV-Box (oft nur 960×540 Pixel): QR und Schlüsselfeld nebeneinander, Startbild passt ganz ins Bild */
+.tvgate{grid-template-columns:minmax(0,440px) minmax(0,440px);justify-content:center;gap:24px}
+@media (max-width:1100px){.tv #ov-idle>*{zoom:.62}}
 .rjoin{flex-direction:row;align-items:center;gap:18px}.rjoin img{width:200px;height:200px;border-radius:14px;background:#fff;padding:8px;flex:none}.rjoin .rcode{display:block;font:700 44px/1.1 var(--code);letter-spacing:.08em;color:#fff;margin:4px 0 8px}
 @media (max-width:520px){.rjoin{flex-direction:column;text-align:center}}
 .rnow #r-singer{color:var(--accent);font-weight:700}
@@ -714,7 +717,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-1030';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-22-1200';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -2373,7 +2376,12 @@ if (TV) addEventListener('keydown', e => {
     const d = Math.max(0, main) + side * 2.5;
     if (d < bestD) { bestD = d; best = el; }
   }
-  if (best) { best.focus(); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  if (best) { best.focus(); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); return; }
+  // Kein Knopf mehr in dieser Richtung: weiter scrollen, damit auch Texte und QR-Codes am Rand erreichbar sind
+  if (dir[1]) for (let el = a; el; el = el.parentElement) {
+    const max = el.scrollHeight - el.clientHeight;
+    if (max > 1 && (el === document.scrollingElement || /auto|scroll/.test(getComputedStyle(el).overflowY)) && (dir[1] < 0 ? el.scrollTop > 0 : el.scrollTop < max - 1)) { el.scrollBy({ top: dir[1] * el.clientHeight * .5 }); break; }
+  }
 }, true);
 
 /* ---------- Schlüssel für den PC (Host) ----------
@@ -2530,7 +2538,7 @@ function hostGate(start) {
   const check = k => fetch(SB_URL + '/rest/v1/rpc/karapro_check_key', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ k, dev }) })
     .then(r => { if (!r.ok) throw new Error('net'); return r.json(); });
   const lock = (msg) => {
-    $('#app').innerHTML = `<div class="center"${TV ? ' style="flex-direction:row;gap:24px;flex-wrap:wrap"' : ''}>${TV ? `<div class="card tvsetup" style="align-items:center;text-align:center"><h2 class="display">Am Handy einrichten</h2><img id="tvs-qr" alt="QR-Code zum Einrichten" width="220" height="220" style="background:#fff;border-radius:14px;padding:8px"><p class="muted">QR-Code mit dem Handy scannen und dort die Schlüssel eintippen. Das geht schneller als mit der Fernbedienung.</p><p class="muted" style="font-size:13px">Einrichtungs-Code: <b data-notr>${esc(fmtSetup(setupCode()))}</b></p></div>` : ''}<form class="card" id="kf" autocomplete="off">
+    $('#app').innerHTML = `<div class="center${TV ? ' tvgate' : ''}">${TV ? `<div class="card tvsetup" style="align-items:center;text-align:center"><h2 class="display">Am Handy einrichten</h2><img id="tvs-qr" alt="QR-Code zum Einrichten" width="220" height="220" style="background:#fff;border-radius:14px;padding:8px"><p class="muted">QR-Code mit dem Handy scannen und dort die Schlüssel eintippen. Das geht schneller als mit der Fernbedienung.</p><p class="muted" style="font-size:13px">Einrichtungs-Code: <b data-notr>${esc(fmtSetup(setupCode()))}</b></p></div>` : ''}<form class="card" id="kf" autocomplete="off">
       <span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
       <h1 class="display">KaraPro freischalten</h1>
       <p class="muted">Gib deinen persönlichen Schlüssel ein. Du musst das nur einmal machen.</p>
