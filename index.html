@@ -303,6 +303,14 @@ body:has(.topbar) .langchip.fab,body:has(.ghead) .langchip.fab{display:none}
 .tvpad{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}.tvpad .btn{padding:9px 0;font-size:18px}.tvpad [data-d=x]{grid-column:span 2}
 .tv #player,.tv #player iframe{width:var(--pw,100%);height:var(--ph,100%);inset:0 auto auto 0;transform-origin:0 0}
 .tv .stage>#player,.tv .stage>:not(#player)>#player{transform:scale(var(--ps,1))}
+/* TV-Box: Hinweise klein ganz oben rechts, damit sie den Songtext nicht verdecken */
+.tv .upcard,.tv .qnote{width:auto;max-width:clamp(150px,22vw,300px);min-height:0;padding:5px 11px 5px 9px;gap:7px;border-radius:10px;border-left-width:2px}
+.tv .upcard{top:8px;right:8px}.tv .qnote-wrap{top:8px;right:8px;max-width:none;align-items:flex-end;gap:5px}.tv.upon .qnote-wrap{top:54px}
+.tv .qnote img,.tv .qj-ic,.tv .qj-top,.tv .uc-song,.tv .qn-title{display:none}
+.tv .uc-tag,.tv .qnote .qn-tag{font-size:10px;line-height:1.2}
+.tv .uc-name,.tv .qnote .qn-name,.tv .qj-msg{font:700 13px/1.2 var(--body);margin:0;opacity:1;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv .qnote>div{min-width:0}
+.tv .uc-ring{height:28px}.tv .upcard.count .uc-ring{width:28px}.tv .uc-ring svg{width:28px;height:28px}.tv .uc-num{font-size:12px}
 /* TV-Boxen sind schwach: keine Bewegungen, Unschärfen und Schatten, damit das Video mehr Leistung bekommt */
 .tv *,.tv *::before,.tv *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important}
 .tv :not(:focus){box-shadow:none!important}
@@ -723,7 +731,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-1430';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-22-1510';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -1370,7 +1378,7 @@ function startHost() {
   // Hinweis oben rechts: neuer Song mit Titel, darunter der Name der Person
   function notifyAdded(item, at, tag, ms = 6000) {
     // Normal in der oberen Leiste zwischen „verbunden“ und Sprache; im Vollbild wie früher oben rechts
-    const host = document.fullscreenElement || document.getElementById('qslot') || document.body;
+    const host = document.fullscreenElement || (!TV && document.getElementById('qslot')) || document.body;
     let w = host.querySelector(':scope > .qnote-wrap');
     if (!w) { w = document.createElement('div'); w.className = 'qnote-wrap'; w.setAttribute('aria-live', 'polite'); host.appendChild(w); }
     const n = document.createElement('div'); n.className = 'qnote';
@@ -1382,7 +1390,7 @@ function startHost() {
   // Kleiner Hinweis oben, wenn während eines Songs jemand neu beitritt (QR, Link oder Code)
   function notifyJoin(name) {
     if (H.status === 'idle') return;
-    const host = document.fullscreenElement || document.getElementById('qslot') || document.body;
+    const host = document.fullscreenElement || (!TV && document.getElementById('qslot')) || document.body;
     let w = host.querySelector(':scope > .qnote-wrap');
     if (!w) { w = document.createElement('div'); w.className = 'qnote-wrap'; w.setAttribute('aria-live', 'polite'); host.appendChild(w); }
     const n = document.createElement('div'); n.className = 'qnote qjoin';
@@ -1400,9 +1408,10 @@ function startHost() {
       upEl.innerHTML = `<div class="uc-ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="uc-bg" cx="20" cy="20" r="17"/><circle class="uc-fg" cx="20" cy="20" r="17"/></svg><b class="uc-num"></b></div>
         <div class="uc-txt"><div class="uc-tag"></div><div class="uc-name"></div><div class="uc-song"></div></div>`;
       // Normal oben in der Mitte der Kopfleiste (zwischen „verbunden“ und Sprache), im Vollbild oben rechts
-      (document.fullscreenElement || document.getElementById('qslot') || document.body).appendChild(upEl);
+      (document.fullscreenElement || (!TV && document.getElementById('qslot')) || document.body).appendChild(upEl);
       requestAnimationFrame(() => requestAnimationFrame(() => upEl?.classList.add('in')));
     }
+    document.documentElement.classList.add('upon');
     upEl.classList.toggle('count', mode === 'count');
     upEl.querySelector('.uc-tag').textContent = mode === 'count' ? 'Gleich dran' : 'Gleich als Nächstes';
     upEl.querySelector('.uc-name').textContent = item.singer;
@@ -1420,7 +1429,7 @@ function startHost() {
     }
   }
   function upHide() {
-    const el = upEl; upEl = null; upCountKey = ''; if (!el) return;
+    const el = upEl; upEl = null; upCountKey = ''; document.documentElement.classList.remove('upon'); if (!el) return;
     el.classList.remove('in'); el.classList.add('leave'); setTimeout(() => el.remove(), 700);
   }
   setInterval(() => {
@@ -1530,10 +1539,10 @@ function startHost() {
     });
   }
 
-  // TV-Box: YouTube wählt die Auflösung nach der Größe des Players. Darum klein anlegen (rund 480p) und auf die Bühne vergrößern,
+  // TV-Box: YouTube wählt die Auflösung nach der Größe des Players. Darum klein anlegen (640 echte Pixel = 480p, gemessen; ab etwa 1000 kommt 720p) und auf die Bühne vergrößern,
   // sonst lädt die Box im Vollbild 1080p und kommt nicht mit.
   if (TV && window.ResizeObserver) {
-    const st = $('#stage'), fit = () => { const w = 854 / (devicePixelRatio || 1); st.style.setProperty('--pw', w + 'px'); st.style.setProperty('--ps', st.clientWidth / w); st.style.setProperty('--ph', st.clientHeight / (st.clientWidth / w) + 'px'); };
+    const st = $('#stage'), fit = () => { const w = 640 / (devicePixelRatio || 1); st.style.setProperty('--pw', w + 'px'); st.style.setProperty('--ps', st.clientWidth / w); st.style.setProperty('--ph', st.clientHeight / (st.clientWidth / w) + 'px'); };
     new ResizeObserver(fit).observe(st); fit();
   }
 
