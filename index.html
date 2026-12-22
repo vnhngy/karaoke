@@ -723,7 +723,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-1330';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-22-1430';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -1192,9 +1192,30 @@ function startHost() {
       // Schlüssel gelöscht, gesperrt oder an ein anderes Gerät gebunden: Handys könnten dem PC nicht mehr trauen.
       // Neu laden, dann fragt KaraPro nach einem gültigen Schlüssel.
       if (r && r.ok === false) rpc('karapro_check_key', { k, dev: LS.get('kc_devid', '') }).then(c => { if (c && c.ok === false) { LS.set('kc_hostkey_ok', 0); location.reload(); } }).catch(() => {});
-    }).catch(() => {});
+    }).catch(() => {}).then(tvHere);
   }
   setInterval(publishRoom, 2 * 60e3);
+  // TV-Box: regelmäßig melden, dass sie an ist. Der Laptop übernimmt dann ihren Raumcode, statt selbst eine Bühne zu sein.
+  function tvHere() {
+    const k = LS.get('kc_hostkey', ''); if (!TV || !k || !ready || document.hidden) return;
+    rpc('karapro_tv_here', { k, dev: LS.get('kc_devid', ''), code }).catch(() => {});
+  }
+  if (TV) { setInterval(tvHere, 15000); document.addEventListener('visibilitychange', tvHere); }
+  // Laptop: geht die TV-Box an, dorthin umziehen (läuft gerade ein Song, erst danach)
+  let tvNext = '', tvGone = false;
+  function goTv(room) {
+    if (tvGone) return; tvGone = true; clearInterval(cdTimer); playGen++;
+    saveQueue(); if (net) net.send({ t: 'moved', to: 'all', code: room });
+    setTimeout(() => location.reload(), 900);
+  }
+  if (!TV) setInterval(() => {
+    if (tvGone || !tvAllowed()) return;
+    tvFind(LS.get('kc_hostkey', '')).then(r => {
+      const was = tvNext; tvNext = r && r.ok ? r.room : ''; if (!tvNext) return;
+      if (H.ext || (H.current && H.status !== 'countdown' && H.status !== 'idle')) { if (!was) toast('TV-Box ist an. Nach diesem Song geht es dort weiter.'); }
+      else goTv(tvNext);
+    }).catch(() => {});
+  }, 10000);
   function openRoom() {
     drawQR(); ready = false; users.clear();
     $('#roomstate').textContent = 'Verbinde …';
@@ -1267,7 +1288,7 @@ function startHost() {
     const isNew = !admins.has(from);
     admins.set(from, { seen: Date.now() });
     reply({ t: 'admin-ok' }); reply({ t: 'state', s: snapshot() }); adminInfo();
-    if (isNew) toast('Tablet-Fernbedienung verbunden');
+    if (isNew) toast('Fernbedienung verbunden');
   }
   function guestList() {
     return [...new Map([...users.values()].map(u => [u.uid || u.name, { uid: u.uid, name: u.name, queued: H.queue.filter(x => x.uid === u.uid).length, sung: H.stats[u.name] || 0 }])).values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -1430,6 +1451,8 @@ function startHost() {
     clearInterval(cdTimer); playGen++; pre = null; songVol(null);
     try { player?.stopVideo(); } catch {}   // alter Song sofort aus, auch beim Überspringen
     if (H.ext) { H.ext = false; $('#stage').classList.remove('ext'); window.karaokeDesktop?.stopExternal(); }
+    if (tvGone) return;
+    if (tvNext) { H.current = null; H.status = 'idle'; H.countdown = 0; broadcast(); goTv(tvNext); return; }
     if (!H.queue.length || !H.started) { H.current = null; H.status = 'idle'; H.countdown = 0; try { player?.stopVideo(); } catch {} broadcast(); return; }
     H.current = H.queue.shift();
     // Erster Song der Session startet sofort, ohne Countdown (TV-Box: mit Countdown, damit das Video vorladen kann)
@@ -1806,6 +1829,8 @@ const SS = { get: k => { try { return sessionStorage.getItem(k); } catch { retur
 function proceedJoin(code) {
   // Immer zuerst den Namen abfragen (vorausgefüllt): Safari öffnet beim erneuten Scannen oft den alten Tab,
   // daher kann man nicht unterscheiden, ob dieselbe oder eine neue Person scannt.
+  // Ausnahme: der Raum ist gerade vom Laptop auf die TV-Box umgezogen, dann ohne neue Abfrage weiter
+  if (me.name && SS.get('kc_moved') === code) { SS.set('kc_moved', ''); return renderGuest(code); }
   renderName(code);
 }
 function renderName(code) {
@@ -1897,6 +1922,7 @@ function renderGuest(code) {
     else if (d.t === 'results') { const p = pending.get(d.rid); if (p) { pending.delete(d.rid); d.error ? p.rej(new Error(String(d.error))) : p.res({ items: (Array.isArray(d.items) ? d.items : []).map(cleanVideo).filter(Boolean), next: String(d.next || '') }); } }
     else if (d.t === 'added' || (d.t === 'err' && d.rid)) { const p = adds.get(d.rid); if (p) { adds.delete(d.rid); p(d.t === 'added'); } if (d.t === 'err') toast(d.msg); }
     else if (d.t === 'err') { toast(d.msg); if (d.bad) ctl.badVideo(d.bad); }
+    else if (d.t === 'moved') moveTo(d.code);
     else if (d.t === 'ended' && !kicked) {
       kicked = true; try { net.close(); } catch {} LS.set('kc_last_room', '');
       $('#app').innerHTML = `<div class="center"><div class="card"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><h1 class="display">Danke fürs Mitsingen!</h1><p class="muted">Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.</p><a class="btn ghost" style="text-decoration:none" href="${esc(location.pathname)}?j=1">Neuem Raum beitreten</a></div></div>`;
@@ -1907,6 +1933,15 @@ function renderGuest(code) {
     }
   }, st => { subscribed = st === 'SUBSCRIBED'; if (subscribed && !kicked) hello(); }, clientSec(code, async b => ({ s: await GID.sign(b), k: GID.pub })));
 
+  // Die TV-Box hat übernommen: von selbst in ihren Raum wechseln
+  function moveTo(c) {
+    if (kicked || !/^[A-Z0-9]{6}$/.test(String(c || '')) || c === code) return;
+    kicked = true; try { net.close(); } catch {}
+    SS.set('kc_moved', c); location.replace(location.pathname + '?r=' + c);
+  }
+  // Laptop-Code eingegeben oder Umzug verpasst (Handy war aus): beim Server nach dem Raum der TV-Box fragen
+  let movedAt = 0;
+  const askMoved = () => { if (Date.now() - movedAt < 10000) return; movedAt = Date.now(); rpc('karapro_room_moved', { code }).then(r => { if (r && r.ok && !alive()) moveTo(r.room); }).catch(() => {}); };
   const hello = () => !kicked && net.send({ t: 'hello', from: clientId, to: 'host', name: me.name, uid: me.nid });
   const send = m => {
     if (kicked) return false;
@@ -1945,6 +1980,7 @@ function renderGuest(code) {
   setInterval(() => {
     if (kicked) return;
     const ok = alive();
+    if (!ok && subscribed && Date.now() - since > 4000) askMoved();
     $('#gd').classList.toggle('ok', ok);
     const gc = $('#gconn');
     if (gc) {
@@ -2004,6 +2040,29 @@ function renderRemote(msg) {
     setTimeout(() => { if ($('#rk') && $('#rk').value === key) remoteFind(key); }, 8000);
   }
 }
+// Ist im selben Schlüssel-Verbund gerade eine TV-Box an? Liefert ihren Raumcode
+let TVROOM = false;   // Laptop zeigt den Raum der TV-Box
+const tvFind = k => rpc('karapro_tv_find', { k });
+// „Am Laptop abspielen“ gewählt oder Verbindung zur Box gerade gescheitert: nicht umschalten
+const tvAllowed = () => !SS.get('kc_solo') && Date.now() - (+SS.get('kc_tvfail') || 0) > 60000;
+function startStage() {
+  const k = LS.get('kc_hostkey', ''); if (TV || !k || !tvAllowed()) return startHost();
+  let done = false; const host = () => { if (!done) { done = true; startHost(); } };
+  setTimeout(host, 4000);
+  tvFind(k).then(r => {
+    if (done) return; if (!r || !r.ok) return host();
+    done = true; TVROOM = true;
+    $('#app').innerHTML = `<div class="center"><div class="card" style="text-align:center"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><p class="muted" id="rmsg"></p></div></div>`;
+    remoteConnect(r.room, k);
+    watchVersion(() => location.reload());
+  }).catch(host);
+}
+// Songs, die am Laptop schon gewählt waren, an die TV-Box weitergeben
+function handOver(net) {
+  let q = []; try { q = JSON.parse(SS.get('kc_q_s') || 'null')?.q || []; } catch {}
+  SS.set('kc_q_s', '');
+  q.filter(x => x && cleanVideo(x.video)).forEach(x => net.send({ t: 'adm', a: 'add', video: x.video, name: x.singer, uid: x.uid, from: clientId, to: 'host' }));
+}
 function remoteConnect(code, key) {
   // Der Schlüssel selbst wird nie in den Raum geschickt, nur Unterschriften mit einem Geheimnis daraus
   const secP = remoteSecret(key, code);
@@ -2011,7 +2070,7 @@ function remoteConnect(code, key) {
   let done = false, built = null, lastSeen = 0;
   const pending = new Map();
   const net = openChannel(code, 'guest', d => {
-    if (d.t === 'admin-ok') { lastSeen = Date.now(); if (!done) { done = true; built = buildRemote(code, key, net, pending, () => lastSeen); } }
+    if (d.t === 'admin-ok') { lastSeen = Date.now(); if (!done) { done = true; built = buildRemote(code, key, net, pending, () => lastSeen); if (TVROOM) handOver(net); } }
     else if (!built) return;
     // Abend beendet: der PC hat gleich einen neuen Raumcode, dort neu verbinden
     else if (d.t === 'ended') setTimeout(() => { net.close(); location.reload(); }, 5000);
@@ -2021,15 +2080,16 @@ function remoteConnect(code, key) {
     else if (d.t === 'err') toast(d.msg);
     else if (d.t === 'ok') toast(d.msg);
   }, st => { if (st === 'SUBSCRIBED') net.send({ t: 'admin-hello', from: clientId, to: 'host' }); }, clientSec(code, async b => ({ s: await hmacSign(await secP, b), a: 1 })));
-  setTimeout(() => { if (!done) { done = true; net.close(); renderRemote(NOROOM); } }, 9000);
+  setTimeout(() => { if (!done) { done = true; net.close(); if (TVROOM) { SS.set('kc_tvfail', Date.now()); location.reload(); } else renderRemote(NOROOM); } }, 9000);
 }
 function buildRemote(code, key, net, pending, seen) {
+  const SHOW = SCREEN || TVROOM;   // zweiter Bildschirm: QR und Raumcode groß zeigen
   const cmd = (a, x = {}) => net.send({ t: 'adm', a, ...x, from: clientId, to: 'host' });
   $('#app').innerHTML = `<div class="remotepage">
-    <header class="ghead"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><span class="chip">Raum <b>${esc(code)}</b></span><span class="chip">${SCREEN ? 'Wie am Laptop' : 'Fernbedienung'}</span><span class="spacer"></span><span class="dot" id="rd"></span><span id="langslot"></span><a class="icon-btn" href="?remote=1${SCREEN ? '&screen=1' : ''}&trennen=1" aria-label="Trennen">✕</a></header>
+    <header class="ghead"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><span class="chip">Raum <b>${esc(code)}</b></span><span class="chip">${TVROOM ? 'Wie am Fernseher' : SCREEN ? 'Wie am Laptop' : 'Fernbedienung'}</span><span class="spacer"></span><span class="dot" id="rd"></span><span id="langslot"></span>${TVROOM ? '<button class="btn sm ghost" id="r-solo" type="button">Am Laptop abspielen</button>' : `<a class="icon-btn" href="?remote=1${SCREEN ? '&screen=1' : ''}&trennen=1" aria-label="Trennen">✕</a>`}</header>
     <div class="rgrid">
       <div class="rcol">
-        ${SCREEN ? `<div class="rcard rjoin"><img id="r-qr" alt="QR-Code zum Beitreten" width="200" height="200"><div><div class="eyebrow">Raumcode</div><b class="rcode" data-notr>${esc(code)}</b><p class="muted" style="font-size:13px">QR-Code scannen oder <b>vnhngy.github.io/karaoke/?j=1</b> öffnen und den Code eingeben.</p></div></div>` : ''}
+        ${SHOW ? `<div class="rcard rjoin"><img id="r-qr" alt="QR-Code zum Beitreten" width="200" height="200"><div><div class="eyebrow">Raumcode</div><b class="rcode" data-notr>${esc(code)}</b><p class="muted" style="font-size:13px">QR-Code scannen oder <b>vnhngy.github.io/karaoke/?j=1</b> öffnen und den Code eingeben.</p></div></div>` : ''}
         <div class="rcard rnow">
           <div class="eyebrow" id="r-stat">Bereit</div>
           <b id="r-title">Noch nichts in der Warteschlange</b>
@@ -2055,7 +2115,14 @@ function buildRemote(code, key, net, pending, seen) {
     </div>
   </div>`;
   $('#langslot')?.replaceWith(langButton());
-  if (SCREEN) { try { const qr = qrcode(0, 'M'); qr.addData(joinUrl(code)); qr.make(); $('#r-qr').src = qr.createDataURL(8, 2); } catch {} }
+  if (TVROOM) {
+    let arm = 0; const b = $('#r-solo');
+    b.onclick = () => {
+      if (Date.now() - arm > 4000) { arm = Date.now(); b.textContent = 'Nochmal klicken: Laptop bekommt eigenen Raumcode'; setTimeout(() => { b.textContent = 'Am Laptop abspielen'; }, 4000); return; }
+      SS.set('kc_solo', '1'); net.close(); location.reload();
+    };
+  }
+  if (SHOW) { try { const qr = qrcode(0, 'M'); qr.addData(joinUrl(code)); qr.make(); $('#r-qr').src = qr.createDataURL(8, 2); } catch {} }
   let st = { queue: [], current: null, status: 'idle' }, pos = { t: 0, d: 0 }, dragSeek = false, dragVol = false, kickArm = '', kickT = 0;
   const fmt = x => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
   const api = {
@@ -2122,6 +2189,8 @@ function buildRemote(code, key, net, pending, seen) {
   // PC neu gestartet (neuer Raumcode)? Dann den neuen Raum zum Schlüssel suchen und neu verbinden
   setInterval(() => {
     if (Date.now() - seen() < 12000) return;
+    // Laptop: Box hat einen neuen Code oder ist aus (dann wird der Laptop wieder selbst zur Bühne)
+    if (TVROOM) return void tvFind(key).then(r => { if (r && (!r.ok || r.room !== code)) { net.close(); location.reload(); } }).catch(() => {});
     rpc('karapro_find_room', { k: key }).then(r => { if (r && r.ok && r.room !== code) { net.close(); location.reload(); } }).catch(() => {});
   }, 10000);
   keepAwake();
@@ -2197,6 +2266,8 @@ Object.assign(I18N.en, {"Abend beenden": "End the evening", "Nochmal klicken: Wa
 Object.assign(I18N.vi, {"Abend beenden": "Kết thúc buổi hát", "Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus": "Nhấn lần nữa: xóa hàng chờ và tất cả khách rời phòng", "Abend beendet. Danke fürs Singen!": "Buổi hát đã kết thúc. Cảm ơn mọi người!", "Danke fürs Mitsingen!": "Cảm ơn bạn đã hát cùng!", "Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.": "Buổi karaoke đã kết thúc. Các bài yêu thích vẫn được lưu trên điện thoại này.", "Neuem Raum beitreten": "Vào phòng mới"});
 Object.assign(I18N.en, {"Dein Song lässt sich nicht abspielen. Bitte such eine andere Version.": "Your song can't be played. Please pick another version.", "Dieses Video lässt sich nicht abspielen. Bitte such eine andere Version.": "This video can't be played. Please pick another version.", "Lässt sich nicht abspielen:": "Can't be played:", "Bitte such eine andere Version.": "Please pick another version."});
 Object.assign(I18N.vi, {"Dein Song lässt sich nicht abspielen. Bitte such eine andere Version.": "Không phát được bài của bạn. Hãy chọn phiên bản khác.", "Dieses Video lässt sich nicht abspielen. Bitte such eine andere Version.": "Không phát được video này. Hãy chọn phiên bản khác.", "Lässt sich nicht abspielen:": "Không phát được:", "Bitte such eine andere Version.": "Hãy chọn phiên bản khác."});
+Object.assign(I18N.en, {"Wie am Fernseher": "Same as TV", "Am Laptop abspielen": "Play on laptop", "Nochmal klicken: Laptop bekommt eigenen Raumcode": "Click again: laptop gets its own room code", "TV-Box ist an. Nach diesem Song geht es dort weiter.": "TV box is on. It continues there after this song.", "Fernbedienung verbunden": "Remote connected"});
+Object.assign(I18N.vi, {"Wie am Fernseher": "Giống TV", "Am Laptop abspielen": "Phát trên laptop", "Nochmal klicken: Laptop bekommt eigenen Raumcode": "Nhấn lần nữa: laptop sẽ có mã phòng riêng", "TV-Box ist an. Nach diesem Song geht es dort weiter.": "TV box đã bật. Sau bài này sẽ tiếp tục ở đó.", "Fernbedienung verbunden": "Đã kết nối điều khiển"});
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
   const m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2]; if (!core) return t;
@@ -2365,7 +2436,7 @@ function route() {
   else if (params.has('remote') || SCREEN) { renderRemote(); watchVersion(() => { const u = new URL(location.href); u.searchParams.set('v', Date.now()); location.replace(u); }); }   // Tablet holt neue Versionen von selbst
   else if (/^[A-Za-z0-9]{6}$/.test(params.get('r') || '')) renderJoin(params.get('r').toUpperCase());
   else if (params.has('j') || params.has('r')) renderJoin('');
-  else hostGate(startHost);
+  else hostGate(startStage);
   // Sprachknopf: in der Kopfzeile, sonst unten rechts
   const fab = langButton(); fab.classList.add('fab'); document.body.appendChild(fab);
 }
