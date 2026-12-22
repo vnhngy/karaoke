@@ -458,6 +458,7 @@ dialog input[type=checkbox]{accent-color:var(--accent)}
 .tabs .tab{border:0;border-radius:10px;padding:9px 6px;transition:background .2s,color .2s}
 .tab[aria-selected=true]{background:rgba(255,255,255,.1);color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 8px rgba(0,0,0,.25)}
 .badge{background:var(--grad)}
+.ctl .badge[hidden]{display:none}
 /* Songliste: runde Vorschaubilder mit Schatten, sanftes Hervorheben */
 .song{border-bottom:1px solid rgba(255,255,255,.05);padding:12px 8px;transition:background .15s}
 .song:hover{background:rgba(255,255,255,.035)}
@@ -512,6 +513,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .in-body h2{font-size:24px;line-height:1.15}
 .in-body .steps{gap:10px}
 .host .notice{display:flex;align-items:center;justify-content:space-between;gap:10px}.host .notice[hidden]{display:none}
+.howto{margin:18px 0 8px;padding:18px;border:1px solid var(--hair);border-radius:18px;display:grid;gap:14px}.howto b{font:700 17px var(--display)}
+.btn.added{border-color:var(--accent)!important;color:var(--accent)!important}
 .in-key{display:flex;gap:8px;flex-wrap:wrap}
 .in-key .field{flex:1 1 220px;width:auto}
 .in-tv{display:flex;gap:16px;align-items:center}
@@ -815,6 +818,7 @@ async function ytSearchRun(q, page = '', guest = false) {
   const id = parseId(q);
   if (id) return { items: [await oembed(id)], next: '' };
   const key = LS.get('kc_key', '');
+  if (!key && guest) throw new Error('Die Songsuche ist noch nicht eingerichtet. Sag bitte dem Gastgeber Bescheid.');
   if (!key) throw new Error('Suche nicht möglich: Im Host-Fenster unter Einstellungen fehlt der YouTube-API-Schlüssel. Du kannst aber einen YouTube-Link einfügen.');
   // Gleiche Suche = gleicher Eintrag: Groß/klein, Satzzeichen und doppelte Leerzeichen zählen nicht
   const norm = q.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -871,8 +875,8 @@ function createController(api, { isHost, people = false }) {
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" data-a="tab" data-t="search" aria-selected="true">Suche</button>
       <button class="tab" role="tab" data-a="tab" data-t="queue" aria-selected="false">Warteschlange<span class="badge" hidden>0</span></button>
-      <button class="tab" role="tab" data-a="tab" data-t="pl" aria-selected="false">Meine Playlist</button>
-      <button class="tab" role="tab" data-a="tab" data-t="join" aria-selected="false">Beitreten</button>
+      <button class="tab" role="tab" data-a="tab" data-t="pl" aria-selected="false">Favoriten</button>
+      <button class="tab" role="tab" data-a="tab" data-t="join" aria-selected="false">Einladen</button>
       ${people ? '<button class="tab" role="tab" data-a="tab" data-t="people" aria-selected="false">Teilnehmer<span class="badge pbadge" hidden>0</span></button>' : ''}
     </nav>
     <div class="pane on" data-p="search">
@@ -916,8 +920,9 @@ function createController(api, { isHost, people = false }) {
   let sugKey = null, searchN = 0;
   const renderSuggest = () => {
     if (searched) return;
-    const pp = state.pop || [], key = pp.map(v => v.id + inPl(v.id)).join(); if (key === sugKey) return; sugKey = key;
-    results.innerHTML = pp.length ? '<div class="sect">Bei euch beliebt</div>' + pp.map(songRow).join('')
+    const pp = state.pop || [], neu = !isHost && !hist.length, key = neu + pp.map(v => v.id + inPl(v.id)).join(); if (key === sugKey) return; sugKey = key;
+    const how = neu ? '<div class="howto"><b>So singst du mit</b><ol class="steps"><li>Oben Songtitel oder Künstler eingeben</li><li>Beim Song auf „Singen“ tippen</li><li>Hier am Handy steht, wann du dran bist</li></ol></div>' : '';
+    results.innerHTML = how && !pp.length ? how : pp.length ? how + '<div class="sect">Bei euch beliebt</div>' + pp.map(songRow).join('')
       : `<div class="empty"><b>Was singst du heute?</b>Suche nach Titel oder Künstler. Es erscheinen nur Videos mit „Karaoke“ im Titel.</div>`;
   };
   const goHome = () => { searched = false; searchN++; lastResults = []; nextTok = ''; sugKey = null; $('form input', root).value = ''; renderSuggest(); };
@@ -960,7 +965,7 @@ function createController(api, { isHost, people = false }) {
     let img = '';
     try { const qr = qrcode(0, 'M'); qr.addData(joinUrl(code)); qr.make(); img = qr.createDataURL(8, 2); } catch {}
     jp.dataset.code = code;
-    jp.innerHTML = `<h2 class="display">Beitreten</h2><p class="muted">QR-Code mit der Handykamera scannen</p>
+    jp.innerHTML = `<h2 class="display">Freunde einladen</h2><p class="muted">QR-Code mit der Handykamera scannen</p>
       ${img ? `<img class="jp-qr" alt="QR-Code zum Beitreten" src="${img}">` : ''}
       <div class="muted" style="font-size:12px;letter-spacing:.12em;text-transform:uppercase">Raumcode</div><div class="jp-code">${esc(code)}</div>
       <p class="muted" style="font-size:13px">Oder <b>vnhngy.github.io/karaoke/?j=1</b> öffnen und den Code eingeben.</p>`;
@@ -998,7 +1003,7 @@ function createController(api, { isHost, people = false }) {
     const a = b.dataset.a, v = vmap.get(b.dataset.id);
     if (a === 'tab') showTab(b.dataset.t);
     else if (a === 'badok') { badSong = ''; updateRemote(); }
-    else if (a === 'sing' && v) { Promise.resolve(api.add(v)).then(ok => { if (ok !== false) { pushHist(v); badSong = ''; updateRemote(); } }); }
+    else if (a === 'sing' && v) { Promise.resolve(api.add(v)).then(ok => { if (ok !== false) { pushHist(v); badSong = ''; updateRemote(); if (!isHost) { b.classList.add('added'); b.textContent = '✓ Ist drin'; setTimeout(() => { b.classList.remove('added'); b.innerHTML = ico('plus') + 'Singen'; }, 4000); } } }); }
     else if (a === 'pl' && v) {
       if (inPl(v.id)) playlist = playlist.filter(x => x.id !== v.id); else playlist.push(v);
       savePl(); renderPl(); renderResults(); renderSuggest();
@@ -1066,7 +1071,7 @@ function createController(api, { isHost, people = false }) {
     if (pplKick !== uid || Date.now() > pplKickT) { pplKick = uid; pplKickT = Date.now() + 4000; renderPeople(); setTimeout(() => { if (pplKick === uid && Date.now() > pplKickT) { pplKick = ''; renderPeople(); } }, 4100); return; }
     pplKick = ''; api.kick(uid); toast('Gast entfernt');
   });
-  return { el: root, badVideo(t) { badSong = String(t).slice(0, 140); updateRemote(); }, setPeople(list) { const k = JSON.stringify(list); if (k === JSON.stringify(ppl)) return; ppl = list; renderPeople(); }, update(s) { if (dragging) { pendingState = s; return; } state = s; renderQueue(); renderSuggest(); renderJoinPane(); updateRemote(); const nt = root.querySelector('#notice'); if (nt && api.setup) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad && !nt.firstChild) { nt.innerHTML = '<span>Zum Suchen fehlt noch dein YouTube-Schlüssel.</span> <button class="btn sm ghost" type="button">Jetzt einrichten</button>'; nt.querySelector('button').onclick = () => api.setup(); } } else if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }, showTab };
+  return { el: root, badVideo(t) { badSong = String(t).slice(0, 140); updateRemote(); }, setPeople(list) { const k = JSON.stringify(list); if (k === JSON.stringify(ppl)) return; ppl = list; renderPeople(); }, update(s) { if (dragging) { pendingState = s; return; } state = s; renderQueue(); renderSuggest(); renderJoinPane(); updateRemote(); const nt = root.querySelector('#notice'); if (nt && api.setup) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad && !nt.firstChild) { nt.innerHTML = '<span>Zum Suchen fehlt noch dein YouTube-Schlüssel.</span> <button class="btn sm ghost" type="button">Jetzt einrichten</button>'; nt.querySelector('button').onclick = () => api.setup(); } } else if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Die Songsuche ist noch nicht eingerichtet. Sag bitte dem Gastgeber Bescheid.'; } }, showTab };
 }
 
 /* ---------- Host ---------- */
@@ -1891,7 +1896,9 @@ function renderJoin(prefill) {
     <span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
     <h1 class="display">Raum beitreten</h1>
     ${LS.get('kc_last_room') ? `<a class="btn" style="text-decoration:none" href="?r=${esc(LS.get('kc_last_room'))}">Wieder in Raum ${esc(LS.get('kc_last_room'))}</a><p class="muted" style="font-size:13px">oder einen anderen Code eingeben:</p>` : ''}
+    <p class="muted">Der Code steht groß auf dem Fernseher oder Laptop.</p>
     <input class="field codeinput" id="jc" maxlength="6" placeholder="······" aria-label="6-stelliger Raumcode" autocapitalize="characters" spellcheck="false">
+    <p id="jmsg" role="alert" style="color:var(--danger)" hidden>Diesen Raum gibt es gerade nicht. Vergleiche den Code mit dem Bildschirm.</p>
     <button class="btn ${LS.get('kc_last_room') ? 'ghost' : ''}" type="submit">Weiter</button>
     <button class="btn ghost" type="button" id="scanbtn">QR-Code scannen</button>
   </form></div>`;
@@ -1899,15 +1906,30 @@ function renderJoin(prefill) {
     e.preventDefault();
     const code = $('#jc').value.trim().toUpperCase();
     if (!/^[A-Z0-9]{6}$/.test(code)) return toast('Der Raumcode hat 6 Zeichen.');
-    proceedJoin(code);
+    tryJoin(code);
   };
   $('#scanbtn').onclick = () => scanQR(code => proceedJoin(code));
   // Beim sechsten Zeichen automatisch weiter, ohne extra Tippen
   $('#jc').addEventListener('input', e => {
     const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); e.target.value = v;
-    if (v.length === 6) proceedJoin(v);
+    $('#jmsg').hidden = true; if (v.length === 6) tryJoin(v);
   });
   if (!LS.get('kc_last_room')) $('#jc').focus();
+}
+// Getippter Code: kurz nachsehen, ob es den Raum gibt. Nur ein klares Nein hält auf, und derselbe Code
+// ein zweites Mal geht immer weiter. Ohne Antwort (langsames Netz) geht es nach 2,5 s normal weiter.
+let joinWarned = '';
+function tryJoin(code) {
+  if (joinWarned === code) return proceedJoin(code);
+  const no = r => !!r && r.ok === false;
+  Promise.race([
+    Promise.all([rpc('karapro_room_pub', { code }), rpc('karapro_room_moved', { code })]).then(([a, b]) => no(a) && no(b)).catch(() => false),
+    new Promise(r => setTimeout(() => r(false), 2500))
+  ]).then(bad => {
+    const f = $('#jc'); if (!f || f.value.trim().toUpperCase() !== code) return;   // inzwischen geändert oder schon weiter
+    if (!bad) return proceedJoin(code);
+    joinWarned = code; $('#jmsg').hidden = false; f.focus(); f.select();
+  });
 }
 /* Name wird bei jedem neuen Beitritt (QR, Link, Code) abgefragt, vorausgefüllt mit dem gemerkten Namen.
    Nur ein Neuladen im selben Tab überspringt die Abfrage. */
@@ -2045,7 +2067,7 @@ function renderGuest(code) {
     add: (v, quiet) => new Promise(res => {
       const id = rid();
       if (!send({ t: 'add', video: v, rid: id })) return res(false);
-      adds.set(id, ok => { if (ok && !quiet) toast('In der Warteschlange'); res(ok); });
+      adds.set(id, ok => { if (ok && !quiet) toast('Geschafft! Dein Song ist in der Warteschlange.'); res(ok); });
       // Keine Antwort (z. B. ältere PC-Version): in der Warteschlange nachsehen
       setTimeout(() => { const p = adds.get(id); if (!p) return; adds.delete(id);
         const s = lastS || {}, there = [s.current, ...(s.queue || [])].some(x => x && x.uid === me.nid && x.video && x.video.id === v.id);
@@ -2358,6 +2380,8 @@ Object.assign(I18N.en, {"Einstieg nochmal ansehen": "Show the intro again", "You
 Object.assign(I18N.vi, {"Einstieg nochmal ansehen": "Xem lại hướng dẫn", "YouTube-Schlüssel eintragen": "Nhập khóa YouTube", "Für die Songsuche braucht KaraPro einen kostenlosen Schlüssel von Google. Das machst du nur einmal.": "Để tìm bài hát, KaraPro cần một khóa miễn phí từ Google. Bạn chỉ cần làm một lần.", "Google-Seite öffnen, anmelden und auf „Aktivieren“ klicken": "Mở trang Google, đăng nhập và nhấn “Bật” (Enable)", "„Anmeldedaten erstellen“ und dann „API-Schlüssel“ wählen": "Chọn “Tạo thông tin xác thực” (Create credentials), rồi “Khóa API” (API key)", "Schlüssel kopieren und hier einfügen": "Sao chép khóa và dán vào đây", "Google-Seite öffnen": "Mở trang Google", "YouTube-Schlüssel": "Khóa YouTube", "Fertig: Dein YouTube-Schlüssel ist eingetragen.": "Xong: khóa YouTube của bạn đã được lưu.", "QR-Code mit dem Handy scannen und dort den YouTube-Schlüssel eintippen.": "Quét mã QR bằng điện thoại và nhập khóa YouTube ở đó.", "Oder am Laptop: Einstellungen → „An TV-Box senden“ und diesen Code eingeben:": "Hoặc trên laptop: Cài đặt → “Gửi đến TV box” và nhập mã này:", "QR-Code zum Einrichten": "Mã QR để cài đặt", "Gäste einladen": "Mời khách", "Gäste scannen den QR-Code mit der Handykamera, geben ihren Namen ein und suchen Songs aus.": "Khách quét mã QR bằng camera điện thoại, nhập tên và chọn bài hát.", "Klappt der QR-Code nicht? Am Handy vnhngy.github.io/karaoke/?j=1 öffnen und den Raumcode eingeben.": "Mã QR không hoạt động? Mở vnhngy.github.io/karaoke/?j=1 trên điện thoại và nhập mã phòng.", "Songs aussuchen geht sofort. Das erste Video läuft erst, wenn du auf „Session starten“ drückst.": "Mọi người có thể chọn bài ngay. Video đầu tiên chỉ phát khi bạn nhấn “Bắt đầu buổi hát”.", "Diesen Einstieg findest du später in den Einstellungen wieder.": "Bạn có thể xem lại hướng dẫn này trong phần cài đặt.", "Zurück": "Quay lại", "Fertig": "Xong", "Schritt 1 von 3": "Bước 1 / 3", "Schritt 2 von 3": "Bước 2 / 3", "Schritt 3 von 3": "Bước 3 / 3", "Dein KaraPro-Schlüssel (Tablet-Schlüssel oder der vom PC)": "Khóa KaraPro của bạn (khóa máy tính bảng hoặc khóa của máy tính)", "KaraPro läuft gerade nicht am PC. Starte KaraPro am PC. Ein Tablet-Schlüssel muss auf der Admin-Seite dem PC zugeordnet sein.": "KaraPro hiện không chạy trên máy tính. Hãy mở KaraPro trên máy tính. Khóa của máy tính bảng phải được gán cho máy tính trên trang quản trị."});
 Object.assign(I18N.en, {"Zum Suchen fehlt noch dein YouTube-Schlüssel.": "To search, you still need to add your YouTube key.", "Jetzt einrichten": "Set up now"});
 Object.assign(I18N.vi, {"Zum Suchen fehlt noch dein YouTube-Schlüssel.": "Để tìm bài hát, bạn cần nhập khóa YouTube.", "Jetzt einrichten": "Cài đặt ngay"});
+Object.assign(I18N.en, {"Favoriten": "Favorites", "Einladen": "Invite", "Freunde einladen": "Invite friends", "So singst du mit": "How to sing along", "Oben Songtitel oder Künstler eingeben": "Type a song title or artist above", "Beim Song auf „Singen“ tippen": "Tap “Sing” next to the song", "Hier am Handy steht, wann du dran bist": "Your phone shows when it's your turn", "✓ Ist drin": "✓ Added", "Geschafft! Dein Song ist in der Warteschlange.": "Done! Your song is in the queue.", "Die Songsuche ist noch nicht eingerichtet. Sag bitte dem Gastgeber Bescheid.": "Song search isn't set up yet. Please tell the host.", "Der Code steht groß auf dem Fernseher oder Laptop.": "The code is shown on the TV or laptop.", "Diesen Raum gibt es gerade nicht. Vergleiche den Code mit dem Bildschirm.": "This room doesn't exist right now. Compare the code with the screen."});
+Object.assign(I18N.vi, {"Favoriten": "Yêu thích", "Einladen": "Mời bạn", "Freunde einladen": "Mời bạn bè", "So singst du mit": "Cách tham gia hát", "Oben Songtitel oder Künstler eingeben": "Nhập tên bài hát hoặc ca sĩ ở trên", "Beim Song auf „Singen“ tippen": "Nhấn “Hát” ở bài bạn chọn", "Hier am Handy steht, wann du dran bist": "Điện thoại sẽ báo khi đến lượt bạn", "✓ Ist drin": "✓ Đã thêm", "Geschafft! Dein Song ist in der Warteschlange.": "Xong! Bài của bạn đã vào hàng chờ.", "Die Songsuche ist noch nicht eingerichtet. Sag bitte dem Gastgeber Bescheid.": "Chưa cài đặt tìm bài hát. Hãy báo cho chủ phòng.", "Der Code steht groß auf dem Fernseher oder Laptop.": "Mã hiện lớn trên TV hoặc laptop.", "Diesen Raum gibt es gerade nicht. Vergleiche den Code mit dem Bildschirm.": "Hiện không có phòng này. Hãy so lại mã trên màn hình."});
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
   const m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2]; if (!core) return t;
