@@ -515,6 +515,17 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .host .notice{display:flex;align-items:center;justify-content:space-between;gap:10px}.host .notice[hidden]{display:none}
 .howto{margin:18px 0 8px;padding:18px;border:1px solid var(--hair);border-radius:18px;display:grid;gap:14px}.howto b{font:700 17px var(--display)}
 .btn.added{border-color:var(--accent)!important;color:var(--accent)!important}
+/* Einstellungen: Wichtiges oben, Technisches in Gruppen zum Aufklappen */
+#dlg{margin:auto}
+#dlg label.chk{flex-direction:row;align-items:center;gap:10px;font-size:14px}
+.sgrp{border:1px solid var(--hair);border-radius:18px}
+.sgrp summary{list-style:none;cursor:pointer;padding:13px 40px 13px 16px;position:relative;display:grid;gap:2px;border-radius:18px}
+.sgrp summary::-webkit-details-marker{display:none}
+.sgrp summary b{font-size:15px}.sgrp summary span{font-size:12.5px;opacity:.75}
+.sgrp summary::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;margin-top:-7px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.sgrp[open] summary::after{margin-top:-2px;transform:rotate(225deg)}
+.sgrp .sbody{display:flex;flex-direction:column;gap:14px;padding:4px 16px 16px}
+.sfoot{position:sticky;bottom:-24px;margin:0 -24px -24px;padding:14px 24px 20px;background:#000;border-top:1px solid var(--hair)}
 .in-key{display:flex;gap:8px;flex-wrap:wrap}
 .in-key .field{flex:1 1 220px;width:auto}
 .in-tv{display:flex;gap:16px;align-items:center}
@@ -912,7 +923,7 @@ function createController(api, { isHost, people = false }) {
     vmap.set(v.id, v);
     return `<div class="song"><img loading="lazy" alt="" src="${thumb(v.id)}"><div class="m"><b title="${esc(v.title)}">${esc(listTitle(v.title))}</b><span>${esc(v.channel)}</span></div>
       <div class="a"><button class="btn sm" data-a="sing" data-id="${v.id}" aria-label="In die Warteschlange">${ico('plus')}Singen</button>
-      <button class="icon-btn ${inPl(v.id) ? 'on' : ''}" data-a="pl" data-id="${v.id}" aria-label="Playlist" aria-pressed="${inPl(v.id)}">${ico('heart')}</button></div></div>`;
+      <button class="icon-btn ${inPl(v.id) ? 'on' : ''}" data-a="pl" data-id="${v.id}" aria-label="Favorit" aria-pressed="${inPl(v.id)}">${ico('heart')}</button></div></div>`;
   };
   let lastResults = [], curQ = '', nextTok = '';
   const results = $('#results', root);
@@ -937,7 +948,7 @@ function createController(api, { isHost, people = false }) {
     const el = $('#pl', root);
     let h = playlist.length
       ? `<div class="sect">Favoriten</div><div class="rowbtns"><button class="btn sm" data-a="plall">Alle in die Warteschlange</button></div>` + playlist.map(songRow).join('')
-      : `<div class="empty"><b>Noch keine Favoriten</b>Tippe bei einem Song auf das Herz, um ihn hier zu speichern. Die Playlist gehört nur dir.</div>`;
+      : `<div class="empty"><b>Noch keine Favoriten</b>Tippe bei einem Song auf das Herz, um ihn hier zu speichern. Die Favoriten gehören nur dir.</div>`;
     if (hist.length) h += `<div class="sect">Zuletzt gesungen</div>` + hist.map(songRow).join('');
     el.innerHTML = h;
   };
@@ -1007,7 +1018,7 @@ function createController(api, { isHost, people = false }) {
     else if (a === 'pl' && v) {
       if (inPl(v.id)) playlist = playlist.filter(x => x.id !== v.id); else playlist.push(v);
       savePl(); renderPl(); renderResults(); renderSuggest();
-      toast(inPl(v.id) ? 'In deiner Playlist gespeichert' : 'Aus Playlist entfernt');
+      toast(inPl(v.id) ? 'In deinen Favoriten gespeichert' : 'Aus Favoriten entfernt');
     }
     else if (a === 'plall') { playlist.forEach(v => Promise.resolve(api.add(v, true)).then(ok => { if (ok !== false) pushHist(v); })); showTab('queue'); }
     else if (a.startsWith('r-')) {
@@ -1165,21 +1176,27 @@ function startHost() {
   <dialog id="dlg"><form method="dialog">
     <h2 class="display">Einstellungen</h2>
     <label>Dein Name im Raum<input class="field" id="s-name" maxlength="20"></label>
-    <label>YouTube-API-Schlüssel (nur für die Suche, bleibt auf diesem Gerät)<input class="field" id="s-key" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
-    <label>An TV-Box senden (Code steht auf dem Fernseher)<span style="display:flex;gap:8px"><input class="field" id="s-tv" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH" maxlength="9" autocapitalize="characters" style="text-transform:uppercase;font-family:var(--code)"><button class="btn sm ghost" type="button" id="s-tvsend">Senden</button></span><span class="muted" id="s-tvmsg" style="font-size:13px"></span></label>
-    <label class="chk"><input type="checkbox" id="s-fair"> Fairer Wechsel zwischen Sängern</label>
-    <p class="muted" style="font-size:13px">Fernbedienung fürs Tablet: <b>vnhngy.github.io/karaoke/?remote=1</b> öffnen und mit demselben Schlüssel wie hier anmelden. Ein Raumcode ist nicht nötig.</p>
     <label>Countdown vor jedem Song<select class="field" id="s-cd"><option value="0">Aus</option><option value="5">5 Sekunden</option><option value="10">10 Sekunden</option><option value="15">15 Sekunden</option><option value="20">20 Sekunden</option><option value="30">30 Sekunden</option></select></label>
-    <label>Host-PIN (optional, schützt die Einstellungen; leer lassen = unverändert)<input class="field" id="s-pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="z. B. 1234"></label>
-    <button class="btn ghost" type="button" id="s-pin-rm" hidden>PIN entfernen</button>
-    <span class="muted" id="s-quota"></span>
+    <label class="chk"><input type="checkbox" id="s-fair"><span>Fairer Wechsel zwischen Sängern</span></label>
     <button class="btn ghost" type="button" id="s-stats">Wer hat wie oft gesungen?</button>
-    <a class="btn ghost" href="?admin=1" style="text-decoration:none">Schlüssel verwalten (Admin)</a>
-    <div id="s-yt" hidden style="display:grid;gap:8px"><span class="muted" id="s-yt-state"></span><button class="btn ghost" type="button" id="s-yt-btn">Bei YouTube anmelden</button></div>
     <button class="btn ghost" type="button" id="s-intro">Einstieg nochmal ansehen</button>
     <button class="btn ghost" type="button" id="s-end">Abend beenden</button>
-    <button class="btn ghost" type="button" id="s-new">Neuen Zufallscode erzeugen</button>
-    <div class="rowbtns"><button class="btn" value="ok">Speichern</button></div>
+    <details class="sgrp" id="sg-yt"><summary><b>YouTube</b><span>Songsuche und Anmeldung</span></summary><div class="sbody">
+      <label>YouTube-API-Schlüssel (nur für die Suche, bleibt auf diesem Gerät)<input class="field" id="s-key" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
+      <span class="muted" id="s-quota"></span>
+      <div id="s-yt" hidden style="display:grid;gap:8px"><span class="muted" id="s-yt-state"></span><button class="btn ghost" type="button" id="s-yt-btn">Bei YouTube anmelden</button></div>
+    </div></details>
+    <details class="sgrp" id="sg-tv"><summary><b>TV-Box und Tablet</b><span>Weitere Geräte verbinden</span></summary><div class="sbody">
+      <label>An TV-Box senden (Code steht auf dem Fernseher)<span style="display:flex;gap:8px"><input class="field" id="s-tv" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH" maxlength="9" autocapitalize="characters" style="text-transform:uppercase;font-family:var(--code)"><button class="btn sm ghost" type="button" id="s-tvsend">Senden</button></span><span class="muted" id="s-tvmsg" style="font-size:13px"></span></label>
+      <p class="muted" style="font-size:13px">Fernbedienung fürs Tablet: <b>vnhngy.github.io/karaoke/?remote=1</b> öffnen und mit demselben Schlüssel wie hier anmelden. Ein Raumcode ist nicht nötig.</p>
+    </div></details>
+    <details class="sgrp" id="sg-more"><summary><b>Schutz und Schlüssel</b><span>PIN, Raumcode, Admin-Seite</span></summary><div class="sbody">
+      <label>Host-PIN (optional, schützt die Einstellungen; leer lassen = unverändert)<input class="field" id="s-pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="z. B. 1234"></label>
+      <button class="btn ghost" type="button" id="s-pin-rm" hidden>PIN entfernen</button>
+      <button class="btn ghost" type="button" id="s-new">Neuen Zufallscode erzeugen</button>
+      <a class="btn ghost" href="?admin=1" style="text-decoration:none">Schlüssel verwalten (Admin)</a>
+    </div></details>
+    <div class="rowbtns sfoot"><button class="btn" value="ok">Speichern</button></div>
   </form></dialog>`;
   $('#langslot')?.replaceWith(langButton());
 
@@ -1732,7 +1749,8 @@ function startHost() {
     $('#s-name').value = me.name; $('#s-key').value = LS.get('kc_key', ''); $('#s-fair').checked = H.fair;
     $('#s-cd').value = String(H.cd); $('#s-pin').value = ''; $('#s-pin-rm').hidden = !pin;
     $('#s-quota').textContent = 'Suchlimit heute: etwa ' + quotaUsed() + ' von 10.000 genutzt (eine Suche kostet 100).';
-    dlg.showModal(); ytState();
+    dlg.querySelectorAll('.sgrp').forEach(x => { x.open = x.id === 'sg-yt' && !LS.get('kc_key', ''); });
+    dlg.showModal(); dlg.scrollTop = 0; ytState();
   };
   $('#s-tvsend').onclick = async () => {
     const c = $('#s-tv').value.toUpperCase().replace(/[^A-Z0-9]/g, ''), yt = $('#s-key').value.trim(), m = $('#s-tvmsg');
@@ -2382,6 +2400,8 @@ Object.assign(I18N.en, {"Zum Suchen fehlt noch dein YouTube-Schlüssel.": "To se
 Object.assign(I18N.vi, {"Zum Suchen fehlt noch dein YouTube-Schlüssel.": "Để tìm bài hát, bạn cần nhập khóa YouTube.", "Jetzt einrichten": "Cài đặt ngay"});
 Object.assign(I18N.en, {"Favoriten": "Favorites", "Einladen": "Invite", "Freunde einladen": "Invite friends", "So singst du mit": "How to sing along", "Oben Songtitel oder Künstler eingeben": "Type a song title or artist above", "Beim Song auf „Singen“ tippen": "Tap “Sing” next to the song", "Hier am Handy steht, wann du dran bist": "Your phone shows when it's your turn", "✓ Ist drin": "✓ Added", "Geschafft! Dein Song ist in der Warteschlange.": "Done! Your song is in the queue.", "Die Songsuche ist noch nicht eingerichtet. Sag bitte dem Gastgeber Bescheid.": "Song search isn't set up yet. Please tell the host.", "Der Code steht groß auf dem Fernseher oder Laptop.": "The code is shown on the TV or laptop.", "Diesen Raum gibt es gerade nicht. Vergleiche den Code mit dem Bildschirm.": "This room doesn't exist right now. Compare the code with the screen."});
 Object.assign(I18N.vi, {"Favoriten": "Yêu thích", "Einladen": "Mời bạn", "Freunde einladen": "Mời bạn bè", "So singst du mit": "Cách tham gia hát", "Oben Songtitel oder Künstler eingeben": "Nhập tên bài hát hoặc ca sĩ ở trên", "Beim Song auf „Singen“ tippen": "Nhấn “Hát” ở bài bạn chọn", "Hier am Handy steht, wann du dran bist": "Điện thoại sẽ báo khi đến lượt bạn", "✓ Ist drin": "✓ Đã thêm", "Geschafft! Dein Song ist in der Warteschlange.": "Xong! Bài của bạn đã vào hàng chờ.", "Die Songsuche ist noch nicht eingerichtet. Sag bitte dem Gastgeber Bescheid.": "Chưa cài đặt tìm bài hát. Hãy báo cho chủ phòng.", "Der Code steht groß auf dem Fernseher oder Laptop.": "Mã hiện lớn trên TV hoặc laptop.", "Diesen Raum gibt es gerade nicht. Vergleiche den Code mit dem Bildschirm.": "Hiện không có phòng này. Hãy so lại mã trên màn hình."});
+Object.assign(I18N.en, {"In deinen Favoriten gespeichert": "Saved to your favorites", "Aus Favoriten entfernt": "Removed from favorites", "Tippe bei einem Song auf das Herz, um ihn hier zu speichern. Die Favoriten gehören nur dir.": "Tap the heart on a song to save it here. Only you can see your favorites.", "Favorit": "Favorite", "Songsuche und Anmeldung": "Song search and sign-in", "TV-Box und Tablet": "TV box and tablet", "Weitere Geräte verbinden": "Connect more devices", "Schutz und Schlüssel": "Protection and keys", "PIN, Raumcode, Admin-Seite": "PIN, room code, admin page"});
+Object.assign(I18N.vi, {"In deinen Favoriten gespeichert": "Đã lưu vào mục yêu thích", "Aus Favoriten entfernt": "Đã xóa khỏi mục yêu thích", "Tippe bei einem Song auf das Herz, um ihn hier zu speichern. Die Favoriten gehören nur dir.": "Nhấn trái tim ở bài hát để lưu vào đây. Chỉ mình bạn thấy mục yêu thích.", "Favorit": "Yêu thích", "Songsuche und Anmeldung": "Tìm bài hát và đăng nhập", "TV-Box und Tablet": "TV box và máy tính bảng", "Weitere Geräte verbinden": "Kết nối thêm thiết bị", "Schutz und Schlüssel": "Bảo vệ và khóa", "PIN, Raumcode, Admin-Seite": "PIN, mã phòng, trang quản trị"});
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
   const m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2]; if (!core) return t;
@@ -2567,7 +2587,7 @@ if (TV) addEventListener('keydown', e => {
   // Bildschirmtastatur offen (Seite ist niedriger als sonst): Pfeile gehören der Tastatur, sonst schließt sie sich
   if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'range' && innerHeight < tvMaxH * .85) return;
   const scope = document.querySelector('dialog[open]') || document;
-  const els = [...scope.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(el => {
+  const els = [...scope.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter(el => {
     if (el.tabIndex < 0 || el.disabled || el.closest('[hidden]')) return false;
     const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
   });
