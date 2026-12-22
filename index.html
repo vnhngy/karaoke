@@ -421,8 +421,8 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 #remote.nx{border-color:var(--accent)}
 .guest #remote{margin:10px 12px 0}
 .remote .rt>div+div{margin-top:6px}.remote .gn{color:var(--text);font-weight:600}
-.gbtns,.gmore{flex:1 1 100%;display:flex;gap:8px}.gbtns[hidden],.gmore[hidden],.gstart[hidden],.remote .btn[hidden]{display:none}
-.gbtns .btn{flex:1 1 auto;min-height:42px;padding:8px 10px;white-space:nowrap}.gmore{flex-direction:column}.gmore .btn{min-height:42px}.gstart{flex:1 1 100%}
+.gbtns{flex:1 1 100%;display:flex;gap:8px}.gbtns[hidden],.gstart[hidden],.remote .btn[hidden]{display:none}
+.gbtns .btn{flex:1 1 auto;min-height:42px;padding:8px 10px;white-space:nowrap}.remote .gbrk{flex:1 1 100%;min-height:42px}.gstart{flex:1 1 100%}
 #remote .gbtns .btn.sm.armed,.guest .song.q .icon-btn.sm.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
 .guest .song.q:not(.now) .m,.guest .song.q:not(.now) .a{grid-column:3/-1}.guest .song.q .a{gap:8px}.guest .song.q .icon-btn.sm{width:40px;height:40px}.guest .song.q .a:empty{display:none}
 #remote.nx .gnx{color:var(--text);font-size:15px}
@@ -754,13 +754,13 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-2000';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-22-2015';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
 const addedMsg = pos => pos === 'next' ? 'Song vorgezogen' : 'In der Warteschlange';
 const GUEST_MOVE = 'own';   // Gäste verschieben in der Warteschlange: 'own' = nur eigene Songs, 'all' = alle, '' = gar nicht
-const GUEST_CTL = true;   // Gäste bedienen am Handy alles wie am Laptop (Pause, Überspringen, Lautstärke, Stelle, Pause nach Song, Start, Löschen); false = nur eigenes Lied überspringen
+const GUEST_CTL = true;   // Gäste bedienen am Handy alles wie am Laptop (Pause, Überspringen, Pause nach Song, Start, Löschen; ohne Lautstärke und Stelle); false = nur eigenes Lied überspringen
 const HOST_MOVE = false;   // Verschieben an Laptop, TV-Box und Tablet (Pfeile, Ziehen): aus, die Gäste entscheiden selbst
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew, first = 3000) {
@@ -931,13 +931,8 @@ function createController(api, { isHost, people = false }) {
   root.className = 'ctl';
   root.innerHTML = `
     <div class="remote" id="remote" hidden><div class="rt" id="remote-t"></div>${isHost ? '' : `
-      <div class="gbtns" id="g-btns" hidden><button class="btn sm ghost" type="button" data-a="r-pause">Pause</button><button class="btn sm ghost" type="button" data-a="r-skip">Überspringen</button><button class="btn sm ghost" type="button" data-a="r-more" aria-expanded="false">Mehr</button></div>
-      <div class="gmore" id="g-more" hidden>
-        <div class="rseek" id="g-seekrow" hidden><span id="g-cur">0:00</span><input type="range" id="g-seek" min="0" max="100" value="0" aria-label="Position im Song"><span id="g-dur">0:00</span></div>
-        <div class="rvol"><button class="icon-btn" type="button" data-a="r-vold" aria-label="Leiser">−</button><input type="range" id="g-vol" min="0" max="100" step="5" aria-label="Lautstärke"><button class="icon-btn" type="button" data-a="r-volu" aria-label="Lauter">+</button></div>
-        <button class="btn sm ghost" type="button" data-a="r-vsave" hidden>Lautstärke für diesen Song merken</button>
-        <button class="btn sm ghost" type="button" data-a="r-brk" hidden>Pause nach diesem Song</button>
-      </div>
+      <div class="gbtns" id="g-btns" hidden><button class="btn sm ghost" type="button" data-a="r-pause">Pause</button><button class="btn sm ghost" type="button" data-a="r-skip">Überspringen</button></div>
+      <button class="btn sm ghost gbrk" type="button" data-a="r-brk" hidden>Pause nach diesem Song</button>
       <button class="btn gstart" type="button" data-a="r-start" hidden>Session starten</button>`}</div>
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" data-a="tab" data-t="search" aria-selected="true">Suche</button>
@@ -1115,10 +1110,7 @@ function createController(api, { isHost, people = false }) {
         if (skipArm !== qid) { skipArm = qid; clearTimeout(skipArmT); skipArmT = setTimeout(() => { skipArm = ''; updateRemote(); }, 4000); updateRemote(); return; }
         clearTimeout(skipArmT); skipArm = ''; updateRemote(); gsend('skip'); return;
       }
-      if (a === 'r-more') { gOpen = !gOpen; updateRemote(); }
-      else if (a === 'r-pause') gsend('pause');
-      else if (a === 'r-volu' || a === 'r-vold') gVol(+$('#g-vol', root).value + (a === 'r-volu' ? 10 : -10));
-      else if (a === 'r-vsave') { gsend('volsave'); toast('Lautstärke für diesen Song gemerkt'); }
+      if (a === 'r-pause') gsend('pause');
       else if (a === 'r-brk') { gsend('brk', !state.brk); if (!state.brk) toast('Nach diesem Song ist Pause.'); }
       else if (a === 'r-start') gsend('start');
     }
@@ -1179,36 +1171,15 @@ function createController(api, { isHost, people = false }) {
     // Bedienung wie am Laptop. Die Bühne prüft jeden Befehl selbst
     const q = x => rm.querySelector(`[data-a=${x}]`), txt = (el, t) => { if (el.dataset.t !== t) { el.dataset.t = t; el.textContent = t; } };
     $('#g-btns', root).hidden = !live || !(can || mine);
-    q('r-pause').hidden = q('r-more').hidden = !can;
+    q('r-pause').hidden = !can;
     txt(q('r-pause'), state.status === 'paused' ? 'Weiter' : state.status === 'countdown' ? 'Jetzt starten' : 'Pause');
     const armed = live && skipArm === c.qid; txt(q('r-skip'), armed ? 'Wirklich?' : 'Überspringen'); q('r-skip').classList.toggle('armed', armed);
-    txt(q('r-more'), gOpen ? 'Weniger' : 'Mehr'); q('r-more').setAttribute('aria-expanded', gOpen);
-    $('#g-more', root).hidden = !(live && can && gOpen);
-    q('r-vsave').hidden = !state.vs;
-    q('r-brk').hidden = !(state.started || state.brk); txt(q('r-brk'), state.brk ? 'Pause aufheben' : 'Pause nach diesem Song');
-    if (!gDragV) $('#g-vol', root).value = state.vol;
+    q('r-brk').hidden = !(live && can && (state.started || state.brk)); txt(q('r-brk'), state.brk ? 'Pause aufheben' : 'Pause nach diesem Song');
     const sb = q('r-start'), n = state.queue.length; sb.hidden = live || !can || !!state.started;
     txt(sb, (state.brk ? 'Weiter singen' : 'Session starten') + (n ? ` (${n} ${n === 1 ? 'Song' : 'Songs'})` : ''));
-    gTick();
   };
   // Gäste-Handy: Befehle mit Song und Zustand, die man gerade sieht. Tippen zwei gleichzeitig, zählt nur der erste
-  let gOpen = false, gDragV = false, gDragS = false, gAt = 0;
   const gsend = (a, v) => api.ctl?.(a, v, state.current?.qid, state.status);
-  const gVol = v => { v = Math.max(0, Math.min(100, v)); $('#g-vol', root).value = v; state.vol = v; gsend('vol', v); };
-  const gFmt = x => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
-  const gTick = () => {
-    const p = state.pos, on = !!p && p.d > 0 && (state.status === 'playing' || state.status === 'paused'); $('#g-seekrow', root).hidden = !on;
-    if (!on || gDragS) return;
-    const t = Math.min(p.d, p.t + (state.status === 'playing' ? (Date.now() - gAt) / 1000 : 0));
-    const sk = $('#g-seek', root); sk.max = Math.floor(p.d); sk.value = Math.floor(t); $('#g-cur', root).textContent = gFmt(t); $('#g-dur', root).textContent = gFmt(p.d);
-  };
-  if (!isHost) {
-    const vo = $('#g-vol', root), sk = $('#g-seek', root);
-    vo.oninput = () => { gDragV = true; }; vo.onchange = () => { gDragV = false; gVol(+vo.value); };
-    sk.oninput = () => { gDragS = true; $('#g-cur', root).textContent = gFmt(+sk.value); };
-    sk.onchange = () => { gDragS = false; if (state.pos) { state.pos.t = +sk.value; gAt = Date.now(); } gsend('seek', +sk.value); };
-    setInterval(() => { if (gOpen && !$('#remote', root).hidden) gTick(); }, 500);
-  }
   renderPl(); renderQueue();
   // Tab „Teilnehmer“: alle, die gerade im Raum sind, mit Songs in der Warteschlange und gesungenen Songs
   let ppl = [], pplKick = '', pplKickT = 0;
@@ -1224,7 +1195,7 @@ function createController(api, { isHost, people = false }) {
     if (pplKick !== uid || Date.now() > pplKickT) { pplKick = uid; pplKickT = Date.now() + 4000; renderPeople(); setTimeout(() => { if (pplKick === uid && Date.now() > pplKickT) { pplKick = ''; renderPeople(); } }, 4100); return; }
     pplKick = ''; api.kick(uid); toast('Gast entfernt');
   });
-  return { el: root, codeChanged() { if ($('[data-p=join]', root)?.classList.contains('on')) renderJoinPane(); }, badVideo(t) { badSong = String(t).slice(0, 140); updateRemote(); }, setPeople(list) { const k = JSON.stringify(list); if (k === JSON.stringify(ppl)) return; ppl = list; renderPeople(); }, update(s) { if (dragging) { pendingState = s; return; } state = s; gAt = Date.now(); renderQueue(); renderSuggest(); renderJoinPane(); updateRemote(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }, showTab };
+  return { el: root, codeChanged() { if ($('[data-p=join]', root)?.classList.contains('on')) renderJoinPane(); }, badVideo(t) { badSong = String(t).slice(0, 140); updateRemote(); }, setPeople(list) { const k = JSON.stringify(list); if (k === JSON.stringify(ppl)) return; ppl = list; renderPeople(); }, update(s) { if (dragging) { pendingState = s; return; } state = s; renderQueue(); renderSuggest(); renderJoinPane(); updateRemote(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }, showTab };
 }
 
 /* ---------- Host ---------- */
@@ -1486,18 +1457,14 @@ function startHost() {
     } else if (d.t === 'remove') removeFromQueue(String(d.qid), GUEST_CTL ? null : u.uid);
   }
   /* Bedienung vom Gäste-Handy. Song und Zustand müssen noch passen, sonst ist der Befehl veraltet
-     (z. B. zwei tippen gleichzeitig auf Pause oder Überspringen). Einstellungen, Schlüssel und Entfernen gibt es hier nicht. */
+     (z. B. zwei tippen gleichzeitig auf Pause oder Überspringen). Lautstärke, Stelle im Song, Einstellungen, Schlüssel und Entfernen gibt es hier nicht. */
   function guestCtl(d) {
-    const a = String(d.a || ''), live = !!H.current && H.status !== 'idle', v = +d.v;
-    if (a === 'vol') { if (Number.isFinite(v)) setVol(v); return; }
+    const a = String(d.a || ''), live = !!H.current && H.status !== 'idle';
     if (a === 'start') { if (!live) startSession(); return; }
     if (!live || d.qid !== H.current.qid) return;
-    const run = H.status === 'playing' || H.status === 'paused';
     if (a === 'skip') startNext();
     else if (a === 'pause') { if (d.st === H.status) doPause(); }
     else if (a === 'brk') { if (!!d.v !== H.brk) toggleBreak(); }
-    else if (a === 'volsave') saveSongVol();
-    else if (a === 'seek' && run && Number.isFinite(v)) { try { player.seekTo(Math.max(0, Math.min(v, player.getDuration() || 0)), true); } catch {} setTimeout(broadcast, 300); }
   }
   function playPos() {
     let t = 0, d = 0; try { if (!H.ext && (H.status === 'playing' || H.status === 'paused')) { d = player.getDuration() || 0; t = player.getCurrentTime() || 0; } } catch {}
@@ -1505,7 +1472,7 @@ function startHost() {
   }
 
   function snapshot() {
-    return { jc, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, pos: playPos(), vs: canSaveVol(), pick: 1, pop: Object.values(H.pop).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
+    return { jc, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, pick: 1, pop: Object.values(H.pop).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
   }
   /* Tablet-Fernbedienung: meldet sich mit dem KaraPro-Schlüssel an, danach darf sie alles steuern */
   function adminHello(from) {
@@ -2554,8 +2521,8 @@ Object.assign(I18N.en, {"Bei euch beliebt": "Popular with you", "Beliebte Songs 
 Object.assign(I18N.vi, {"Bei euch beliebt": "Được yêu thích", "Beliebte Songs zeigen": "Xem bài được yêu thích"});
 Object.assign(I18N.en, {"Wann singen?": "When to sing?", "Zu Favoriten": "Add to favorites", "In deinen Favoriten": "In your favorites", "Zum Entfernen nochmal tippen": "Tap again to remove", "Unter „Meine Playlist“ speichern": "Save to “My playlist”", "Ans Ende der Warteschlange": "Add to end of queue", "Alle kommen der Reihe nach dran": "Everyone takes turns", "Als Nächstes singen": "Sing next", "Nach den Liedern, die schon vorgezogen sind": "After the songs already moved up", "Kommt als Erstes dran": "Will be the first song", "Direkt nach dem laufenden Lied": "Right after the current song", "Song vorgezogen": "Song moved up", "Das Lied vor dir wurde schon vorgezogen.": "The song before yours was already moved up."});
 Object.assign(I18N.vi, {"Wann singen?": "Hát khi nào?", "Zu Favoriten": "Thích", "In deinen Favoriten": "Đã thích", "Zum Entfernen nochmal tippen": "Chạm lần nữa để bỏ", "Unter „Meine Playlist“ speichern": "Lưu vào danh sách của tôi", "Ans Ende der Warteschlange": "Chọn", "Alle kommen der Reihe nach dran": "Vào cuối hàng chờ, mọi người lần lượt hát", "Als Nächstes singen": "Ưu tiên", "Nach den Liedern, die schon vorgezogen sind": "Sau các bài đã được ưu tiên trước", "Kommt als Erstes dran": "Sẽ là bài đầu tiên", "Direkt nach dem laufenden Lied": "Ngay sau bài đang hát", "Song vorgezogen": "Đã ưu tiên bài hát", "Das Lied vor dir wurde schon vorgezogen.": "Bài trước bạn đã được ưu tiên rồi."});
-Object.assign(I18N.en, {"Du bist als Nächstes dran:": "You're up next:", "singt:": "is singing:", "Mehr": "More", "Weniger": "Less", "Nochmal tippen zum Löschen": "Tap again to delete"});
-Object.assign(I18N.vi, {"Du bist als Nächstes dran:": "Tiếp theo là bạn:", "singt:": "đang hát:", "Mehr": "Thêm", "Weniger": "Thu gọn", "Nochmal tippen zum Löschen": "Nhấn lần nữa để xóa"});
+Object.assign(I18N.en, {"Du bist als Nächstes dran:": "You're up next:", "singt:": "is singing:", "Nochmal tippen zum Löschen": "Tap again to delete"});
+Object.assign(I18N.vi, {"Du bist als Nächstes dran:": "Tiếp theo là bạn:", "singt:": "đang hát:", "Nochmal tippen zum Löschen": "Nhấn lần nữa để xóa"});
 I18N_RX.push([/^Dein nächster Song ist an Position (\d+), in etwa (\d+) Minuten\.$/, { en: 'Your next song is at position $1, in about $2 minutes.', vi: 'Bài tiếp theo của bạn ở vị trí $1, khoảng $2 phút nữa.' }]);
 Object.assign(I18N.en, {"Abend beenden": "End the evening", "Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus": "Click again: the queue is cleared and all guests leave", "Abend beendet. Danke fürs Singen!": "Evening ended. Thanks for singing!", "Danke fürs Mitsingen!": "Thanks for singing along!", "Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.": "The karaoke evening is over. Your favorites stay saved on this phone.", "Neuem Raum beitreten": "Join a new room"});
 Object.assign(I18N.vi, {"Abend beenden": "Kết thúc buổi hát", "Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus": "Nhấn lần nữa: xóa hàng chờ và tất cả khách rời phòng", "Abend beendet. Danke fürs Singen!": "Buổi hát đã kết thúc. Cảm ơn mọi người!", "Danke fürs Mitsingen!": "Cảm ơn bạn đã hát cùng!", "Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.": "Buổi karaoke đã kết thúc. Các bài yêu thích vẫn được lưu trên điện thoại này.", "Neuem Raum beitreten": "Vào phòng mới"});
