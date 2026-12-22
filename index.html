@@ -500,21 +500,22 @@ body{background:#000}
 .g-names span,.person .pav,.steps li::before{background:#000;border:1px solid var(--hair)}
 .rg{background:#000;border-color:var(--hair)}
 .bigcode{background:none;color:#fff}
-/* Auswahlfenster beim Hinzufügen: am Handy unten, sonst in der Mitte */
-dialog.pick{margin:auto;width:min(440px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 24px);overflow:auto;padding:20px;border:1px solid var(--hair);border-radius:24px;color:#fff;box-shadow:none}
-dialog.pick::backdrop{background:rgba(0,0,0,.68)}
-.pk-s{display:flex;gap:12px;align-items:center;margin-bottom:16px}
-.pk-s img{width:72px;height:41px;object-fit:cover;border-radius:8px;flex:none}
-.pk-s b{font-size:15px;line-height:1.3;overflow-wrap:anywhere;min-width:0}
-.pk-o{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:#000;color:#fff;border:1px solid var(--hair);border-radius:16px;padding:13px 14px;margin:0 0 10px;font:inherit;cursor:pointer}
-.pk-o:hover{background:rgba(52,229,138,.12)}
+/* Auswahlfenster beim Hinzufügen: großes Videobild mit Titel, darunter die Knöpfe */
+dialog.pick{margin:auto;width:min(420px,calc(100vw - 40px));max-width:none;max-height:calc(100dvh - 24px);overflow:auto;padding:0;border:1px solid rgba(52,229,138,.35);border-radius:22px;color:#fff;box-shadow:none}
+dialog.pick::backdrop{background:rgba(0,0,0,.72)}
+.pk-s{position:relative}
+.pk-s img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#0b0f0d}
+.pk-s b{position:absolute;left:0;right:0;top:0;padding:12px 16px 22px;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;background:linear-gradient(rgba(0,0,0,.85) 55%,transparent)}
+.pk-b{padding:16px 16px 10px}
+.pk-o{display:flex;gap:14px;align-items:center;width:100%;min-height:58px;text-align:left;background:#000;color:#fff;border:1px solid var(--hair);border-radius:14px;padding:9px 16px;margin:0 0 10px;font:inherit;cursor:pointer}
+@media (hover:hover){.pk-o:not(:disabled):hover{background:rgba(52,229,138,.12)}}
 .pk-o .i{width:22px;height:22px;flex:none;color:rgba(255,255,255,.8)}
 .pk-o b{display:block;font-size:16px;font-weight:600}
 .pk-o span span{display:block;font-size:13px;line-height:1.35;color:var(--muted);margin-top:2px}
-.pk-o.end{border-color:var(--accent);background:rgba(52,229,138,.12)}.pk-o.end .i{color:var(--accent)}
+.pk-o.end{border-color:var(--accent);background:rgba(52,229,138,.12)}.pk-o.end .i,.pk-o.on .i{color:var(--accent)}.pk-o.on .i{fill:var(--accent)}
 .pk-o:disabled{opacity:.45;cursor:default;background:#000}
-.pk-x{display:block;width:100%;background:none;border:0;color:var(--muted);font:inherit;font-size:15px;padding:10px 0 4px;cursor:pointer}
-@media (max-width:600px){dialog.pick{width:100%;margin:auto 0 0;border-width:1px 0 0;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}}
+.pk-x{display:block;width:100%;background:none;border:0;color:var(--muted);font:inherit;font-size:15px;padding:8px 0;cursor:pointer}
+@media (max-height:600px){.pk-s img{aspect-ratio:21/9}.pk-b{padding:12px 14px 6px}.pk-o{min-height:50px;padding:6px 14px;margin-bottom:8px}}
 /* Handy/Tablet wie eine App: kein Zoomen (auch nicht beim Tippen ins Suchfeld), nur Scrollen und Wischen */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (pointer:coarse){html,body{touch-action:pan-x pan-y;overscroll-behavior-x:none}input,select,textarea,.field{font-size:16px!important}*{-webkit-tap-highlight-color:transparent}}
@@ -750,7 +751,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-1820';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-22-1850';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump): jeder Gast darf nur einen gleichzeitig haben, bis er gesungen ist
 const hasJump = (cur, q, uid) => [cur, ...q].some(x => x && x.jump && x.uid === uid);
@@ -919,24 +920,31 @@ function createController(api, { isHost, people = false }) {
   const inPl = id => playlist.some(v => v.id === id);
   let searched = false;
 
+  const togglePl = v => {
+    if (inPl(v.id)) playlist = playlist.filter(x => x.id !== v.id); else playlist.push(v);
+    savePl(); renderPl(); renderResults(); renderSuggest();
+  };
   // „Singen“ getippt: fragen, wohin der Song soll. Gäste: Ende oder als Nächstes, Laptop und Tablet zusätzlich „Jetzt singen“.
   const addSong = (v, pos) => Promise.resolve(api.add(v, false, pos)).then(ok => { if (ok !== false) { pushHist(v); badSong = ''; updateRemote(); } });
   const pickAdd = v => {
     const cur = state.status !== 'idle' ? state.current : null, q = state.queue || [];
-    // Nichts zu wählen (Warteschlange leer) oder ältere Bühne/alter Browser: wie bisher sofort hinzufügen
-    if (!state.pick || !window.HTMLDialogElement?.prototype.showModal || (!q.length && !(isHost && cur))) { addSong(v); return; }
+    // Ältere Bühne oder alter Browser: wie bisher sofort hinzufügen
+    if (!state.pick || !window.HTMLDialogElement?.prototype.showModal) { addSong(v); return; }
     const used = !isHost && hasJump(cur, q, me.nid), wait = !isHost && !used && jumpLead(q) > 0;
     const opts = [['end', 'Ans Ende der Warteschlange', 'Alle kommen der Reihe nach dran'],
       ['next', 'Als Nächstes singen', used ? 'Geht wieder, sobald du dein Lied gesungen hast' : wait ? 'Nach den Liedern, die schon vorgezogen sind' : !cur ? 'Kommt als Erstes dran' : isHost ? 'Direkt nach dem laufenden Lied' : 'Direkt nach dem laufenden Lied, nur ein Lied gleichzeitig']];
     if (isHost) opts.push(['now', 'Jetzt singen', cur ? 'Das laufende Lied wird abgebrochen' : 'Startet sofort']);
     document.querySelector('dialog.pick')?.remove();
     const d = document.createElement('dialog'); d.className = 'pick'; d.setAttribute('aria-label', 'Wann singen?');
-    d.innerHTML = `<div class="pk-s"><img alt="" src="${thumb(v.id)}"><b data-notr>${esc(listTitle(v.title))}</b></div>` +
-      opts.map(([k, t, sub]) => `<button type="button" class="pk-o ${k}" data-p="${k}"${k === 'next' && used ? ' disabled' : ''}>${ico(k === 'now' ? 'play' : k)}<span><b>${t}</b><span>${sub}</span></span></button>`).join('') +
-      '<button type="button" class="pk-x">Abbrechen</button>';
+    const btn = (cls, k, t, sub, off) => `<button type="button" class="pk-o ${cls}" data-p="${k}"${off ? ' disabled' : ''}>${ico(k === 'now' ? 'play' : k === 'fav' ? 'heart' : k)}<span><b>${t}</b><span>${sub}</span></span></button>`;
+    const favBtn = () => btn(inPl(v.id) ? 'fav on' : 'fav', 'fav', inPl(v.id) ? 'In deinen Favoriten' : 'Zu Favoriten', inPl(v.id) ? 'Zum Entfernen nochmal tippen' : 'Unter „Meine Playlist“ speichern');
+    d.innerHTML = `<div class="pk-s"><img alt="" src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg"><b data-notr>${esc(listTitle(v.title))}</b></div><div class="pk-b">` +
+      opts.map(([k, t, sub]) => btn(k, k, t, sub, k === 'next' && used)).join('') + favBtn() +
+      '<button type="button" class="pk-x">Abbrechen</button></div>';
     d.addEventListener('close', () => d.remove());
     d.addEventListener('click', e => {
       const o = e.target.closest('.pk-o'); if (o ? o.disabled : e.target !== d && !e.target.closest('.pk-x')) return;
+      if (o && o.dataset.p === 'fav') { togglePl(v); o.outerHTML = favBtn(); d.querySelector('.pk-o.fav').focus(); return; }   // Fenster bleibt offen
       d.close(); if (o) addSong(v, o.dataset.p);
     });
     document.body.appendChild(d); d.showModal();
@@ -1038,8 +1046,7 @@ function createController(api, { isHost, people = false }) {
     else if (a === 'badok') { badSong = ''; updateRemote(); }
     else if (a === 'sing' && v) pickAdd(v);
     else if (a === 'pl' && v) {
-      if (inPl(v.id)) playlist = playlist.filter(x => x.id !== v.id); else playlist.push(v);
-      savePl(); renderPl(); renderResults(); renderSuggest();
+      togglePl(v);
       toast(inPl(v.id) ? 'In deiner Playlist gespeichert' : 'Aus Playlist entfernt');
     }
     else if (a === 'plall') { playlist.forEach(v => Promise.resolve(api.add(v, true)).then(ok => { if (ok !== false) pushHist(v); })); showTab('queue'); }
@@ -1110,7 +1117,7 @@ function createController(api, { isHost, people = false }) {
     if (pplKick !== uid || Date.now() > pplKickT) { pplKick = uid; pplKickT = Date.now() + 4000; renderPeople(); setTimeout(() => { if (pplKick === uid && Date.now() > pplKickT) { pplKick = ''; renderPeople(); } }, 4100); return; }
     pplKick = ''; api.kick(uid); toast('Gast entfernt');
   });
-  return { el: root, badVideo(t) { badSong = String(t).slice(0, 140); updateRemote(); }, setPeople(list) { const k = JSON.stringify(list); if (k === JSON.stringify(ppl)) return; ppl = list; renderPeople(); }, update(s) { if (dragging) { pendingState = s; return; } state = s; renderQueue(); renderSuggest(); renderJoinPane(); updateRemote(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }, showTab };
+  return { el: root, codeChanged() { if ($('[data-p=join]', root)?.classList.contains('on')) renderJoinPane(); }, badVideo(t) { badSong = String(t).slice(0, 140); updateRemote(); }, setPeople(list) { const k = JSON.stringify(list); if (k === JSON.stringify(ppl)) return; ppl = list; renderPeople(); }, update(s) { if (dragging) { pendingState = s; return; } state = s; renderQueue(); renderSuggest(); renderJoinPane(); updateRemote(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }, showTab };
 }
 
 /* ---------- Host ---------- */
@@ -1143,6 +1150,29 @@ function startHost() {
   // Neuer App-Start (kein Code in diesem Fenster): „Gesungen heute“ beginnt wieder bei 0
   if (!SS.get('kc_room_s')) { H.stats = {}; LS.set('kc_stats', {}); }
   let code = SS.get('kc_room_s') || genCode(); SS.set('kc_room_s', code);
+  // „code“ ist der feste Raum im Hintergrund, er steht nirgends auf dem Bildschirm. Angezeigt wird jc, der Beitritts-Code:
+  // Er wechselt alle 5 Minuten. Wer schon drin ist, hängt am Raum und merkt davon nichts.
+  const JC_MS = 5 * 60e3;
+  let J = {}; try { J = JSON.parse(SS.get('kc_jc') || '{}') || {}; } catch {}
+  if (J.room !== code) J = { room: code };
+  let jc = J.c || '', jcBusy = false, jcToast = false;
+  async function newJc() {
+    const k = LS.get('kc_hostkey', ''); if (jcBusy || !ready || !k) return;
+    jcBusy = true;
+    const room = code; if (J.room !== room) J = { room };
+    // Vorgemerkten Code behalten, bis der Server antwortet: ging nur die Antwort verloren, gilt er dort schon
+    if (!J.p) { do { J.p = genCode(); } while (J.p === room); } SS.set('kc_jc', JSON.stringify(J));
+    try {
+      const r = await rpc('karapro_set_code', { k, dev: LS.get('kc_devid', ''), room, code: J.p });
+      if (room !== code) return;
+      if (r && r.ok) {
+        J = { room, c: J.p, at: Date.now() }; jc = J.c; SS.set('kc_jc', JSON.stringify(J));
+        drawQR(); ctl.codeChanged(); broadcast();
+        if (jcToast) { jcToast = false; toast('Neuer Raumcode: ' + jc); }
+      } else if (r && r.reason === 'taken') delete J.p;
+    } catch {} finally { jcBusy = false; }
+  }
+  setInterval(() => { if (!jc || J.p || Date.now() - (J.at || 0) >= JC_MS) newJc(); }, 3000);
   let net = null, ready = false, player = null, ytReady = null, cdTimer = null, ctl = null;
 
   const app = $('#app');
@@ -1223,7 +1253,7 @@ function startHost() {
 
   // Controller rechts
   const api = {
-    roomCode: () => code,
+    roomCode: () => jc,
     search: findSongs,
     add: (v, quiet, pos) => { const r = addToQueue(v, myName(), me.nid, hostPos(pos)); toast(r.ok ? addedMsg(pos) : r.msg); return r.ok; },
     remove: qid => removeFromQueue(qid, null),
@@ -1237,20 +1267,22 @@ function startHost() {
 
   // QR + Code
   function drawQR() {
-    $('#code-chip').textContent = code; $('#bigcode').textContent = code; $('#pill-code').textContent = code;
-    const qr = qrcode(0, 'M'); qr.addData(joinUrl(code)); qr.make();
+    $('#code-chip').textContent = $('#bigcode').textContent = $('#pill-code').textContent = jc || '······';
+    if (!jc) return;
+    const qr = qrcode(0, 'M'); qr.addData(joinUrl(jc)); qr.make();
     const n = qr.getModuleCount(), px = 10, quiet = 4, size = (n + quiet * 2) * px;
     const c = $('#qr'); c.width = c.height = size;
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); g.fillStyle = '#000';
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) g.fillRect((x + quiet) * px, (y + quiet) * px, px, px);
     $('#pill-qr').src = c.toDataURL();
+    const big = document.getElementById('bigqr-ov'); if (big) { big.querySelector('img').src = c.toDataURL(); big.querySelector('.bq-code').textContent = jc; }
   }
 
   // Raum über Supabase-Kanal
   // Raumcode beim Schlüssel hinterlegen: die Tablet-Fernbedienung findet den PC dann nur mit dem Schlüssel
   function publishRoom() {
-    const k = LS.get('kc_hostkey', ''); if (!k) return;
-    rpc('karapro_set_room', { k, dev: LS.get('kc_devid', ''), code, pub: HID.pub }).then(r => {
+    const k = LS.get('kc_hostkey', ''); if (!k) return Promise.resolve();
+    return rpc('karapro_set_room', { k, dev: LS.get('kc_devid', ''), code, pub: HID.pub }).then(r => {
       // Schlüssel gelöscht, gesperrt oder an ein anderes Gerät gebunden: Handys könnten dem PC nicht mehr trauen.
       // Neu laden, dann fragt KaraPro nach einem gültigen Schlüssel.
       if (r && r.ok === false) rpc('karapro_check_key', { k, dev: LS.get('kc_devid', '') }).then(c => { if (c && c.ok === false) { LS.set('kc_hostkey_ok', 0); location.reload(); } }).catch(() => {});
@@ -1279,13 +1311,14 @@ function startHost() {
     }).catch(() => {});
   }, 10000);
   function openRoom() {
+    if (J.room !== code) { J = { room: code }; jc = ''; }
     drawQR(); ready = false; users.clear();
     $('#roomstate').textContent = 'Verbinde …';
     if (net) net.close();
     const gen = ++roomGen; clearTimeout(retryT);
     net = openChannel(code, 'host', onMsg, st => {
       if (gen !== roomGen) return;   // Meldungen vom alten, absichtlich geschlossenen Kanal ignorieren
-      if (st === 'SUBSCRIBED') { ready = true; $('#roomstate').textContent = 'Raum ist offen. Mitsänger können beitreten.'; broadcast(); publishRoom(); }
+      if (st === 'SUBSCRIBED') { ready = true; $('#roomstate').textContent = 'Raum ist offen. Mitsänger können beitreten.'; broadcast(); publishRoom().then(() => { if (!jc || J.p) newJc(); }); }
       else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') {
         ready = false; $('#roomstate').textContent = 'Keine Verbindung zum Server. Neuer Versuch …';
         // Verbindung weg (Standby, WLAN-Wechsel): Raum mit demselben Code neu öffnen, Gäste melden sich von selbst wieder
@@ -1348,7 +1381,7 @@ function startHost() {
   }
 
   function snapshot() {
-    return { queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, pick: 1, pop: Object.values(H.pop).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
+    return { jc, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, pick: 1, pop: Object.values(H.pop).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
   }
   /* Tablet-Fernbedienung: meldet sich mit dem KaraPro-Schlüssel an, danach darf sie alles steuern */
   function adminHello(from) {
@@ -1671,7 +1704,7 @@ function startHost() {
     if (document.getElementById('bigqr-ov')) return;
     const ov = document.createElement('div'); ov.id = 'bigqr-ov';
     ov.style.cssText = 'position:fixed;inset:0;z-index:100;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;text-align:center;cursor:pointer';
-    ov.innerHTML = `<div style="background:#fff;padding:22px;border-radius:24px"><img alt="QR-Code zum Beitreten" src="${$('#qr').toDataURL()}" style="display:block;width:min(70vh,70vw);height:min(70vh,70vw);image-rendering:pixelated"></div><div style="font:800 clamp(30px,6.4vw,70px)/1 var(--code);letter-spacing:.06em;color:#fff">${esc(code)}</div><div class="hintline">Mit der Kamera scannen · zum Schließen klicken oder Esc</div>`;
+    ov.innerHTML = `<div style="background:#fff;padding:22px;border-radius:24px"><img alt="QR-Code zum Beitreten" src="${$('#qr').toDataURL()}" style="display:block;width:min(70vh,70vw);height:min(70vh,70vw);image-rendering:pixelated"></div><div class="bq-code" data-notr style="font:800 clamp(30px,6.4vw,70px)/1 var(--code);letter-spacing:.06em;color:#fff">${esc(jc)}</div><div class="hintline">Mit der Kamera scannen · zum Schließen klicken oder Esc</div>`;
     (document.fullscreenElement || document.body).appendChild(ov);
     KD?.setExternalBounds?.({ x: 0, y: 0, width: 1, height: 1 });
     const close = () => { ov.remove(); document.removeEventListener('keydown', onkey, true); if (H.ext) sendBounds(); };
@@ -1861,7 +1894,7 @@ function startHost() {
     if (Date.now() - newArmed > 3000) { newArmed = Date.now(); $('#s-new').textContent = 'Nochmal klicken: alle Gäste brauchen dann den neuen Code'; setTimeout(() => { $('#s-new').textContent = 'Neuen Zufallscode erzeugen'; }, 3000); return; }
     newArmed = 0; $('#s-new').textContent = 'Neuen Zufallscode erzeugen';
     code = genCode(); SS.set('kc_room_s', code); H.stats = {}; LS.set('kc_stats', {});
-    openRoom(); dlg.close(); toast('Neuer Raumcode: ' + code);
+    jcToast = true; openRoom(); dlg.close();
   };
 
   window.karaokeDesktop?.onExternal(ev => {
@@ -1887,13 +1920,25 @@ function startHost() {
 }
 
 /* ---------- Beitreten ---------- */
-function renderJoin(prefill) {
+// Beitritts-Codes wechseln alle 5 Minuten. Dieses Handy merkt sich 12 Stunden, zu welchem Raum ein Code gehörte:
+// Wer schon drin war, kommt nach Neuladen oder Handysperre auch mit dem alten Code wieder in denselben Raum.
+function rememberRoom(c, room) {
+  const m = LS.get('kc_rooms', {}); delete m[c]; m[c] = { r: room, t: Date.now() };
+  const ks = Object.keys(m); ks.slice(0, Math.max(0, ks.length - 200)).forEach(k => delete m[k]);
+  LS.set('kc_rooms', m);
+}
+// Umstieg von der alten Version: dort war der Code selbst der Raum, solche Handys bleiben auch drin
+function rememberOld() { const l = LS.get('kc_last_room', ''); if (l && !LS.get('kc_rooms', null)) rememberRoom(l, l); }
+const knownRoom = c => { const e = LS.get('kc_rooms', {})[c]; return e && Date.now() - e.t < 12 * 36e5 ? e.r : ''; };
+function renderJoin(prefill, msg) {
+  rememberOld();
   if (prefill) return proceedJoin(prefill);
   $('#app').innerHTML = `<div class="center"><form class="card" id="jf" autocomplete="off">
     <span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
     <h1 class="display">Raum beitreten</h1>
-    ${LS.get('kc_last_room') ? `<a class="btn" style="text-decoration:none" href="?r=${esc(LS.get('kc_last_room'))}">Wieder in Raum ${esc(LS.get('kc_last_room'))}</a><p class="muted" style="font-size:13px">oder einen anderen Code eingeben:</p>` : ''}
+    ${LS.get('kc_last_room') ? `<a class="btn" id="jback" style="text-decoration:none" href="?r=${esc(LS.get('kc_last_room'))}">Wieder in Raum ${esc(LS.get('kc_last_room'))}</a><p class="muted" style="font-size:13px">oder einen anderen Code eingeben:</p>` : ''}
     <input class="field codeinput" id="jc" maxlength="6" placeholder="······" aria-label="6-stelliger Raumcode" autocapitalize="characters" spellcheck="false">
+    <p class="muted" id="jmsg" role="alert" style="color:var(--danger)">${esc(msg || '')}</p>
     <button class="btn ${LS.get('kc_last_room') ? 'ghost' : ''}" type="submit">Weiter</button>
     <button class="btn ghost" type="button" id="scanbtn">QR-Code scannen</button>
   </form></div>`;
@@ -1914,18 +1959,34 @@ function renderJoin(prefill) {
 /* Name wird bei jedem neuen Beitritt (QR, Link, Code) abgefragt, vorausgefüllt mit dem gemerkten Namen.
    Nur ein Neuladen im selben Tab überspringt die Abfrage. */
 const SS = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
-function proceedJoin(code) {
+let joinRun = 0;
+async function proceedJoin(code) {
+  // Ausnahme: der Raum ist gerade vom Laptop auf die TV-Box umgezogen, dann ohne neue Abfrage weiter
+  if (me.name && SS.get('kc_moved') === code) { SS.set('kc_moved', ''); rememberRoom(code, code); return renderGuest(code, ''); }
+  let room = knownRoom(code);
+  if (!room) {
+    const run = ++joinRun;
+    $('#app').innerHTML = `<div class="center"><div class="card" style="text-align:center"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><p class="muted">Prüfe Code …</p></div></div>`;
+    let r = null;
+    for (let i = 0; i < 3 && !r; i++) {
+      if (i) await new Promise(x => setTimeout(x, 1000));
+      r = await Promise.race([rpc('karapro_join', { code }).catch(() => null), new Promise(x => setTimeout(() => x(null), 6000))]);
+    }
+    if (run !== joinRun) return;
+    if (!r) return renderJoin('', 'Keine Verbindung. Prüfe das Internet und versuch es nochmal.');
+    if (!r.ok) return renderJoin('', r.reason === 'old' ? 'Dieser Code gilt nicht mehr. Auf dem Bildschirm steht der neue.' : 'Diesen Code gibt es nicht. Schau nochmal auf den Bildschirm.');
+    room = r.room; rememberRoom(code, room);
+  }
   // Immer zuerst den Namen abfragen (vorausgefüllt): Safari öffnet beim erneuten Scannen oft den alten Tab,
   // daher kann man nicht unterscheiden, ob dieselbe oder eine neue Person scannt.
-  // Ausnahme: der Raum ist gerade vom Laptop auf die TV-Box umgezogen, dann ohne neue Abfrage weiter
-  if (me.name && SS.get('kc_moved') === code) { SS.set('kc_moved', ''); return renderGuest(code); }
-  renderName(code);
+  renderName(room, code);
 }
-function renderName(code) {
+// room = fester Raum im Hintergrund, jc = Beitritts-Code, den man sieht
+function renderName(room, jc) {
   $('#app').innerHTML = `<div class="center"><form class="card" id="nf" autocomplete="off">
     <span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
     <h1 class="display">Wie heißt du?</h1>
-    <p class="muted">Raum <b style="letter-spacing:.06em;font-family:var(--code);font-weight:800;color:var(--text)">${esc(code)}</b></p>
+    <p class="muted">Raum <b style="letter-spacing:.06em;font-family:var(--code);font-weight:800;color:var(--text)">${esc(jc)}</b></p>
     <input class="field" id="jn" maxlength="20" placeholder="Dein Name" aria-label="Dein Name" autocomplete="off" value="${esc(me.name)}">
     ${me.name ? '<p class="muted" style="font-size:13px">Nicht du? Tipp einfach deinen eigenen Namen ein.</p>' : ''}
     <button class="btn" type="submit">Los geht's</button>
@@ -1935,8 +1996,8 @@ function renderName(code) {
     e.preventDefault();
     const name = $('#jn').value.trim();
     if (!name) return toast('Bitte gib deinen Namen ein.');
-    me.name = name; LS.set('kc_name', name); SS.set('kc_named_' + code, name);
-    renderGuest(code);
+    me.name = name; LS.set('kc_name', name);
+    renderGuest(room, jc);
   };
   $('#jn').focus(); $('#jn').select();
 }
@@ -1973,27 +2034,38 @@ function scanQR(onCode) {
 
 /* ---------- Gast ---------- */
 let GID = null;
-function renderGuest(code) {
-  if (!me.name) return renderName(code);   // ohne Namen keine Songwahl
+function renderGuest(code, jc) {
+  if (!me.name) return renderName(code, jc);   // ohne Namen keine Songwahl
   // Eigenes Schlüsselpaar: damit kann sich niemand im Raum als dieses Handy ausgeben
-  if (!GID) { makeIdentity(localStorage, 'kc_gid').then(id => { GID = id; me.nid = id.uid + nameTag(me.name); clientId = id.uid + '.' + rid(); renderGuest(code); }, () => { $('#app').innerHTML = '<div class="center"><div class="card"><h1 class="display">Browser zu alt</h1><p class="muted">Bitte aktualisiere deinen Browser (Safari oder Chrome) und versuch es nochmal.</p></div></div>'; }); return; }
+  if (!GID) { makeIdentity(localStorage, 'kc_gid').then(id => { GID = id; me.nid = id.uid + nameTag(me.name); clientId = id.uid + '.' + rid(); renderGuest(code, jc); }, () => { $('#app').innerHTML = '<div class="center"><div class="card"><h1 class="display">Browser zu alt</h1><p class="muted">Bitte aktualisiere deinen Browser (Safari oder Chrome) und versuch es nochmal.</p></div></div>'; }); return; }
   // Veraltete Seite (z. B. alter Safari-Tab): beim Zurückkehren neu laden, dann greift auch die Namensabfrage
   watchVersion(() => location.reload());
-  $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><button class="chip" id="gcode" aria-label="Raumcode zeigen">Raum <b>${esc(code)}</b> ▾</button><span class="spacer"></span><span class="status" id="gs">Verbinde …</span><span class="dot" id="gd"></span><span id="langslot"></span><a class="icon-btn" href="${esc(location.pathname)}?j=1" aria-label="Raum verlassen">✕</a></header><div class="notice" id="gconn" hidden style="margin:8px 12px 0"></div></div>`;
+  $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><button class="chip" id="gcode" aria-label="Raumcode zeigen">Raum <b>${esc(jc || '······')}</b> ▾</button><span class="spacer"></span><span class="status" id="gs">Verbinde …</span><span class="dot" id="gd"></span><span id="langslot"></span><a class="icon-btn" href="${esc(location.pathname)}?j=1" aria-label="Raum verlassen">✕</a></header><div class="notice" id="gconn" hidden style="margin:8px 12px 0"></div></div>`;
   $('#langslot')?.replaceWith(langButton());
-  LS.set('kc_last_room', code);
+  // Neuer Beitritts-Code vom Host: nur die Anzeige (und die Adresse zum Neuladen) ändert sich, der Raum bleibt
+  const setJc = c => {
+    if (!/^[A-Z0-9]{6}$/.test(String(c || ''))) return;
+    const fresh = c !== jc; jc = c; rememberRoom(c, code); LS.set('kc_last_room', c);
+    try { history.replaceState(null, '', location.pathname + '?r=' + c); } catch {}
+    if (!fresh) return;
+    $('#gcode b').textContent = c; ctl.codeChanged();
+    if (document.getElementById('gcode-ov')) { document.getElementById('gcode-ov').remove(); $('#gcode').onclick(); }
+  };
+  let jcSeen = '';
+  if (jc) LS.set('kc_last_room', jc);
   $('#gcode').onclick = () => {
-    const url = joinUrl(code);
+    if (!jc) return;
+    const url = joinUrl(jc);
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
-    const ov = document.createElement('div');
+    const ov = document.createElement('div'); ov.id = 'gcode-ov';
     ov.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.8);display:flex;overflow-y:auto;padding:20px';
-    ov.innerHTML = `<div class="card" style="text-align:center;gap:14px;max-width:340px;width:100%;margin:auto"><p class="muted">Raumcode</p><div style="font:800 36px/1 var(--code);letter-spacing:.06em;white-space:nowrap">${esc(code)}</div><img alt="QR-Code" style="width:200px;height:200px;margin:auto;background:#fff;padding:8px;border-radius:12px" src="${qr.createDataURL(6, 0)}"><button class="btn" id="o-share">Teilen</button><button class="btn ghost" id="o-copy">Code kopieren</button><button class="btn ghost" id="o-name">Name ändern (${esc(me.name)})</button><button class="btn ghost" id="o-close">Schließen</button></div>`;
+    ov.innerHTML = `<div class="card" style="text-align:center;gap:14px;max-width:340px;width:100%;margin:auto"><p class="muted">Raumcode</p><div style="font:800 36px/1 var(--code);letter-spacing:.06em;white-space:nowrap">${esc(jc)}</div><img alt="QR-Code" style="width:200px;height:200px;margin:auto;background:#fff;padding:8px;border-radius:12px" src="${qr.createDataURL(6, 0)}"><button class="btn" id="o-share">Teilen</button><button class="btn ghost" id="o-copy">Code kopieren</button><button class="btn ghost" id="o-name">Name ändern (${esc(me.name)})</button><button class="btn ghost" id="o-close">Schließen</button></div>`;
     document.body.appendChild(ov);
     ov.querySelector('#o-close').onclick = () => ov.remove();
-    ov.querySelector('#o-name').onclick = () => { ov.remove(); me.name = ''; LS.set('kc_name', ''); location.href = '?r=' + code; };
+    ov.querySelector('#o-name').onclick = () => { ov.remove(); me.name = ''; LS.set('kc_name', ''); location.href = '?r=' + jc; };
     ov.onclick = e => { if (e.target === ov) ov.remove(); };
-    ov.querySelector('#o-copy').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => toast('Code kopiert.'), () => toast('Kopieren nicht möglich.')); };
-    ov.querySelector('#o-share').onclick = () => { if (navigator.share) navigator.share({ title: 'KaraPro', text: 'KaraPro-Raum ' + code, url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Link kopiert.')); else toast('Teilen nicht möglich.'); };
+    ov.querySelector('#o-copy').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(jc) : Promise.reject()).then(() => toast('Code kopiert.'), () => toast('Kopieren nicht möglich.')); };
+    ov.querySelector('#o-share').onclick = () => { if (navigator.share) navigator.share({ title: 'KaraPro', text: 'KaraPro-Raum ' + jc, url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Link kopiert.')); else toast('Teilen nicht möglich.'); };
   };
   const pending = new Map(), adds = new Map();
   let lastNote = '', lastS = null;
@@ -2002,7 +2074,7 @@ function renderGuest(code) {
 
   const net = openChannel(code, 'guest', d => {
     if (d.t === 'state') {
-      lastState = Date.now(); lastS = d.s; ctl.update(d.s);
+      lastState = Date.now(); lastS = d.s; if (d.s && d.s.jc && d.s.jc !== jcSeen) { jcSeen = d.s.jc; setJc(jcSeen); } ctl.update(d.s);
       const s = d.s || {}, key = s.current && s.current.uid === me.nid && s.status !== 'idle' ? 'now' + s.current.qid : (s.queue && s.queue[0] && s.queue[0].uid === me.nid ? 'next' + s.queue[0].qid : '');
       if (key && key !== lastNote) { lastNote = key; try { navigator.vibrate?.([200, 100, 200]); } catch {} toast(key.startsWith('now') ? 'Du bist dran! Gleich geht es los.' : 'Du bist als Nächster dran!'); }
       else if (!key) lastNote = '';
@@ -2017,7 +2089,7 @@ function renderGuest(code) {
     }
     else if (d.t === 'kicked' && !kicked) {
       kicked = true; try { net.close(); } catch {}
-      $('#app').innerHTML = `<div class="center"><div class="card"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><h1 class="display">Du wurdest entfernt</h1><p class="muted">Der Host hat dich aus diesem Raum entfernt.</p><a class="btn" style="text-decoration:none" href="${esc(location.pathname)}?r=${esc(code)}">Wieder beitreten</a></div></div>`;
+      $('#app').innerHTML = `<div class="center"><div class="card"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><h1 class="display">Du wurdest entfernt</h1><p class="muted">Der Host hat dich aus diesem Raum entfernt.</p><a class="btn" style="text-decoration:none" href="${esc(location.pathname)}?r=${esc(jc || code)}">Wieder beitreten</a></div></div>`;
     }
   }, st => { subscribed = st === 'SUBSCRIBED'; if (subscribed && !kicked) hello(); }, clientSec(code, async b => ({ s: await GID.sign(b), k: GID.pub })));
 
@@ -2037,7 +2109,7 @@ function renderGuest(code) {
     net.send({ ...m, from: clientId, to: 'host', name: me.name, uid: me.nid }); return true;
   };
   const api = {
-    roomCode: () => code,
+    roomCode: () => jc,
     search: (q, page = '') => new Promise((res, rej) => {
       if (!alive()) return rej(new Error('Keine Verbindung zum Raum. Warte kurz oder prüfe den Raumcode.'));
       const id = rid(); pending.set(id, { res, rej });
@@ -2075,7 +2147,7 @@ function renderGuest(code) {
     if (gc) {
       const bad = !ok && subscribed && Date.now() - since > 8000;
       gc.hidden = !bad;
-      if (bad && !gc.firstChild) { gc.innerHTML = 'Keine Verbindung zum Raum <b>' + esc(code) + '</b>. Prüfe: Läuft KaraPro am PC und zeigt sie genau diesen Code? <button class="btn ghost" id="gretry" style="margin-top:8px;padding:8px 14px">Erneut verbinden</button>'; gc.querySelector('#gretry').onclick = () => { hello(); toast('Verbinde …'); }; }
+      if (bad && !gc.firstChild) { gc.innerHTML = 'Keine Verbindung zum Raum. Läuft KaraPro am Bildschirm noch? Sonst tipp oben auf ✕ und gib den Code ein, der dort steht. <button class="btn ghost" id="gretry" style="margin-top:8px;padding:8px 14px">Erneut verbinden</button>'; gc.querySelector('#gretry').onclick = () => { hello(); toast('Verbinde …'); }; }
       if (!bad) gc.textContent = '';
     }
     $('#gs').textContent = ok ? 'Verbunden' : !subscribed ? 'Verbinde …' : Date.now() - since > 12000 ? 'Raum nicht gefunden' : 'Suche Raum …';
@@ -2176,10 +2248,10 @@ function buildRemote(code, key, net, pending, seen) {
   const SHOW = SCREEN || TVROOM;   // zweiter Bildschirm: QR und Raumcode groß zeigen
   const cmd = (a, x = {}) => net.send({ t: 'adm', a, ...x, from: clientId, to: 'host' });
   $('#app').innerHTML = `<div class="remotepage">
-    <header class="ghead"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><span class="chip">Raum <b>${esc(code)}</b></span><span class="chip">${TVROOM ? 'Wie am Fernseher' : SCREEN ? 'Wie am Laptop' : 'Fernbedienung'}</span><span class="spacer"></span><span class="dot" id="rd"></span><span id="langslot"></span>${TVROOM ? '<button class="btn sm ghost" id="r-solo" type="button">Am Laptop abspielen</button>' : `<a class="icon-btn" href="?remote=1${SCREEN ? '&screen=1' : ''}&trennen=1" aria-label="Trennen">✕</a>`}</header>
+    <header class="ghead"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><span class="chip">Raum <b id="r-code">······</b></span><span class="chip">${TVROOM ? 'Wie am Fernseher' : SCREEN ? 'Wie am Laptop' : 'Fernbedienung'}</span><span class="spacer"></span><span class="dot" id="rd"></span><span id="langslot"></span>${TVROOM ? '<button class="btn sm ghost" id="r-solo" type="button">Am Laptop abspielen</button>' : `<a class="icon-btn" href="?remote=1${SCREEN ? '&screen=1' : ''}&trennen=1" aria-label="Trennen">✕</a>`}</header>
     <div class="rgrid">
       <div class="rcol">
-        ${SHOW ? `<div class="rcard rjoin"><img id="r-qr" alt="QR-Code zum Beitreten" width="200" height="200"><div><div class="eyebrow">Raumcode</div><b class="rcode" data-notr>${esc(code)}</b><p class="muted" style="font-size:13px">QR-Code scannen oder <b>vnhngy.github.io/karaoke/?j=1</b> öffnen und den Code eingeben.</p></div></div>` : ''}
+        ${SHOW ? `<div class="rcard rjoin"><img id="r-qr" alt="QR-Code zum Beitreten" width="200" height="200"><div><div class="eyebrow">Raumcode</div><b class="rcode" data-notr>······</b><p class="muted" style="font-size:13px">QR-Code scannen oder <b>vnhngy.github.io/karaoke/?j=1</b> öffnen und den Code eingeben.</p></div></div>` : ''}
         <div class="rcard rnow">
           <div class="eyebrow" id="r-stat">Bereit</div>
           <b id="r-title">Noch nichts in der Warteschlange</b>
@@ -2212,11 +2284,17 @@ function buildRemote(code, key, net, pending, seen) {
       SS.set('kc_solo', '1'); net.close(); location.reload();
     };
   }
-  if (SHOW) { try { const qr = qrcode(0, 'M'); qr.addData(joinUrl(code)); qr.make(); $('#r-qr').src = qr.createDataURL(8, 2); } catch {} }
+  // Beitritts-Code kommt vom Gerät, das abspielt, und wechselt dort alle 5 Minuten: so zeigen beide immer denselben
+  let jc = '';
+  const setJc = c => {
+    if (!c || c === jc) return; jc = c;
+    $('#r-code').textContent = c; ctl.codeChanged();
+    if (SHOW) { $('.rcode').textContent = c; try { const qr = qrcode(0, 'M'); qr.addData(joinUrl(c)); qr.make(); $('#r-qr').src = qr.createDataURL(8, 2); } catch {} }
+  };
   let st = { queue: [], current: null, status: 'idle' }, pos = { t: 0, d: 0 }, dragSeek = false, dragVol = false, kickArm = '', kickT = 0;
   const fmt = x => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
   const api = {
-    roomCode: () => code,
+    roomCode: () => jc,
     search: (q, page = '') => new Promise((res, rej) => {
       const id = rid(); pending.set(id, { res, rej });
       cmd('search', { q, page, rid: id });
@@ -2286,7 +2364,7 @@ function buildRemote(code, key, net, pending, seen) {
   keepAwake();
   render();
   return {
-    state(s) { st = s || st; ctl.update(st); render(); },
+    state(s) { st = s || st; setJc(st.jc); ctl.update(st); render(); },
     info(d) { pos = d.pos || pos; $('#r-vsave').hidden = !d.vs; if (!dragVol) { vol.value = d.vol; $('#r-vn').textContent = d.vol; } const u = d.users || []; ctl.setPeople(u); const k = JSON.stringify(u); if (k !== JSON.stringify(lastUsers)) { lastUsers = u; renderGuestsR(u); } renderPos(); }
   };
 }
@@ -2349,8 +2427,8 @@ Object.assign(I18N.en, {"Lautstärke merken": "Remember volume", "Lautstärke f�
 Object.assign(I18N.vi, {"Lautstärke merken": "Nhớ âm lượng", "Lautstärke für diesen Song merken": "Nhớ âm lượng cho bài này", "Lautstärke für diesen Song gemerkt": "Đã lưu âm lượng cho bài này", "Dieser Song startet beim nächsten Mal mit dieser Lautstärke": "Lần sau bài này sẽ phát với âm lượng này"});
 Object.assign(I18N.en, {"Bei euch beliebt": "Popular with you", "Beliebte Songs zeigen": "Show popular songs"});
 Object.assign(I18N.vi, {"Bei euch beliebt": "Được yêu thích", "Beliebte Songs zeigen": "Xem bài được yêu thích"});
-Object.assign(I18N.en, {"Wann singen?": "When to sing?", "Ans Ende der Warteschlange": "Add to end of queue", "Alle kommen der Reihe nach dran": "Everyone takes turns", "Als Nächstes singen": "Sing next", "Geht wieder, sobald du dein Lied gesungen hast": "Available again once you've sung your song", "Nach den Liedern, die schon vorgezogen sind": "After the songs already moved up", "Kommt als Erstes dran": "Will be the first song", "Direkt nach dem laufenden Lied": "Right after the current song", "Direkt nach dem laufenden Lied, nur ein Lied gleichzeitig": "Right after the current song, only one song at a time", "Jetzt singen": "Sing now", "Das laufende Lied wird abgebrochen": "The current song will be stopped", "Startet sofort": "Starts right away", "Song vorgezogen": "Song moved up", "Song startet": "Song is starting", "Du hast schon ein Lied vorgezogen. Das geht wieder, sobald du es gesungen hast.": "You've already moved a song up. You can do it again once you've sung it.", "Das Lied vor dir wurde schon vorgezogen.": "The song before yours was already moved up."});
-Object.assign(I18N.vi, {"Wann singen?": "Hát khi nào?", "Ans Ende der Warteschlange": "Thêm vào cuối hàng chờ", "Alle kommen der Reihe nach dran": "Mọi người lần lượt hát", "Als Nächstes singen": "Hát tiếp theo", "Geht wieder, sobald du dein Lied gesungen hast": "Dùng lại được sau khi bạn hát xong bài của mình", "Nach den Liedern, die schon vorgezogen sind": "Sau các bài đã được ưu tiên trước", "Kommt als Erstes dran": "Sẽ là bài đầu tiên", "Direkt nach dem laufenden Lied": "Ngay sau bài đang hát", "Direkt nach dem laufenden Lied, nur ein Lied gleichzeitig": "Ngay sau bài đang hát, mỗi lần chỉ một bài", "Jetzt singen": "Hát ngay", "Das laufende Lied wird abgebrochen": "Bài đang hát sẽ bị dừng", "Startet sofort": "Bắt đầu ngay", "Song vorgezogen": "Đã ưu tiên bài hát", "Song startet": "Bài hát bắt đầu", "Du hast schon ein Lied vorgezogen. Das geht wieder, sobald du es gesungen hast.": "Bạn đã ưu tiên một bài rồi. Hát xong bài đó bạn mới dùng lại được.", "Das Lied vor dir wurde schon vorgezogen.": "Bài trước bạn đã được ưu tiên rồi."});
+Object.assign(I18N.en, {"Wann singen?": "When to sing?", "Zu Favoriten": "Add to favorites", "In deinen Favoriten": "In your favorites", "Zum Entfernen nochmal tippen": "Tap again to remove", "Unter „Meine Playlist“ speichern": "Save to “My playlist”", "Ans Ende der Warteschlange": "Add to end of queue", "Alle kommen der Reihe nach dran": "Everyone takes turns", "Als Nächstes singen": "Sing next", "Geht wieder, sobald du dein Lied gesungen hast": "Available again once you've sung your song", "Nach den Liedern, die schon vorgezogen sind": "After the songs already moved up", "Kommt als Erstes dran": "Will be the first song", "Direkt nach dem laufenden Lied": "Right after the current song", "Direkt nach dem laufenden Lied, nur ein Lied gleichzeitig": "Right after the current song, only one song at a time", "Jetzt singen": "Sing now", "Das laufende Lied wird abgebrochen": "The current song will be stopped", "Startet sofort": "Starts right away", "Song vorgezogen": "Song moved up", "Song startet": "Song is starting", "Du hast schon ein Lied vorgezogen. Das geht wieder, sobald du es gesungen hast.": "You've already moved a song up. You can do it again once you've sung it.", "Das Lied vor dir wurde schon vorgezogen.": "The song before yours was already moved up."});
+Object.assign(I18N.vi, {"Wann singen?": "Hát khi nào?", "Zu Favoriten": "Thích", "In deinen Favoriten": "Đã thích", "Zum Entfernen nochmal tippen": "Chạm lần nữa để bỏ", "Unter „Meine Playlist“ speichern": "Lưu vào danh sách của tôi", "Ans Ende der Warteschlange": "Chọn", "Alle kommen der Reihe nach dran": "Vào cuối hàng chờ, mọi người lần lượt hát", "Als Nächstes singen": "Ưu tiên", "Geht wieder, sobald du dein Lied gesungen hast": "Dùng lại được sau khi bạn hát xong bài của mình", "Nach den Liedern, die schon vorgezogen sind": "Sau các bài đã được ưu tiên trước", "Kommt als Erstes dran": "Sẽ là bài đầu tiên", "Direkt nach dem laufenden Lied": "Ngay sau bài đang hát", "Direkt nach dem laufenden Lied, nur ein Lied gleichzeitig": "Ngay sau bài đang hát, mỗi lần chỉ một bài", "Jetzt singen": "Hát ngay", "Das laufende Lied wird abgebrochen": "Bài đang hát sẽ bị dừng", "Startet sofort": "Bắt đầu ngay", "Song vorgezogen": "Đã ưu tiên bài hát", "Song startet": "Bài hát bắt đầu", "Du hast schon ein Lied vorgezogen. Das geht wieder, sobald du es gesungen hast.": "Bạn đã ưu tiên một bài rồi. Hát xong bài đó bạn mới dùng lại được.", "Das Lied vor dir wurde schon vorgezogen.": "Bài trước bạn đã được ưu tiên rồi."});
 Object.assign(I18N.en, {"Du bist als Nächstes dran:": "You're up next:"});
 Object.assign(I18N.vi, {"Du bist als Nächstes dran:": "Tiếp theo là bạn:"});
 I18N_RX.push([/^Dein nächster Song ist an Position (\d+), in etwa (\d+) Minuten\.$/, { en: 'Your next song is at position $1, in about $2 minutes.', vi: 'Bài tiếp theo của bạn ở vị trí $1, khoảng $2 phút nữa.' }]);
@@ -2360,6 +2438,8 @@ Object.assign(I18N.en, {"Dein Song lässt sich nicht abspielen. Bitte such eine 
 Object.assign(I18N.vi, {"Dein Song lässt sich nicht abspielen. Bitte such eine andere Version.": "Không phát được bài của bạn. Hãy chọn phiên bản khác.", "Dieses Video lässt sich nicht abspielen. Bitte such eine andere Version.": "Không phát được video này. Hãy chọn phiên bản khác.", "Lässt sich nicht abspielen:": "Không phát được:", "Bitte such eine andere Version.": "Hãy chọn phiên bản khác."});
 Object.assign(I18N.en, {"Wie am Fernseher": "Same as TV", "Am Laptop abspielen": "Play on laptop", "Nochmal klicken: Laptop bekommt eigenen Raumcode": "Click again: laptop gets its own room code", "TV-Box ist an. Nach diesem Song geht es dort weiter.": "TV box is on. It continues there after this song.", "Fernbedienung verbunden": "Remote connected"});
 Object.assign(I18N.vi, {"Wie am Fernseher": "Giống TV", "Am Laptop abspielen": "Phát trên laptop", "Nochmal klicken: Laptop bekommt eigenen Raumcode": "Nhấn lần nữa: laptop sẽ có mã phòng riêng", "TV-Box ist an. Nach diesem Song geht es dort weiter.": "TV box đã bật. Sau bài này sẽ tiếp tục ở đó.", "Fernbedienung verbunden": "Đã kết nối điều khiển"});
+Object.assign(I18N.en, {"Prüfe Code …": "Checking code …", "Dieser Code gilt nicht mehr. Auf dem Bildschirm steht der neue.": "This code has expired. The new one is on the screen.", "Diesen Code gibt es nicht. Schau nochmal auf den Bildschirm.": "This code doesn't exist. Check the screen again.", "Keine Verbindung zum Raum. Läuft KaraPro am Bildschirm noch? Sonst tipp oben auf ✕ und gib den Code ein, der dort steht.": "No connection to the room. Is KaraPro still running on the screen? If not, tap ✕ above and enter the code shown there."});
+Object.assign(I18N.vi, {"Prüfe Code …": "Đang kiểm tra mã …", "Dieser Code gilt nicht mehr. Auf dem Bildschirm steht der neue.": "Mã này đã hết hạn. Mã mới đang hiện trên màn hình.", "Diesen Code gibt es nicht. Schau nochmal auf den Bildschirm.": "Không có mã này. Hãy xem lại trên màn hình.", "Keine Verbindung zum Raum. Läuft KaraPro am Bildschirm noch? Sonst tipp oben auf ✕ und gib den Code ein, der dort steht.": "Mất kết nối với phòng. KaraPro trên màn hình còn chạy không? Nếu không, nhấn ✕ ở trên và nhập mã đang hiện ở đó."});
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
   const m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2]; if (!core) return t;
