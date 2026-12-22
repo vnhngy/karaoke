@@ -301,6 +301,11 @@ body:has(.topbar) .langchip.fab,body:has(.ghead) .langchip.fab{display:none}
 /* TV-Box (oft nur 960×540 Pixel): QR und Schlüsselfeld nebeneinander, Startbild passt ganz ins Bild */
 .tvgate{grid-template-columns:minmax(0,440px) minmax(0,440px);justify-content:center;gap:24px}
 .tvpad{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}.tvpad .btn{padding:9px 0;font-size:18px}.tvpad [data-d=x]{grid-column:span 2}
+.tv #player,.tv #player iframe{width:var(--pw,100%);height:var(--ph,100%);inset:0 auto auto 0;transform-origin:0 0}
+.tv .stage>#player,.tv .stage>:not(#player)>#player{transform:scale(var(--ps,1))}
+/* TV-Boxen sind schwach: keine Bewegungen, Unschärfen und Schatten, damit das Video mehr Leistung bekommt */
+.tv *,.tv *::before,.tv *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important}
+.tv :not(:focus){box-shadow:none!important}
 @media (max-width:1100px){.tv #ov-idle>*{zoom:.62}}
 .rjoin{flex-direction:row;align-items:center;gap:18px}.rjoin img{width:200px;height:200px;border-radius:14px;background:#fff;padding:8px;flex:none}.rjoin .rcode{display:block;font:700 44px/1.1 var(--code);letter-spacing:.08em;color:#fff;margin:4px 0 8px}
 @media (max-width:520px){.rjoin{flex-direction:column;text-align:center}}
@@ -718,7 +723,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-1300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-22-1330';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
@@ -1422,17 +1427,23 @@ function startHost() {
 
   /* Ablauf: Countdown -> Song -> nächster */
   function startNext() {
-    clearInterval(cdTimer); playGen++; songVol(null);
+    clearInterval(cdTimer); playGen++; pre = null; songVol(null);
     try { player?.stopVideo(); } catch {}   // alter Song sofort aus, auch beim Überspringen
     if (H.ext) { H.ext = false; $('#stage').classList.remove('ext'); window.karaokeDesktop?.stopExternal(); }
     if (!H.queue.length || !H.started) { H.current = null; H.status = 'idle'; H.countdown = 0; try { player?.stopVideo(); } catch {} broadcast(); return; }
     H.current = H.queue.shift();
-    // Erster Song der Session startet sofort, ohne Countdown
-    if (H.cd <= 0 || !H.playedAny) { H.playedAny = true; playCurrent(); return; }
-    H.status = 'countdown'; H.countdown = H.cd; broadcast();
+    // Erster Song der Session startet sofort, ohne Countdown (TV-Box: mit Countdown, damit das Video vorladen kann)
+    if (H.cd <= 0 || (!H.playedAny && !TV)) { H.playedAny = true; playCurrent(); return; }
+    H.playedAny = true; H.status = 'countdown'; H.countdown = H.cd; broadcast(); if (TV) preload(playGen);
     cdTimer = setInterval(() => { H.countdown--; if (H.countdown <= 0) { clearInterval(cdTimer); playCurrent(); } else broadcast(); }, 1000);
   }
   let playGen = 0;
+  // TV-Box: Video schon während des Countdowns stumm laden und am Anfang anhalten
+  let pre = null;
+  function preload(gen) {
+    ytReady.then(() => { if (gen !== playGen || H.status !== 'countdown' || !H.current) return;
+      try { pre = H.current.video.id; player.mute(); player.loadVideoById(pre); } catch { pre = null; } });
+  }
   // Sänger-Ansage: groß „Jetzt singt: Name“ über der Bühne, blendet nach gut 3 Sekunden aus
   function announceSinger(item) {
     const st = $('#stage'); if (!st || !item) return;
@@ -1447,7 +1458,7 @@ function startHost() {
     const gen = playGen;
     // Countdown-Bild nicht hart wegschalten, sondern sanft ausblenden
     if (H.status === 'countdown') { const oc = $('#ov-count'), st = $('#stage');
-      if (oc && st) { st.querySelectorAll('.ov-fade').forEach(x => x.remove());
+      if (oc && st && !TV) { st.querySelectorAll('.ov-fade').forEach(x => x.remove());
         const f = oc.cloneNode(true); f.removeAttribute('id'); f.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); f.classList.add('ov-fade'); f.style.display = 'flex';
         f.querySelector('.cdring')?.remove(); const k = f.querySelector('.hintline'); if (k) k.textContent = 'Jetzt singt';
         st.appendChild(f); setTimeout(() => f.remove(), 4400); } }
@@ -1459,7 +1470,7 @@ function startHost() {
     if (gen !== playGen || !H.current) return;   // inzwischen übersprungen
     { const v = H.current.video, sg = H.current.singer; H.stats[sg] = (H.stats[sg] || 0) + 1; LS.set('kc_stats', H.stats);
       H.pop[v.id] = { v, c: (H.pop[v.id]?.c || 0) + 1 }; const ks = Object.keys(H.pop); if (ks.length > 60) { ks.sort((a, b) => H.pop[a].c - H.pop[b].c).slice(0, ks.length - 60).forEach(k => delete H.pop[k]); } LS.set('kc_pop', H.pop); }
-    try { player.loadVideoById(H.current.video.id); } catch { toast('Player nicht bereit'); }
+    try { if (pre === H.current.video.id) { pre = null; player.unMute(); player.setVolume(H.vol); player.seekTo(0, true); player.playVideo(); } else player.loadVideoById(H.current.video.id); } catch { toast('Player nicht bereit'); }
   }
   // YouTube-Untertitel (z. B. „[Music]“) immer ausblenden, auch wenn sie im YouTube-Konto eingeschaltet sind
   function noCaps() { try { player.unloadModule('captions'); } catch {} try { player.unloadModule('cc'); } catch {} }
@@ -1474,8 +1485,9 @@ function startHost() {
           events: {
             onReady: res,
             onStateChange: e => {
+              if (TV && H.status === 'countdown') { if (e.data === 1 && pre) { try { player.pauseVideo(); } catch {} noCaps(); } return; }
               if (TV) { clearTimeout(slowT); if (e.data === 3) slowT = setTimeout(slowNet, 2500); }
-              if (e.data === 1) { badRun = []; try { player.setVolume(H.vol); } catch {} noCaps(); setTimeout(noCaps, 1500); }
+              if (e.data === 1) { badRun = []; try { if (TV) player.unMute(); player.setVolume(H.vol); } catch {} noCaps(); setTimeout(noCaps, 1500); }
               if (e.data === 0) startNext();
               else if (e.data === 1 && H.status === 'paused') { H.status = 'playing'; broadcast(); }
               else if (e.data === 2 && H.status === 'playing') { H.status = 'paused'; broadcast(); }
@@ -1495,10 +1507,18 @@ function startHost() {
     });
   }
 
+  // TV-Box: YouTube wählt die Auflösung nach der Größe des Players. Darum klein anlegen (rund 480p) und auf die Bühne vergrößern,
+  // sonst lädt die Box im Vollbild 1080p und kommt nicht mit.
+  if (TV && window.ResizeObserver) {
+    const st = $('#stage'), fit = () => { const w = 854 / (devicePixelRatio || 1); st.style.setProperty('--pw', w + 'px'); st.style.setProperty('--ps', st.clientWidth / w); st.style.setProperty('--ph', st.clientHeight / (st.clientWidth / w) + 'px'); };
+    new ResizeObserver(fit).observe(st); fit();
+  }
+
   // Countdown-Kreis: läuft flüssig mit jedem Bildschirmbild ab (nicht sekundenweise)
-  let ringEnd = 0, ringTotal = 1, ringRaf = 0;
+  let ringEnd = 0, ringTotal = 1, ringRaf = 0, ringSkip = 0;
   function ringFrame() {
     const ring = $('#cd-ring'); if (!ring) return;
+    if (TV && ringRaf && ++ringSkip % 6) { ringRaf = requestAnimationFrame(ringFrame); return; }   // TV-Box: nur jedes 6. Bild zeichnen
     const left = Math.max(0, ringEnd - performance.now());
     ring.style.strokeDashoffset = String(289 * (1 - left / (ringTotal * 1000)));
     ringRaf = left > 0 ? requestAnimationFrame(ringFrame) : 0;
@@ -1580,6 +1600,9 @@ function startHost() {
     try { player.setVolume(H.vol); } catch {}
     broadcast();
   }
+  // TV-Box: Lautstärke macht die Fernbedienung der Box. Die App startet dort immer mit voller Lautstärke,
+  // und Lautstärke-/Zeitregler sind für die Pfeiltasten gesperrt (sonst wird es beim Steuern aus Versehen stumm oder der Song springt).
+  if (TV) { H.vol = H.base = 100; $('#b-vol').tabIndex = -1; $('#b-seek').tabIndex = -1; }
   $('#b-vol').value = H.vol; $('#b-vol').oninput = e => setVol(+e.target.value);
   function doPause() {
     if (H.status === 'countdown') { H.countdown = 1; return; }
@@ -2360,7 +2383,7 @@ if (TV) addEventListener('keydown', e => {
   if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'range' && innerHeight < tvMaxH * .85) return;
   const scope = document.querySelector('dialog[open]') || document;
   const els = [...scope.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(el => {
-    if (el.disabled || el.closest('[hidden]')) return false;
+    if (el.tabIndex < 0 || el.disabled || el.closest('[hidden]')) return false;
     const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
   });
   if (!els.length) return;
