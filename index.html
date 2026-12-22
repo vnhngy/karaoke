@@ -756,7 +756,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-2350';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-23-0010';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -765,6 +765,7 @@ const GUEST_MOVE = 'all';   // Gäste verschieben in der Warteschlange: 'own' = 
 const GUEST_CTL = 'all';   // Bedienung am Gäste-Handy (Pause, Lautstärke, Stelle, Pause nach Song): 'all' = bei allen Songs wie am Laptop, 'own' = nur bei eigenen, '' = nur eigenen überspringen/löschen
 const GUEST_DEL = 'own';   // Löschen und Überspringen am Gäste-Handy: 'own' = nur eigene Songs, 'all' = alle
 const GUEST_SEEK = 'own';   // Zeit-Regler am Gäste-Handy: 'own' = nur beim eigenen Song (sonst ließe sich ein fremder damit beenden), 'all' = bei allen. Laptop und Tablet immer
+const PAUSE = 'own';   // Pause / Weiter auf allen Geräten: 'own' = nur wessen Song gerade läuft, 'all' = alle
 const HOST_DEL = 'own';   // Löschen und Überspringen an Laptop, TV-Box und Tablet: 'own' = nur dort selbst hinzugefügte Songs, 'all' = alle. Knöpfe bei fremden Songs sind ausgegraut
 const HOST_MOVE = true;   // Verschieben an Laptop, TV-Box und Tablet (Pfeile, Ziehen)
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
@@ -1047,12 +1048,13 @@ function createController(api, { isHost, people = false }) {
   };
   const mayCtl = x => isHost || state.gctl === 'all' || x.uid === me.nid;   // GUEST_CTL der Bühne
   const mayDel = x => x.uid === me.nid || (isHost ? HOST_DEL : state.gdel) === 'all';   // GUEST_DEL der Bühne. Läuft dort noch eine alte Version ohne diese Angabe, bleiben fremde Songs gesperrt
+  const mayPause = x => x.uid === me.nid || (isHost ? PAUSE : state.gpause) === 'all';   // PAUSE der Bühne
   // Gäste-Handy: laufenden Song direkt in der Warteschlange anhalten oder löschen (Löschen zweimal tippen)
   const guestNow = cur => {
     if (isHost) return '<span></span>';
     if (!mayCtl(cur)) return '<div class="a"></div>';
     const pp = state.status === 'paused' ? 'Weiter' : state.status === 'countdown' ? 'Jetzt starten' : 'Pause', arm = rmArm === cur.qid;
-    return `<div class="a">${state.gctl ? `<button class="btn sm ghost" type="button" data-a="r-pause">${pp}</button>` : ''}<button class="btn sm ${arm ? 'armed' : 'ghost'}${mayDel(cur) ? '' : ' off'}" ${mayDel(cur) ? '' : 'disabled'} type="button" data-a="rmnow" data-qid="${cur.qid}">${arm ? 'Wirklich?' : 'Löschen'}</button></div>`;
+    return `<div class="a">${state.gctl ? `<button class="btn sm ghost${mayPause(cur) ? '' : ' off'}" ${mayPause(cur) ? '' : 'disabled'} type="button" data-a="r-pause">${pp}</button>` : ''}<button class="btn sm ${arm ? 'armed' : 'ghost'}${mayDel(cur) ? '' : ' off'}" ${mayDel(cur) ? '' : 'disabled'} type="button" data-a="rmnow" data-qid="${cur.qid}">${arm ? 'Wirklich?' : 'Löschen'}</button></div>`;
   };
   let queueH = null;
   // Liegt gerade ein Finger auf einem Knopf, kommt Neues vom Raum erst danach auf den Bildschirm (höchstens 1,5 s):
@@ -1204,7 +1206,8 @@ function createController(api, { isHost, people = false }) {
     // Bedienung wie am Laptop. Die Bühne prüft jeden Befehl selbst
     const q = x => rm.querySelector(`[data-a=${x}]`), txt = (el, t) => { if (el.dataset.t !== t) { el.dataset.t = t; el.textContent = t; } };
     $('#g-btns', root).hidden = !live || !mayCtl(c);
-    q('r-pause').hidden = q('r-more').hidden = !can; { const no = !live || !mayDel(c); q('r-skip').disabled = no; q('r-skip').classList.toggle('off', no); }
+    q('r-pause').hidden = q('r-more').hidden = !can; { const no = !live || !mayPause(c); q('r-pause').disabled = no; q('r-pause').classList.toggle('off', no); }
+    { const no = !live || !mayDel(c); q('r-skip').disabled = no; q('r-skip').classList.toggle('off', no); }
     txt(q('r-pause'), state.status === 'paused' ? 'Weiter' : state.status === 'countdown' ? 'Jetzt starten' : 'Pause');
     const armed = live && skipArm === c.qid; txt(q('r-skip'), armed ? 'Wirklich?' : 'Überspringen'); q('r-skip').classList.toggle('armed', armed);
     txt(q('r-more'), gOpen ? 'Weniger' : 'Mehr'); q('r-more').setAttribute('aria-expanded', gOpen);
@@ -1527,7 +1530,10 @@ function startHost() {
       return;
     }
     if (!GUEST_CTL) return;
-    if (a === 'pause') { if (d.st === H.status) doPause(); }
+    if (a === 'pause') {
+      if (PAUSE !== 'all' && H.current.uid !== u.uid) reply({ t: 'err', msg: 'Nur wer gerade singt, kann den Song steuern.' });
+      else if (d.st === H.status) doPause();
+    }
     else if (a === 'vol') { if (Number.isFinite(v)) setVol(v); }
     else if (a === 'volsave') saveSongVol();
     else if (a === 'brk') { if (!!d.v !== H.brk) toggleBreak(); }
@@ -1539,7 +1545,10 @@ function startHost() {
   // Springen im Song, danach allen die neue Stelle schicken (Regler am Handy)
   function seekSong(v) {
     if (H.status !== 'playing' && H.status !== 'paused') return;
-    try { player.seekTo(Math.max(0, Math.min(v, player.getDuration() || 0)), true); } catch {}
+    let d = 0; try { d = player.getDuration() || 0; } catch {}
+    // Angehalten und ans Ende gezogen: der Player bliebe dort stehen, darum gleich weiter (z. B. Sänger hat pausiert und ist gegangen)
+    if (H.status === 'paused' && d > 1 && v >= d - 1) { startNext(); return; }
+    try { player.seekTo(Math.max(0, Math.min(v, d)), true); } catch {}
     setTimeout(broadcast, 300);
   }
   function playPos() {
@@ -1548,7 +1557,7 @@ function startHost() {
   }
 
   function snapshot() {
-    return { jc, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, gseek: GUEST_SEEK, pos: playPos(), vs: canSaveVol(), pick: 1, pop: Object.values(H.pop).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
+    return { jc, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, gpause: PAUSE, gseek: GUEST_SEEK, pos: playPos(), vs: canSaveVol(), pick: 1, pop: Object.values(H.pop).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
   }
   /* Tablet-Fernbedienung: meldet sich mit dem KaraPro-Schlüssel an, danach darf sie alles steuern */
   function adminHello(from) {
@@ -1577,7 +1586,10 @@ function startHost() {
   async function adminCmd(from, d, reply) {
     const a = String(d.a || '');
     if (a === 'ping') return;
-    if (a === 'pause') doPause();
+    if (a === 'pause') {
+      if (PAUSE !== 'all' && H.current && H.current.uid !== String(d.uid || '').slice(0, 32)) reply({ t: 'err', msg: 'Nur wer gerade singt, kann den Song steuern.' });
+      else doPause();
+    }
     else if (a === 'skip') {
       if (HOST_DEL !== 'all' && H.current && H.current.uid !== String(d.uid || '').slice(0, 32)) reply({ t: 'err', msg: 'Du kannst nur deinen eigenen Song überspringen.' });
       else startNext();
@@ -1866,7 +1878,7 @@ function startHost() {
     $('#now-s').textContent = c ? `${c.singer} singt${s.queue.length ? ' · danach ' + s.queue[0].singer : ''}` : 'Scannt den QR-Code und sucht euch Songs aus.';
     { const no = !maySkip(), b = $('#b-skip'); b.disabled = no; b.classList.toggle('off', no); }
     { const pp = $('#b-pp'), lb = s.status === 'countdown' ? 'Jetzt starten' : s.status === 'paused' ? 'Weiter' : 'Pause';
-      pp.innerHTML = ico(s.status === 'paused' || s.status === 'countdown' ? 'play' : 'pause'); pp.setAttribute('aria-label', lb); pp.title = lb; }
+      pp.innerHTML = ico(s.status === 'paused' || s.status === 'countdown' ? 'play' : 'pause'); pp.setAttribute('aria-label', lb); pp.title = lb; const no = !mayPause(); pp.disabled = no; pp.classList.toggle('off', no); }
   }
 
   // Bedienung
@@ -1925,7 +1937,9 @@ function startHost() {
     if (H.ext) { window.karaokeDesktop.toggleExternal(); return; }
     try { H.status === 'paused' ? player.playVideo() : player.pauseVideo(); } catch {}
   }
-  $('#b-pp').onclick = doPause;
+  function mayPause() { return PAUSE === 'all' || !H.current || H.current.uid === me.nid; }
+  const userPause = () => { if (mayPause()) doPause(); else toast('Nur wer gerade singt, kann den Song steuern.'); };
+  $('#b-pp').onclick = userPause;
   // Leertaste = Pause / Weiter (nicht beim Tippen und nicht, wenn ein Fenster offen ist)
   // „Tippen“ = Fokus in einem Textfeld. Lautstärke-Regler, Häkchen und Knöpfe zählen NICHT, sonst ginge die Leertaste nach einem Klick darauf nicht mehr.
   const isTyping = () => { const a = document.activeElement; if (!a) return false; if (a.isContentEditable || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT') return true; return a.tagName === 'INPUT' && !/^(range|checkbox|radio|button|submit|reset|color|file)$/i.test(a.type || ''); };
@@ -1938,7 +1952,7 @@ function startHost() {
     if (H.status !== 'playing' && H.status !== 'paused') return;
     e.preventDefault(); e.stopPropagation(); spaceUsed = true;
     const a = document.activeElement; if (a && a !== document.body && !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) a.blur();
-    doPause();
+    userPause();
   }, true);
   // Leertaste auf einem Knopf/Regler nicht zusätzlich als Klick werten (sonst doppelt: Pause und gleich wieder Weiter)
   addEventListener('keyup', e => { if ((e.code === 'Space' || e.key === ' ') && spaceUsed) { spaceUsed = false; e.preventDefault(); e.stopPropagation(); } }, true);
@@ -2493,7 +2507,7 @@ function buildRemote(code, key, net, pending, seen) {
     $('#r-title').textContent = c ? c.video.title : 'Noch nichts in der Warteschlange';
     $('#r-singer').textContent = c ? '♪ ' + c.singer : '';
     $('#r-pp').textContent = st.status === 'paused' ? 'Weiter' : st.status === 'countdown' ? 'Jetzt starten' : 'Pause';
-    $('#r-pp').disabled = !live; { const no = c ? HOST_DEL !== 'all' && c.uid !== me.nid : !st.queue.length; $('#r-skip').disabled = no; $('#r-skip').classList.toggle('off', no); }
+    { const no = live && PAUSE !== 'all' && c.uid !== me.nid; $('#r-pp').disabled = !live || no; $('#r-pp').classList.toggle('off', no); } { const no = c ? HOST_DEL !== 'all' && c.uid !== me.nid : !st.queue.length; $('#r-skip').disabled = no; $('#r-skip').classList.toggle('off', no); }
     const sb = $('#r-start'); sb.hidden = !!st.started; sb.textContent = (st.brk ? 'Weiter singen' : 'Session starten') + (st.queue.length ? ` (${st.queue.length} ${st.queue.length === 1 ? 'Song' : 'Songs'})` : '');
     const bb = $('#r-brk'); bb.hidden = !(live && (st.started || st.brk)); bb.textContent = st.brk ? 'Pause aufheben' : 'Pause nach diesem Song';
     $('#r-seekrow').hidden = !(live && st.status !== 'countdown' && pos.d > 0);
@@ -2513,7 +2527,7 @@ function buildRemote(code, key, net, pending, seen) {
     if (kickArm !== uid || Date.now() > kickT) { kickArm = uid; kickT = Date.now() + 4000; renderGuestsR(lastUsers); setTimeout(() => { if (kickArm === uid && Date.now() > kickT) { kickArm = ''; renderGuestsR(lastUsers); } }, 4100); return; }
     kickArm = ''; cmd('kick', { uid }); toast('Gast entfernt');
   };
-  $('#r-pp').onclick = () => cmd('pause');
+  $('#r-pp').onclick = () => cmd('pause', { uid: me.nid });
   let skipArm = 0;
   $('#r-skip').onclick = () => {
     if ((st.status === 'playing' || st.status === 'paused') && Date.now() > skipArm) { skipArm = Date.now() + 3000; toast('Nochmal drücken zum Überspringen'); return; }
