@@ -750,13 +750,14 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-1800';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-22-1820';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump): jeder Gast darf nur einen gleichzeitig haben, bis er gesungen ist
 const hasJump = (cur, q, uid) => [cur, ...q].some(x => x && x.jump && x.uid === uid);
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
 const addedMsg = pos => pos === 'next' ? 'Song vorgezogen' : pos === 'now' ? 'Song startet' : 'In der Warteschlange';
-const GUEST_MOVE = 'own';   // Gäste verschieben in der Warteschlange: 'own' = nur eigene Songs, 'all' = alle, '' = gar nicht (nur Host und Tablet)
+const GUEST_MOVE = 'own';   // Gäste verschieben in der Warteschlange: 'own' = nur eigene Songs, 'all' = alle, '' = gar nicht
+const HOST_MOVE = false;   // Verschieben an Laptop, TV-Box und Tablet (Pfeile, Ziehen): aus, die Gäste entscheiden selbst
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew) {
   if (window.__kcVerCheck || !/^https?:$/.test(location.protocol)) return; window.__kcVerCheck = true;
@@ -974,7 +975,7 @@ function createController(api, { isHost, people = false }) {
   };
   const renderQueue = () => {
     const el = $('#queue', root), q = state.queue, cur = state.current;
-    const canMove = x => isHost || state.gmove === 'all' || (state.gmove === 'own' && x.uid === me.nid);   // GUEST_MOVE der Bühne
+    const canMove = x => isHost ? HOST_MOVE : state.gmove === 'all' || (state.gmove === 'own' && x.uid === me.nid);   // GUEST_MOVE der Bühne
     let h = '';
     if (cur) {
       const label = state.status === 'countdown' ? `Gleich: ${state.countdown}s` : state.status === 'paused' ? 'Pausiert' : 'Auf der Bühne';
@@ -982,9 +983,9 @@ function createController(api, { isHost, people = false }) {
     }
     const mine = q.findIndex(x => x.uid === me.nid);
     if (!isHost && mine >= 0) h += `<p class="status">Dein nächster Song ist an Position ${mine + 1}${mine && state.started ? ', in etwa ' + (mine * 4 + (cur ? 2 : 0)) + ' Minuten' : ''}.</p>`;
-    h += q.map((x, i) => `<div class="song q${isHost ? ' drag' : ''}"${isHost ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos" title="Zum Verschieben ziehen">${i + 1}</span><img loading="lazy" alt="" draggable="false" src="${thumb(x.video.id)}"><div class="m"><b title="${esc(x.video.title)}">${esc(listTitle(x.video.title))}</b><span class="singer">${esc(x.singer)}</span></div>
+    h += q.map((x, i) => `<div class="song q${isHost && HOST_MOVE ? ' drag' : ''}"${isHost && HOST_MOVE ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos"${isHost && HOST_MOVE ? ' title="Zum Verschieben ziehen"' : ''}>${i + 1}</span><img loading="lazy" alt="" draggable="false" src="${thumb(x.video.id)}"><div class="m"><b title="${esc(x.video.title)}">${esc(listTitle(x.video.title))}</b><span class="singer">${esc(x.singer)}</span></div>
       <div class="a">${canMove(x) && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button><button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${canMove(x) && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${(isHost || x.uid === me.nid) ? `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : ''}</div></div>`).join('');
-    if (isHost && q.length > 1) h += `<p class="qhint">Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.</p>`;
+    if (isHost && HOST_MOVE && q.length > 1) h += `<p class="qhint">Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.</p>`;
     if (!cur && !q.length) h = `<div class="empty"><b>Noch niemand dran</b>Such dir einen Song aus, du kannst gleich loslegen.</div>`;
     el.innerHTML = h;
     const badge = $('.badge', root), n = q.length;
@@ -1384,8 +1385,8 @@ function startHost() {
     else if (a === 'seek') { try { player.seekTo(Math.max(0, +d.v || 0), true); } catch {} }
     else if (a === 'start') startSession();
     else if (a === 'brk') toggleBreak();
-    else if (a === 'move') moveInQueue(String(d.qid), String(d.dir));
-    else if (a === 'moveTo') moveToIndex(String(d.qid), +d.idx || 0);
+    else if (a === 'move') { if (HOST_MOVE) moveInQueue(String(d.qid), String(d.dir)); }
+    else if (a === 'moveTo') { if (HOST_MOVE) moveToIndex(String(d.qid), +d.idx || 0); }
     else if (a === 'remove') removeFromQueue(String(d.qid), null);
     else if (a === 'kick') kickGuest(String(d.uid || ''));
     else if (a === 'add') { const v = cleanVideo(d.video); if (!v) return; const r = addToQueue(v, String(d.name || 'Host').slice(0, 20) || 'Host', String(d.uid || 'host').slice(0, 32), d.pos === 'jump' ? 'jump' : hostPos(d.pos)); reply(r.ok ? { t: 'ok', msg: addedMsg(d.pos) } : { t: 'err', msg: r.msg }); }
