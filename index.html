@@ -401,6 +401,8 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .bigcode{font-weight:700}
 /* Leiste „Du singst“ am Handy: ohne grünen Rahmen */
 .remote{border-color:transparent;background:#ffffff08}
+#remote.nx{border-color:var(--accent)}
+#remote.nx .rt{color:var(--text);font-size:15px}
 .an-name{font-weight:700;letter-spacing:-.03em;text-shadow:none}
 .overlay{background:#0b0f0d}
 /* Vollbild: ohne Bewegung verschwindet nach ein paar Sekunden auch der Mauszeiger (Leiste und Raum-Hinweis blenden sich schon aus) */
@@ -914,7 +916,7 @@ function createController(api, { isHost, people = false }) {
       h += `<div class="song q now"><span class="pos">♪</span><img alt="" src="${thumb(cur.video.id)}"><div class="m"><b title="${esc(cur.video.title)}">${esc(listTitle(cur.video.title))}</b><span>${label}</span><span class="singer">${esc(cur.singer)}</span></div><span></span></div>`;
     }
     const mine = q.findIndex(x => x.uid === me.nid);
-    if (!isHost && mine >= 0) h += `<p class="status">Dein nächster Song ist an Position ${mine + 1}.</p>`;
+    if (!isHost && mine >= 0) h += `<p class="status">Dein nächster Song ist an Position ${mine + 1}${mine && state.started ? ', in etwa ' + (mine * 4 + (cur ? 2 : 0)) + ' Minuten' : ''}.</p>`;
     h += q.map((x, i) => `<div class="song q${isHost ? ' drag' : ''}"${isHost ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos" title="Zum Verschieben ziehen">${i + 1}</span><img loading="lazy" alt="" draggable="false" src="${thumb(x.video.id)}"><div class="m"><b title="${esc(x.video.title)}">${esc(listTitle(x.video.title))}</b><span class="singer">${esc(x.singer)}</span></div>
       <div class="a">${isHost && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button><button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${isHost && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${(isHost || x.uid === me.nid) ? `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : ''}</div></div>`).join('');
     if (isHost && q.length > 1) h += `<p class="qhint">Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.</p>`;
@@ -1008,8 +1010,11 @@ function createController(api, { isHost, people = false }) {
   const updateRemote = () => {
     const rm = $('#remote', root); if (isHost) { rm.hidden = true; return; }
     const c = state.current, mine = !!(c && c.uid === me.nid && state.status !== 'idle');
-    rm.hidden = !mine; if (!mine) return;
-    $('#remote-t', root).innerHTML = 'Du singst: <b>' + esc(c.video.title) + '</b>';
+    // Als Nächstes dran: bleibt in jedem Reiter sichtbar stehen (iPhones können im Browser nicht vibrieren)
+    const nx = !mine && state.queue[0]?.uid === me.nid ? state.queue[0] : null;
+    rm.classList.toggle('nx', !!nx); rm.hidden = !mine && !nx; if (rm.hidden) return;
+    const h = (nx ? 'Du bist als Nächstes dran: ' : 'Du singst: ') + '<b>' + esc((nx || c).video.title) + '</b>';
+    const rt = $('#remote-t', root); if (rt.dataset.h !== h) { rt.dataset.h = h; rt.innerHTML = h; }
   };
   renderPl(); renderQueue();
   // Tab „Teilnehmer“: alle, die gerade im Raum sind, mit Songs in der Warteschlange und gesungenen Songs
@@ -2113,6 +2118,9 @@ Object.assign(I18N.en, {"Lautstärke merken": "Remember volume", "Lautstärke f�
 Object.assign(I18N.vi, {"Lautstärke merken": "Nhớ âm lượng", "Lautstärke für diesen Song merken": "Nhớ âm lượng cho bài này", "Lautstärke für diesen Song gemerkt": "Đã lưu âm lượng cho bài này", "Dieser Song startet beim nächsten Mal mit dieser Lautstärke": "Lần sau bài này sẽ phát với âm lượng này"});
 Object.assign(I18N.en, {"Bei euch beliebt": "Popular with you", "Beliebte Songs zeigen": "Show popular songs"});
 Object.assign(I18N.vi, {"Bei euch beliebt": "Được yêu thích", "Beliebte Songs zeigen": "Xem bài được yêu thích"});
+Object.assign(I18N.en, {"Du bist als Nächstes dran:": "You're up next:"});
+Object.assign(I18N.vi, {"Du bist als Nächstes dran:": "Tiếp theo là bạn:"});
+I18N_RX.push([/^Dein nächster Song ist an Position (\d+), in etwa (\d+) Minuten\.$/, { en: 'Your next song is at position $1, in about $2 minutes.', vi: 'Bài tiếp theo của bạn ở vị trí $1, khoảng $2 phút nữa.' }]);
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
   const m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2]; if (!core) return t;
