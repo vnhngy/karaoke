@@ -508,12 +508,11 @@ dialog.pick::backdrop{background:rgba(0,0,0,.72)}
 .pk-s b{position:absolute;left:0;right:0;top:0;padding:12px 16px 22px;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;background:linear-gradient(rgba(0,0,0,.85) 55%,transparent)}
 .pk-b{padding:16px 16px 10px}
 .pk-o{display:flex;gap:14px;align-items:center;width:100%;min-height:58px;text-align:left;background:#000;color:#fff;border:1px solid var(--hair);border-radius:14px;padding:9px 16px;margin:0 0 10px;font:inherit;cursor:pointer}
-@media (hover:hover){.pk-o:not(:disabled):hover{background:rgba(52,229,138,.12)}}
+@media (hover:hover){.pk-o:hover{background:rgba(52,229,138,.12)}}
 .pk-o .i{width:22px;height:22px;flex:none;color:rgba(255,255,255,.8)}
 .pk-o b{display:block;font-size:16px;font-weight:600}
 .pk-o span span{display:block;font-size:13px;line-height:1.35;color:var(--muted);margin-top:2px}
 .pk-o.end{border-color:var(--accent);background:rgba(52,229,138,.12)}.pk-o.end .i,.pk-o.on .i{color:var(--accent)}.pk-o.on .i{fill:var(--accent)}
-.pk-o:disabled{opacity:.45;cursor:default;background:#000}
 .pk-x{display:block;width:100%;background:none;border:0;color:var(--muted);font:inherit;font-size:15px;padding:8px 0;cursor:pointer}
 @media (max-height:600px){.pk-s img{aspect-ratio:21/9}.pk-b{padding:12px 14px 6px}.pk-o{min-height:50px;padding:6px 14px;margin-bottom:8px}}
 /* Handy/Tablet wie eine App: kein Zoomen (auch nicht beim Tippen ins Suchfeld), nur Scrollen und Wischen */
@@ -751,10 +750,9 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-1850';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-22-1915';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
-// Vorgezogene Songs (jump): jeder Gast darf nur einen gleichzeitig haben, bis er gesungen ist
-const hasJump = (cur, q, uid) => [cur, ...q].some(x => x && x.jump && x.uid === uid);
+// Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
 const addedMsg = pos => pos === 'next' ? 'Song vorgezogen' : pos === 'now' ? 'Song startet' : 'In der Warteschlange';
 const GUEST_MOVE = 'own';   // Gäste verschieben in der Warteschlange: 'own' = nur eigene Songs, 'all' = alle, '' = gar nicht
@@ -930,20 +928,20 @@ function createController(api, { isHost, people = false }) {
     const cur = state.status !== 'idle' ? state.current : null, q = state.queue || [];
     // Ältere Bühne oder alter Browser: wie bisher sofort hinzufügen
     if (!state.pick || !window.HTMLDialogElement?.prototype.showModal) { addSong(v); return; }
-    const used = !isHost && hasJump(cur, q, me.nid), wait = !isHost && !used && jumpLead(q) > 0;
+    const wait = !isHost && jumpLead(q) > 0;
     const opts = [['end', 'Ans Ende der Warteschlange', 'Alle kommen der Reihe nach dran'],
-      ['next', 'Als Nächstes singen', used ? 'Geht wieder, sobald du dein Lied gesungen hast' : wait ? 'Nach den Liedern, die schon vorgezogen sind' : !cur ? 'Kommt als Erstes dran' : isHost ? 'Direkt nach dem laufenden Lied' : 'Direkt nach dem laufenden Lied, nur ein Lied gleichzeitig']];
+      ['next', 'Als Nächstes singen', wait ? 'Nach den Liedern, die schon vorgezogen sind' : !cur ? 'Kommt als Erstes dran' : 'Direkt nach dem laufenden Lied']];
     if (isHost) opts.push(['now', 'Jetzt singen', cur ? 'Das laufende Lied wird abgebrochen' : 'Startet sofort']);
     document.querySelector('dialog.pick')?.remove();
     const d = document.createElement('dialog'); d.className = 'pick'; d.setAttribute('aria-label', 'Wann singen?');
-    const btn = (cls, k, t, sub, off) => `<button type="button" class="pk-o ${cls}" data-p="${k}"${off ? ' disabled' : ''}>${ico(k === 'now' ? 'play' : k === 'fav' ? 'heart' : k)}<span><b>${t}</b><span>${sub}</span></span></button>`;
+    const btn = (cls, k, t, sub) => `<button type="button" class="pk-o ${cls}" data-p="${k}">${ico(k === 'now' ? 'play' : k === 'fav' ? 'heart' : k)}<span><b>${t}</b><span>${sub}</span></span></button>`;
     const favBtn = () => btn(inPl(v.id) ? 'fav on' : 'fav', 'fav', inPl(v.id) ? 'In deinen Favoriten' : 'Zu Favoriten', inPl(v.id) ? 'Zum Entfernen nochmal tippen' : 'Unter „Meine Playlist“ speichern');
     d.innerHTML = `<div class="pk-s"><img alt="" src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg"><b data-notr>${esc(listTitle(v.title))}</b></div><div class="pk-b">` +
-      opts.map(([k, t, sub]) => btn(k, k, t, sub, k === 'next' && used)).join('') + favBtn() +
+      opts.map(([k, t, sub]) => btn(k, k, t, sub)).join('') + favBtn() +
       '<button type="button" class="pk-x">Abbrechen</button></div>';
     d.addEventListener('close', () => d.remove());
     d.addEventListener('click', e => {
-      const o = e.target.closest('.pk-o'); if (o ? o.disabled : e.target !== d && !e.target.closest('.pk-x')) return;
+      const o = e.target.closest('.pk-o'); if (!o && e.target !== d && !e.target.closest('.pk-x')) return;
       if (o && o.dataset.p === 'fav') { togglePl(v); o.outerHTML = favBtn(); d.querySelector('.pk-o.fav').focus(); return; }   // Fenster bleibt offen
       d.close(); if (o) addSong(v, o.dataset.p);
     });
@@ -1367,7 +1365,6 @@ function startHost() {
       if (!String(d.name || '').trim()) { reply({ t: 'err', msg: 'Bitte gib zuerst deinen Namen ein.' }); return; }
       const v = cleanVideo(d.video); if (!v) return;
       const pos = d.pos === 'next' ? 'jump' : '';   // Gäste dürfen nie „jetzt“
-      if (pos && hasJump(H.status !== 'idle' ? H.current : null, H.queue, u.uid)) { reply({ t: 'err', msg: ONE_JUMP, rid: d.rid }); return; }
       const r = addToQueue(v, u.name, u.uid, pos);
       reply(r.ok ? { t: 'added', rid: d.rid } : { t: 'err', msg: r.msg, rid: d.rid });
     } else if (d.t === 'ctl') {
@@ -1447,7 +1444,6 @@ function startHost() {
     $('#g-names').innerHTML = names.map(n => `<span title="${esc(n)}">${esc(n)}</span>`).join('');
   }
 
-  const ONE_JUMP = 'Du hast schon ein Lied vorgezogen. Das geht wieder, sobald du es gesungen hast.';
   const hostPos = p => p === 'next' || p === 'now' ? p : '';
   // pos: '' = hinten anstellen, 'jump' = Gast zieht vor (hinter schon vorgezogene), 'next' = Host ganz nach vorne, 'now' = Host sofort
   function addToQueue(video, singer, uid, pos = '') {
@@ -1549,17 +1545,15 @@ function startHost() {
     const to = dir === 'top' ? 0 : dir === 'up' ? Math.max(0, i - 1) : Math.min(H.queue.length, i + 1);
     H.queue.splice(to, 0, it); broadcast();
   }
-  // Gast verschiebt ein eigenes Lied. An Liedern von anderen vorbei nach vorne zählt als Vorziehen: nur ein Lied gleichzeitig. Rückgabe = Fehlertext
+  // Gast verschiebt ein eigenes Lied. Ganz nach vorne oder an Liedern von anderen vorbei zählt als Vorziehen, hinter schon vorgezogene. Rückgabe = Fehlertext
   function guestMove(qid, dir, uid) {
     if (GUEST_MOVE === 'all' || dir === 'down') { moveInQueue(qid, dir); return ''; }
     const i = H.queue.findIndex(x => x.qid === qid), it = H.queue[i]; if (i < 1) return '';
     const lead = jumpLead(H.queue); let to = i - 1;
     if (dir === 'top') { to = Math.min(lead, i); while (to > 0 && H.queue[to - 1].uid === uid) to--; }
-    if (H.queue.slice(to, i).some(x => x.uid !== uid)) {
-      if (dir === 'up' && i - 1 < lead) return 'Das Lied vor dir wurde schon vorgezogen.';
-      if (!it.jump && hasJump(H.status !== 'idle' ? H.current : null, H.queue, uid)) return ONE_JUMP;
-      it.jump = true;
-    } else if (to === i) return 'Das Lied vor dir wurde schon vorgezogen.';
+    if (dir === 'up' && i - 1 < lead && H.queue[to].uid !== uid) return 'Das Lied vor dir wurde schon vorgezogen.';
+    if (to === i && it.jump) return 'Das Lied vor dir wurde schon vorgezogen.';
+    if (dir === 'top' || H.queue[to].uid !== uid) it.jump = true;
     moveToIndex(qid, to); return '';
   }
   function removeFromQueue(qid, uid) {
@@ -2427,8 +2421,8 @@ Object.assign(I18N.en, {"Lautstärke merken": "Remember volume", "Lautstärke f�
 Object.assign(I18N.vi, {"Lautstärke merken": "Nhớ âm lượng", "Lautstärke für diesen Song merken": "Nhớ âm lượng cho bài này", "Lautstärke für diesen Song gemerkt": "Đã lưu âm lượng cho bài này", "Dieser Song startet beim nächsten Mal mit dieser Lautstärke": "Lần sau bài này sẽ phát với âm lượng này"});
 Object.assign(I18N.en, {"Bei euch beliebt": "Popular with you", "Beliebte Songs zeigen": "Show popular songs"});
 Object.assign(I18N.vi, {"Bei euch beliebt": "Được yêu thích", "Beliebte Songs zeigen": "Xem bài được yêu thích"});
-Object.assign(I18N.en, {"Wann singen?": "When to sing?", "Zu Favoriten": "Add to favorites", "In deinen Favoriten": "In your favorites", "Zum Entfernen nochmal tippen": "Tap again to remove", "Unter „Meine Playlist“ speichern": "Save to “My playlist”", "Ans Ende der Warteschlange": "Add to end of queue", "Alle kommen der Reihe nach dran": "Everyone takes turns", "Als Nächstes singen": "Sing next", "Geht wieder, sobald du dein Lied gesungen hast": "Available again once you've sung your song", "Nach den Liedern, die schon vorgezogen sind": "After the songs already moved up", "Kommt als Erstes dran": "Will be the first song", "Direkt nach dem laufenden Lied": "Right after the current song", "Direkt nach dem laufenden Lied, nur ein Lied gleichzeitig": "Right after the current song, only one song at a time", "Jetzt singen": "Sing now", "Das laufende Lied wird abgebrochen": "The current song will be stopped", "Startet sofort": "Starts right away", "Song vorgezogen": "Song moved up", "Song startet": "Song is starting", "Du hast schon ein Lied vorgezogen. Das geht wieder, sobald du es gesungen hast.": "You've already moved a song up. You can do it again once you've sung it.", "Das Lied vor dir wurde schon vorgezogen.": "The song before yours was already moved up."});
-Object.assign(I18N.vi, {"Wann singen?": "Hát khi nào?", "Zu Favoriten": "Thích", "In deinen Favoriten": "Đã thích", "Zum Entfernen nochmal tippen": "Chạm lần nữa để bỏ", "Unter „Meine Playlist“ speichern": "Lưu vào danh sách của tôi", "Ans Ende der Warteschlange": "Chọn", "Alle kommen der Reihe nach dran": "Vào cuối hàng chờ, mọi người lần lượt hát", "Als Nächstes singen": "Ưu tiên", "Geht wieder, sobald du dein Lied gesungen hast": "Dùng lại được sau khi bạn hát xong bài của mình", "Nach den Liedern, die schon vorgezogen sind": "Sau các bài đã được ưu tiên trước", "Kommt als Erstes dran": "Sẽ là bài đầu tiên", "Direkt nach dem laufenden Lied": "Ngay sau bài đang hát", "Direkt nach dem laufenden Lied, nur ein Lied gleichzeitig": "Ngay sau bài đang hát, mỗi lần chỉ một bài", "Jetzt singen": "Hát ngay", "Das laufende Lied wird abgebrochen": "Bài đang hát sẽ bị dừng", "Startet sofort": "Bắt đầu ngay", "Song vorgezogen": "Đã ưu tiên bài hát", "Song startet": "Bài hát bắt đầu", "Du hast schon ein Lied vorgezogen. Das geht wieder, sobald du es gesungen hast.": "Bạn đã ưu tiên một bài rồi. Hát xong bài đó bạn mới dùng lại được.", "Das Lied vor dir wurde schon vorgezogen.": "Bài trước bạn đã được ưu tiên rồi."});
+Object.assign(I18N.en, {"Wann singen?": "When to sing?", "Zu Favoriten": "Add to favorites", "In deinen Favoriten": "In your favorites", "Zum Entfernen nochmal tippen": "Tap again to remove", "Unter „Meine Playlist“ speichern": "Save to “My playlist”", "Ans Ende der Warteschlange": "Add to end of queue", "Alle kommen der Reihe nach dran": "Everyone takes turns", "Als Nächstes singen": "Sing next", "Nach den Liedern, die schon vorgezogen sind": "After the songs already moved up", "Kommt als Erstes dran": "Will be the first song", "Direkt nach dem laufenden Lied": "Right after the current song", "Jetzt singen": "Sing now", "Das laufende Lied wird abgebrochen": "The current song will be stopped", "Startet sofort": "Starts right away", "Song vorgezogen": "Song moved up", "Song startet": "Song is starting", "Das Lied vor dir wurde schon vorgezogen.": "The song before yours was already moved up."});
+Object.assign(I18N.vi, {"Wann singen?": "Hát khi nào?", "Zu Favoriten": "Thích", "In deinen Favoriten": "Đã thích", "Zum Entfernen nochmal tippen": "Chạm lần nữa để bỏ", "Unter „Meine Playlist“ speichern": "Lưu vào danh sách của tôi", "Ans Ende der Warteschlange": "Chọn", "Alle kommen der Reihe nach dran": "Vào cuối hàng chờ, mọi người lần lượt hát", "Als Nächstes singen": "Ưu tiên", "Nach den Liedern, die schon vorgezogen sind": "Sau các bài đã được ưu tiên trước", "Kommt als Erstes dran": "Sẽ là bài đầu tiên", "Direkt nach dem laufenden Lied": "Ngay sau bài đang hát", "Jetzt singen": "Hát ngay", "Das laufende Lied wird abgebrochen": "Bài đang hát sẽ bị dừng", "Startet sofort": "Bắt đầu ngay", "Song vorgezogen": "Đã ưu tiên bài hát", "Song startet": "Bài hát bắt đầu", "Das Lied vor dir wurde schon vorgezogen.": "Bài trước bạn đã được ưu tiên rồi."});
 Object.assign(I18N.en, {"Du bist als Nächstes dran:": "You're up next:"});
 Object.assign(I18N.vi, {"Du bist als Nächstes dran:": "Tiếp theo là bạn:"});
 I18N_RX.push([/^Dein nächster Song ist an Position (\d+), in etwa (\d+) Minuten\.$/, { en: 'Your next song is at position $1, in about $2 minutes.', vi: 'Bài tiếp theo của bạn ở vị trí $1, khoảng $2 phút nữa.' }]);
