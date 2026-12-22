@@ -414,6 +414,8 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .codebar .cb-l{text-transform:none;letter-spacing:0;font-size:11px}
 /* Name des Sängers, Countdown, große Zahlen: kräftig, aber nicht verspielt */
 .cdwho{font-weight:700;letter-spacing:-.02em}
+/* Löschen / Überspringen bei fremden Songs: ausgegraut */
+.btn.off,.icon-btn.off{opacity:.3;filter:grayscale(1);cursor:not-allowed}
 .cdnum{font-weight:600}
 .bigcode{font-weight:700}
 /* Leiste „Du singst“ am Handy: ohne grünen Rahmen */
@@ -754,13 +756,15 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-2130';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-22-2245';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
 const addedMsg = pos => pos === 'next' ? 'Song vorgezogen' : 'In der Warteschlange';
 const GUEST_MOVE = 'all';   // Gäste verschieben in der Warteschlange: 'own' = nur eigene Songs, 'all' = alle, '' = gar nicht
-const GUEST_CTL = 'all';   // Bedienung am Gäste-Handy (Pause, Überspringen, Löschen, Lautstärke, Stelle, Pause nach Song): 'all' = bei allen Songs wie am Laptop, 'own' = nur bei eigenen, '' = nur eigenen überspringen/löschen
+const GUEST_CTL = 'all';   // Bedienung am Gäste-Handy (Pause, Lautstärke, Stelle, Pause nach Song): 'all' = bei allen Songs wie am Laptop, 'own' = nur bei eigenen, '' = nur eigenen überspringen/löschen
+const GUEST_DEL = 'own';   // Löschen und Überspringen am Gäste-Handy: 'own' = nur eigene Songs, 'all' = alle
+const HOST_DEL = 'own';   // Löschen und Überspringen an Laptop, TV-Box und Tablet: 'own' = nur dort selbst hinzugefügte Songs, 'all' = alle. Knöpfe bei fremden Songs sind ausgegraut
 const HOST_MOVE = true;   // Verschieben an Laptop, TV-Box und Tablet (Pfeile, Ziehen)
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew, first = 3000) {
@@ -1041,14 +1045,21 @@ function createController(api, { isHost, people = false }) {
     el.innerHTML = h;
   };
   const mayCtl = x => isHost || state.gctl === 'all' || x.uid === me.nid;   // GUEST_CTL der Bühne
+  const mayDel = x => x.uid === me.nid || (isHost ? HOST_DEL : state.gdel ?? state.gctl) === 'all';   // GUEST_DEL der Bühne
   // Gäste-Handy: laufenden Song direkt in der Warteschlange anhalten oder löschen (Löschen zweimal tippen)
   const guestNow = cur => {
     if (isHost) return '<span></span>';
     if (!mayCtl(cur)) return '<div class="a"></div>';
     const pp = state.status === 'paused' ? 'Weiter' : state.status === 'countdown' ? 'Jetzt starten' : 'Pause', arm = rmArm === cur.qid;
-    return `<div class="a">${state.gctl ? `<button class="btn sm ghost" type="button" data-a="r-pause">${pp}</button>` : ''}<button class="btn sm ${arm ? 'armed' : 'ghost'}" type="button" data-a="rmnow" data-qid="${cur.qid}">${arm ? 'Wirklich?' : 'Löschen'}</button></div>`;
+    return `<div class="a">${state.gctl ? `<button class="btn sm ghost" type="button" data-a="r-pause">${pp}</button>` : ''}<button class="btn sm ${arm ? 'armed' : 'ghost'}${mayDel(cur) ? '' : ' off'}" ${mayDel(cur) ? '' : 'disabled'} type="button" data-a="rmnow" data-qid="${cur.qid}">${arm ? 'Wirklich?' : 'Löschen'}</button></div>`;
   };
   let queueH = null;
+  // Liegt gerade ein Finger auf einem Knopf, kommt Neues vom Raum erst danach auf den Bildschirm (höchstens 1,5 s):
+  // sonst rutscht der Knopf unter dem Finger weg und der Tipp geht verloren
+  let holdT = 0, holdS = null;
+  const holdEnd = () => { clearTimeout(holdT); holdT = 0; if (holdS) { const s = holdS; holdS = null; applyState(s); } };
+  root.addEventListener('pointerdown', e => { if (e.target.closest?.('#queue button,#remote button')) { clearTimeout(holdT); holdT = setTimeout(holdEnd, 1500); } });
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { if (holdT) { clearTimeout(holdT); holdT = setTimeout(holdEnd, 80); } });
   const renderQueue = () => {
     const el = $('#queue', root), q = state.queue, cur = state.current;
     const canMove = x => isHost ? HOST_MOVE : state.gmove === 'all' || (state.gmove === 'own' && x.uid === me.nid);   // GUEST_MOVE der Bühne
@@ -1060,7 +1071,7 @@ function createController(api, { isHost, people = false }) {
     const mine = q.findIndex(x => x.uid === me.nid);
     if (!isHost && mine >= 0) h += `<p class="status">Dein nächster Song ist an Position ${mine + 1}${mine && state.started ? ', in etwa ' + (mine * 4 + (cur ? 2 : 0)) + ' Minuten' : ''}.</p>`;
     h += q.map((x, i) => `<div class="song q${isHost && HOST_MOVE ? ' drag' : ''}"${isHost && HOST_MOVE ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos"${isHost && HOST_MOVE ? ' title="Zum Verschieben ziehen"' : ''}>${i + 1}</span><img loading="lazy" alt="" draggable="false" src="${thumb(x.video.id)}"><div class="m"><b title="${esc(x.video.title)}">${esc(listTitle(x.video.title))}</b><span class="singer">${esc(x.singer)}</span></div>
-      <div class="a">${canMove(x) && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button><button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${canMove(x) && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${mayCtl(x) ? rmArm === x.qid ? `<button class="btn sm armed" type="button" data-a="rm" data-qid="${x.qid}">Wirklich?</button>` : `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : ''}</div></div>`).join('');
+      <div class="a">${canMove(x) && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button><button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${canMove(x) && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${mayDel(x) ? rmArm === x.qid ? `<button class="btn sm armed" type="button" data-a="rm" data-qid="${x.qid}">Wirklich?</button>` : `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : `<button class="icon-btn sm off" type="button" disabled data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>`}</div></div>`).join('');
     if (isHost && HOST_MOVE && q.length > 1) h += `<p class="qhint">Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.</p>`;
     if (!cur && !q.length) h = `<div class="empty"><b>Noch niemand dran</b>Such dir einen Song aus, du kannst gleich loslegen.</div>`;
     // Nur bei Änderungen neu aufbauen: sonst verschwindet ein Knopf genau unter dem Finger (Countdown, Herzschlag) und der Tipp geht verloren
@@ -1110,6 +1121,7 @@ function createController(api, { isHost, people = false }) {
   root.addEventListener('dragend', () => { dragging = null; clearOver(); if (pendingState) { state = pendingState; pendingState = null; renderQueue(); } else renderQueue(); });
 
   root.addEventListener('click', e => {
+    if (holdT) { clearTimeout(holdT); holdT = setTimeout(holdEnd); }
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a, v = vmap.get(b.dataset.id);
     if (a === 'tab') showTab(b.dataset.t);
@@ -1191,7 +1203,7 @@ function createController(api, { isHost, people = false }) {
     // Bedienung wie am Laptop. Die Bühne prüft jeden Befehl selbst
     const q = x => rm.querySelector(`[data-a=${x}]`), txt = (el, t) => { if (el.dataset.t !== t) { el.dataset.t = t; el.textContent = t; } };
     $('#g-btns', root).hidden = !live || !mayCtl(c);
-    q('r-pause').hidden = q('r-more').hidden = !can;
+    q('r-pause').hidden = q('r-more').hidden = !can; { const no = !live || !mayDel(c); q('r-skip').disabled = no; q('r-skip').classList.toggle('off', no); }
     txt(q('r-pause'), state.status === 'paused' ? 'Weiter' : state.status === 'countdown' ? 'Jetzt starten' : 'Pause');
     const armed = live && skipArm === c.qid; txt(q('r-skip'), armed ? 'Wirklich?' : 'Überspringen'); q('r-skip').classList.toggle('armed', armed);
     txt(q('r-more'), gOpen ? 'Weniger' : 'Mehr'); q('r-more').setAttribute('aria-expanded', gOpen);
@@ -1236,7 +1248,8 @@ function createController(api, { isHost, people = false }) {
     if (pplKick !== uid || Date.now() > pplKickT) { pplKick = uid; pplKickT = Date.now() + 4000; renderPeople(); setTimeout(() => { if (pplKick === uid && Date.now() > pplKickT) { pplKick = ''; renderPeople(); } }, 4100); return; }
     pplKick = ''; api.kick(uid); toast('Gast entfernt');
   });
-  return { el: root, codeChanged() { if ($('[data-p=join]', root)?.classList.contains('on')) renderJoinPane(); }, badVideo(t) { badSong = String(t).slice(0, 140); updateRemote(); }, setPeople(list) { const k = JSON.stringify(list); if (k === JSON.stringify(ppl)) return; ppl = list; renderPeople(); }, update(s) { if (dragging) { pendingState = s; return; } state = s; gAt = Date.now(); renderQueue(); renderSuggest(); renderJoinPane(); updateRemote(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }, showTab };
+  function applyState(s) { if (dragging) { pendingState = s; return; } state = s; gAt = Date.now(); renderQueue(); renderSuggest(); renderJoinPane(); updateRemote(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }
+  return { el: root, codeChanged() { if ($('[data-p=join]', root)?.classList.contains('on')) renderJoinPane(); }, badVideo(t) { badSong = String(t).slice(0, 140); updateRemote(); }, setPeople(list) { const k = JSON.stringify(list); if (k === JSON.stringify(ppl)) return; ppl = list; renderPeople(); }, update(s) { if (holdT) holdS = s; else applyState(s); }, showTab };
 }
 
 /* ---------- Host ---------- */
@@ -1375,7 +1388,7 @@ function startHost() {
     roomCode: () => jc,
     search: findSongs,
     add: v => { const r = addToQueue(v, myName(), me.nid); toast(r.ok ? 'In der Warteschlange' : r.msg); return r.ok; },
-    remove: qid => removeFromQueue(qid, null),
+    remove: qid => removeFromQueue(qid, HOST_DEL === 'all' ? null : me.nid),
     move: (qid, dir) => moveInQueue(qid, dir),
     moveTo: (qid, idx) => moveToIndex(qid, idx, true)
   };
@@ -1493,7 +1506,11 @@ function startHost() {
     } else if (d.t === 'move') {
       const own = H.queue.some(x => x.qid === String(d.qid) && x.uid === u.uid);
       if ((GUEST_MOVE === 'all' || (GUEST_MOVE === 'own' && own)) && ['top', 'up', 'down'].includes(d.dir)) { const m = guestMove(String(d.qid), d.dir, u.uid); if (m) reply({ t: 'err', msg: m }); }
-    } else if (d.t === 'remove') removeFromQueue(String(d.qid), GUEST_CTL === 'all' ? null : u.uid);
+    } else if (d.t === 'remove') {
+      const qid = String(d.qid);
+      if (GUEST_DEL !== 'all' && H.queue.some(x => x.qid === qid && x.uid !== u.uid)) reply({ t: 'err', msg: 'Du kannst nur deine eigenen Songs löschen.' });
+      else removeFromQueue(qid, GUEST_DEL === 'all' ? null : u.uid);
+    }
   }
   /* Bedienung vom Gäste-Handy. Song und Zustand müssen noch passen, sonst ist der Befehl veraltet
      (z. B. zwei tippen gleichzeitig auf Pause oder Überspringen). Einstellungen, Schlüssel, Teilnehmer entfernen und Abend beenden gibt es hier nicht. */
@@ -1502,7 +1519,11 @@ function startHost() {
     if (a === 'start') { if (GUEST_CTL && !live) startSession(); return; }
     if (!live || d.qid !== H.current.qid) return;
     if (GUEST_CTL !== 'all' && H.current.uid !== u.uid) { reply({ t: 'err', msg: 'Nur wer gerade singt, kann den Song steuern.' }); return; }
-    if (a === 'skip') startNext();
+    if (a === 'skip') {
+      if (GUEST_DEL === 'all' || H.current.uid === u.uid) startNext();
+      else reply({ t: 'err', msg: 'Du kannst nur deinen eigenen Song überspringen.' });
+      return;
+    }
     if (!GUEST_CTL) return;
     if (a === 'pause') { if (d.st === H.status) doPause(); }
     else if (a === 'vol') { if (Number.isFinite(v)) setVol(v); }
@@ -1522,7 +1543,7 @@ function startHost() {
   }
 
   function snapshot() {
-    return { jc, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, pos: playPos(), vs: canSaveVol(), pick: 1, pop: Object.values(H.pop).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
+    return { jc, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, pos: playPos(), vs: canSaveVol(), pick: 1, pop: Object.values(H.pop).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
   }
   /* Tablet-Fernbedienung: meldet sich mit dem KaraPro-Schlüssel an, danach darf sie alles steuern */
   function adminHello(from) {
@@ -1552,7 +1573,10 @@ function startHost() {
     const a = String(d.a || '');
     if (a === 'ping') return;
     if (a === 'pause') doPause();
-    else if (a === 'skip') startNext();
+    else if (a === 'skip') {
+      if (HOST_DEL !== 'all' && H.current && H.current.uid !== String(d.uid || '').slice(0, 32)) reply({ t: 'err', msg: 'Du kannst nur deinen eigenen Song überspringen.' });
+      else startNext();
+    }
     else if (a === 'vol') setVol(+d.v || 0);
     else if (a === 'volsave') saveSongVol();
     else if (a === 'seek') seekSong(+d.v || 0);
@@ -1560,7 +1584,11 @@ function startHost() {
     else if (a === 'brk') toggleBreak();
     else if (a === 'move') { if (HOST_MOVE) moveInQueue(String(d.qid), String(d.dir)); }
     else if (a === 'moveTo') { if (HOST_MOVE) moveToIndex(String(d.qid), +d.idx || 0, true); }
-    else if (a === 'remove') removeFromQueue(String(d.qid), null);
+    else if (a === 'remove') {
+      const qid = String(d.qid), uid = String(d.uid || '').slice(0, 32);
+      if (HOST_DEL !== 'all' && H.queue.some(x => x.qid === qid && x.uid !== uid)) reply({ t: 'err', msg: 'Du kannst nur deine eigenen Songs löschen.' });
+      else removeFromQueue(qid, HOST_DEL === 'all' ? null : uid);
+    }
     else if (a === 'kick') kickGuest(String(d.uid || ''));
     else if (a === 'add') { const v = cleanVideo(d.video); if (!v) return; const r = addToQueue(v, String(d.name || 'Host').slice(0, 20) || 'Host', String(d.uid || 'host').slice(0, 32), d.pos === 'jump' ? 'jump' : ''); reply(r.ok ? { t: 'ok', msg: 'In der Warteschlange' } : { t: 'err', msg: r.msg }); }
     else if (a === 'search') {
@@ -1831,6 +1859,7 @@ function startHost() {
     $('#b-vsave').hidden = !canSaveVol();
     { const cs = $('#cb-singer'); cs.hidden = !(c && (s.status === 'playing' || s.status === 'countdown')); if (c) cs.textContent = '♪ ' + c.singer; }
     $('#now-s').textContent = c ? `${c.singer} singt${s.queue.length ? ' · danach ' + s.queue[0].singer : ''}` : 'Scannt den QR-Code und sucht euch Songs aus.';
+    { const no = !maySkip(), b = $('#b-skip'); b.disabled = no; b.classList.toggle('off', no); }
     { const pp = $('#b-pp'), lb = s.status === 'countdown' ? 'Jetzt starten' : s.status === 'paused' ? 'Weiter' : 'Pause';
       pp.innerHTML = ico(s.status === 'paused' || s.status === 'countdown' ? 'play' : 'pause'); pp.setAttribute('aria-label', lb); pp.title = lb; }
   }
@@ -1850,8 +1879,9 @@ function startHost() {
   }
   addEventListener('keydown', e => { if ((e.key === 'q' || e.key === 'Q') && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') && !$('#dlg').open) showBigQR(); });
   let skipArm = 0;
+  function maySkip() { return HOST_DEL === 'all' || !H.current || H.current.uid === me.nid; }
   $('#b-skip').onclick = () => {
-    if (!(H.current || H.queue.length)) return;
+    if (!(H.current || H.queue.length) || !maySkip()) return;
     if ((H.status === 'playing' || H.status === 'paused') && Date.now() > skipArm) {
       skipArm = Date.now() + 3000; const b = $('#b-skip'); b.classList.add('armed'); toast('Nochmal drücken zum Überspringen');
       setTimeout(() => b.classList.remove('armed'), 3000); return;
@@ -2445,7 +2475,7 @@ function buildRemote(code, key, net, pending, seen) {
       setTimeout(() => { if (pending.delete(id)) rej(new Error('Keine Antwort vom Raum. Versuch es noch einmal.')); }, 15000);
     }),
     add: v => { cmd('add', { video: v, name: me.name || 'Host', uid: me.nid }); return true; },
-    remove: qid => cmd('remove', { qid }),
+    remove: qid => cmd('remove', { qid, uid: me.nid }),
     move: (qid, dir) => cmd('move', { qid, dir }),
     moveTo: (qid, idx) => cmd('moveTo', { qid, idx })
   };
@@ -2458,7 +2488,7 @@ function buildRemote(code, key, net, pending, seen) {
     $('#r-title').textContent = c ? c.video.title : 'Noch nichts in der Warteschlange';
     $('#r-singer').textContent = c ? '♪ ' + c.singer : '';
     $('#r-pp').textContent = st.status === 'paused' ? 'Weiter' : st.status === 'countdown' ? 'Jetzt starten' : 'Pause';
-    $('#r-pp').disabled = !live; $('#r-skip').disabled = !c && !st.queue.length;
+    $('#r-pp').disabled = !live; { const no = c ? HOST_DEL !== 'all' && c.uid !== me.nid : !st.queue.length; $('#r-skip').disabled = no; $('#r-skip').classList.toggle('off', no); }
     const sb = $('#r-start'); sb.hidden = !!st.started; sb.textContent = (st.brk ? 'Weiter singen' : 'Session starten') + (st.queue.length ? ` (${st.queue.length} ${st.queue.length === 1 ? 'Song' : 'Songs'})` : '');
     const bb = $('#r-brk'); bb.hidden = !(live && (st.started || st.brk)); bb.textContent = st.brk ? 'Pause aufheben' : 'Pause nach diesem Song';
     $('#r-seekrow').hidden = !(live && st.status !== 'countdown' && pos.d > 0);
@@ -2482,7 +2512,7 @@ function buildRemote(code, key, net, pending, seen) {
   let skipArm = 0;
   $('#r-skip').onclick = () => {
     if ((st.status === 'playing' || st.status === 'paused') && Date.now() > skipArm) { skipArm = Date.now() + 3000; toast('Nochmal drücken zum Überspringen'); return; }
-    skipArm = 0; cmd('skip');
+    skipArm = 0; cmd('skip', { uid: me.nid });
   };
   $('#r-start').onclick = () => cmd('start');
   $('#r-brk').onclick = () => cmd('brk');
@@ -2573,8 +2603,8 @@ Object.assign(I18N.en, {"Bei euch beliebt": "Popular with you", "Beliebte Songs 
 Object.assign(I18N.vi, {"Bei euch beliebt": "Được yêu thích", "Beliebte Songs zeigen": "Xem bài được yêu thích"});
 Object.assign(I18N.en, {"Wann singen?": "When to sing?", "Zu Favoriten": "Add to favorites", "In deinen Favoriten": "In your favorites", "Zum Entfernen nochmal tippen": "Tap again to remove", "Unter „Meine Playlist“ speichern": "Save to “My playlist”", "Ans Ende der Warteschlange": "Add to end of queue", "Alle kommen der Reihe nach dran": "Everyone takes turns", "Als Nächstes singen": "Sing next", "Nach den Liedern, die schon vorgezogen sind": "After the songs already moved up", "Kommt als Erstes dran": "Will be the first song", "Direkt nach dem laufenden Lied": "Right after the current song", "Song vorgezogen": "Song moved up", "Das Lied vor dir wurde schon vorgezogen.": "The song before yours was already moved up."});
 Object.assign(I18N.vi, {"Wann singen?": "Hát khi nào?", "Zu Favoriten": "Thích", "In deinen Favoriten": "Đã thích", "Zum Entfernen nochmal tippen": "Chạm lần nữa để bỏ", "Unter „Meine Playlist“ speichern": "Lưu vào danh sách của tôi", "Ans Ende der Warteschlange": "Chọn", "Alle kommen der Reihe nach dran": "Vào cuối hàng chờ, mọi người lần lượt hát", "Als Nächstes singen": "Ưu tiên", "Nach den Liedern, die schon vorgezogen sind": "Sau các bài đã được ưu tiên trước", "Kommt als Erstes dran": "Sẽ là bài đầu tiên", "Direkt nach dem laufenden Lied": "Ngay sau bài đang hát", "Song vorgezogen": "Đã ưu tiên bài hát", "Das Lied vor dir wurde schon vorgezogen.": "Bài trước bạn đã được ưu tiên rồi."});
-Object.assign(I18N.en, {"Du bist als Nächstes dran:": "You're up next:", "singt:": "is singing:", "Mehr": "More", "Weniger": "Less", "Nochmal tippen zum Löschen": "Tap again to delete"});
-Object.assign(I18N.vi, {"Du bist als Nächstes dran:": "Tiếp theo là bạn:", "singt:": "đang hát:", "Mehr": "Thêm", "Weniger": "Thu gọn", "Nochmal tippen zum Löschen": "Nhấn lần nữa để xóa"});
+Object.assign(I18N.en, {"Du bist als Nächstes dran:": "You're up next:", "singt:": "is singing:", "Du kannst nur deine eigenen Songs löschen.": "You can only delete your own songs.", "Du kannst nur deinen eigenen Song überspringen.": "You can only skip your own song.", "Mehr": "More", "Weniger": "Less", "Nochmal tippen zum Löschen": "Tap again to delete"});
+Object.assign(I18N.vi, {"Du bist als Nächstes dran:": "Tiếp theo là bạn:", "singt:": "đang hát:", "Du kannst nur deine eigenen Songs löschen.": "Bạn chỉ có thể xóa bài của mình.", "Du kannst nur deinen eigenen Song überspringen.": "Bạn chỉ có thể bỏ qua bài của mình.", "Mehr": "Thêm", "Weniger": "Thu gọn", "Nochmal tippen zum Löschen": "Nhấn lần nữa để xóa"});
 I18N_RX.push([/^Dein nächster Song ist an Position (\d+), in etwa (\d+) Minuten\.$/, { en: 'Your next song is at position $1, in about $2 minutes.', vi: 'Bài tiếp theo của bạn ở vị trí $1, khoảng $2 phút nữa.' }]);
 Object.assign(I18N.en, {"Abend beenden": "End the evening", "Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus": "Click again: the queue is cleared and all guests leave", "Abend beendet. Danke fürs Singen!": "Evening ended. Thanks for singing!", "Danke fürs Mitsingen!": "Thanks for singing along!", "Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.": "The karaoke evening is over. Your favorites stay saved on this phone.", "Neuem Raum beitreten": "Join a new room"});
 Object.assign(I18N.vi, {"Abend beenden": "Kết thúc buổi hát", "Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus": "Nhấn lần nữa: xóa hàng chờ và tất cả khách rời phòng", "Abend beendet. Danke fürs Singen!": "Buổi hát đã kết thúc. Cảm ơn mọi người!", "Danke fürs Mitsingen!": "Cảm ơn bạn đã hát cùng!", "Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.": "Buổi karaoke đã kết thúc. Các bài yêu thích vẫn được lưu trên điện thoại này.", "Neuem Raum beitreten": "Vào phòng mới"});
