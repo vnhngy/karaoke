@@ -851,7 +851,7 @@ function createController(api, { isHost, people = false }) {
         <button class="btn" type="submit" aria-label="Suchen">${ico('search')}</button>
       </form>
       <div class="notice" id="notice" hidden></div>
-      <div class="list" id="results"><div class="empty"><b>Was singst du heute?</b>Suche nach Titel oder Künstler. Es erscheinen nur Videos mit „Karaoke“ im Titel.</div></div>
+      <div class="list" id="results"></div>
     </div>
     <div class="pane" data-p="queue"><div class="list" id="queue"></div></div>
     <div class="pane" data-p="pl"><div class="list" id="pl"></div></div>
@@ -882,14 +882,20 @@ function createController(api, { isHost, people = false }) {
   };
   let lastResults = [], curQ = '', nextTok = '';
   const results = $('#results', root);
+  // Startseite der Suche: die meistgesungenen Songs. Kommt zurück, wenn das Suchfeld geleert wird.
+  let sugKey = null, searchN = 0;
   const renderSuggest = () => {
-    if (searched || lastResults.length) return;
-    const pp = state.pop || []; if (!pp.length) return;
-    results.innerHTML = '<div class="sect">Beliebt in diesem Raum</div>' + pp.map(songRow).join('');
+    if (searched) return;
+    const pp = state.pop || [], key = pp.map(v => v.id + inPl(v.id)).join(); if (key === sugKey) return; sugKey = key;
+    results.innerHTML = pp.length ? '<div class="sect">Bei euch beliebt</div>' + pp.map(songRow).join('')
+      : `<div class="empty"><b>Was singst du heute?</b>Suche nach Titel oder Künstler. Es erscheinen nur Videos mit „Karaoke“ im Titel.</div>`;
   };
+  const goHome = () => { searched = false; searchN++; lastResults = []; nextTok = ''; sugKey = null; $('form input', root).value = ''; renderSuggest(); };
+  const homeBtn = () => (state.pop || []).length ? '<div class="rowbtns"><button class="btn sm ghost" type="button" data-a="home">Beliebte Songs zeigen</button></div>' : '';
+  renderSuggest();
   const moreBtn = () => nextTok ? '<button class="btn ghost" data-a="more" style="margin:14px auto">Mehr Ergebnisse laden</button>' : '';
   const renderResults = () => {
-    if (lastResults.length) results.innerHTML = lastResults.map(songRow).join('') + moreBtn();
+    if (lastResults.length) results.innerHTML = homeBtn() + lastResults.map(songRow).join('') + moreBtn();
   };
 
   const renderPl = () => {
@@ -964,7 +970,7 @@ function createController(api, { isHost, people = false }) {
     else if (a === 'sing' && v) { Promise.resolve(api.add(v)).then(ok => { if (ok !== false) pushHist(v); }); }
     else if (a === 'pl' && v) {
       if (inPl(v.id)) playlist = playlist.filter(x => x.id !== v.id); else playlist.push(v);
-      savePl(); renderPl(); renderResults();
+      savePl(); renderPl(); renderResults(); renderSuggest();
       toast(inPl(v.id) ? 'In deiner Playlist gespeichert' : 'Aus Playlist entfernt');
     }
     else if (a === 'plall') { playlist.forEach(v => Promise.resolve(api.add(v, true)).then(ok => { if (ok !== false) pushHist(v); })); showTab('queue'); }
@@ -972,29 +978,32 @@ function createController(api, { isHost, people = false }) {
       if (a === 'r-skip' && !confirm('Deinen Song wirklich überspringen?')) return;
       api.ctl?.(a === 'r-pause' ? 'pause' : a === 'r-skip' ? 'skip' : 'vol', a === 'r-volu' ? 1 : a === 'r-vold' ? -1 : 0);
     }
+    else if (a === 'home') goHome();
     else if (a === 'rm') api.remove(b.dataset.qid);
     else if (a === 'mv') api.move?.(b.dataset.qid, b.dataset.dir);
     else if (a === 'more') {
-      b.disabled = true; b.textContent = 'Lade …';
+      b.disabled = true; b.textContent = 'Lade …'; const my = searchN;
       api.search(curQ, nextTok).then(r => {
+        if (my !== searchN) return;
         const have = new Set(lastResults.map(x => x.id));
         lastResults.push(...r.items.map(cleanVideo).filter(x => x && !have.has(x.id)));
         nextTok = r.next || ''; renderResults();
       }).catch(err => { b.disabled = false; b.textContent = 'Mehr Ergebnisse laden'; toast(err.message); });
     }
   });
+  $('form input', root).addEventListener('input', e => { if (!e.target.value && searched) goHome(); });
   $('form', root).addEventListener('submit', async e => {
     e.preventDefault();
     const q = $('input', root).value.trim(); if (!q) return;
-    searched = true;
+    searched = true; const my = ++searchN;
     results.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
     try {
-      const r = await api.search(q, '');
+      const r = await api.search(q, ''); if (my !== searchN) return;
       curQ = q; nextTok = r.next || '';
       lastResults = r.items.map(cleanVideo).filter(Boolean);
       if (lastResults.length) renderResults();
       else results.innerHTML = '<div class="empty"><b>Nichts gefunden</b>Keine Karaoke-Videos dazu. Probier einen anderen Suchbegriff.</div>';
-    } catch (err) { results.innerHTML = `<div class="empty"><b>Das hat nicht geklappt</b>${esc(err.message)}</div>`; }
+    } catch (err) { if (my !== searchN) return; results.innerHTML = `<div class="empty"><b>Das hat nicht geklappt</b>${esc(err.message)}</div>`; }
   });
   const updateRemote = () => {
     const rm = $('#remote', root); if (isHost) { rm.hidden = true; return; }
@@ -1212,7 +1221,7 @@ function startHost() {
   }
 
   function snapshot() {
-    return { queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, pop: Object.values(H.pop).sort((a, b) => b.c - a.c).slice(0, 8).map(x => x.v) };
+    return { queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, pop: Object.values(H.pop).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
   }
   /* Tablet-Fernbedienung: meldet sich mit dem KaraPro-Schlüssel an, danach darf sie alles steuern */
   function adminHello(from) {
@@ -2102,6 +2111,8 @@ const I18N_RX = [
 ];
 Object.assign(I18N.en, {"Lautstärke merken": "Remember volume", "Lautstärke für diesen Song merken": "Remember volume for this song", "Lautstärke für diesen Song gemerkt": "Volume saved for this song", "Dieser Song startet beim nächsten Mal mit dieser Lautstärke": "Next time this song starts at this volume"});
 Object.assign(I18N.vi, {"Lautstärke merken": "Nhớ âm lượng", "Lautstärke für diesen Song merken": "Nhớ âm lượng cho bài này", "Lautstärke für diesen Song gemerkt": "Đã lưu âm lượng cho bài này", "Dieser Song startet beim nächsten Mal mit dieser Lautstärke": "Lần sau bài này sẽ phát với âm lượng này"});
+Object.assign(I18N.en, {"Bei euch beliebt": "Popular with you", "Beliebte Songs zeigen": "Show popular songs"});
+Object.assign(I18N.vi, {"Bei euch beliebt": "Được yêu thích", "Beliebte Songs zeigen": "Xem bài được yêu thích"});
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
   const m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2]; if (!core) return t;
