@@ -1121,6 +1121,7 @@ function startHost() {
     <button class="btn ghost" type="button" id="s-stats">Wer hat wie oft gesungen?</button>
     <a class="btn ghost" href="?admin=1" style="text-decoration:none">Schlüssel verwalten (Admin)</a>
     <div id="s-yt" hidden style="display:grid;gap:8px"><span class="muted" id="s-yt-state"></span><button class="btn ghost" type="button" id="s-yt-btn">Bei YouTube anmelden</button></div>
+    <button class="btn ghost" type="button" id="s-end">Abend beenden</button>
     <button class="btn ghost" type="button" id="s-new">Neuen Zufallscode erzeugen</button>
     <div class="rowbtns"><button class="btn" value="ok">Speichern</button></div>
   </form></dialog>`;
@@ -1678,6 +1679,19 @@ function startHost() {
     { const pv = $('#s-pin').value.trim(); if (pv) sha(pv).then(h => LS.set('kc_pin', h)); }
     toast('Gespeichert');
   });
+  // Abend beenden: Musik aus, Warteschlange leer, Gäste verabschieden, neuer Raumcode. Favoriten und beliebte Songs bleiben.
+  let endArmed = 0, endT = 0;
+  $('#s-end').onclick = () => {
+    const b = $('#s-end'); clearTimeout(endT);
+    if (Date.now() - endArmed > 4000) { endArmed = Date.now(); b.textContent = 'Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus'; endT = setTimeout(() => { b.textContent = 'Abend beenden'; }, 4000); return; }
+    endArmed = 0; b.textContent = 'Abend beenden'; dlg.close('cancel');
+    H.queue = []; H.started = false; H.brk = false; H.playedAny = false; H.stats = {}; LS.set('kc_stats', {});
+    startNext();
+    if (ready && net) net.send({ t: 'ended', to: 'all' });
+    toast('Abend beendet. Danke fürs Singen!');
+    // kurz warten, damit die Verabschiedung noch bei den Handys ankommt, dann neuen Raum öffnen
+    setTimeout(() => { H.queue = []; code = genCode(); SS.set('kc_room_s', code); openRoom(); broadcast(); }, 800);
+  };
   let newArmed = 0;
   $('#s-new').onclick = () => {
     // Sicherheitsabfrage: zweimal klicken, sonst müssen alle Gäste ungewollt einen neuen Code eingeben
@@ -1831,6 +1845,10 @@ function renderGuest(code) {
     else if (d.t === 'results') { const p = pending.get(d.rid); if (p) { pending.delete(d.rid); d.error ? p.rej(new Error(String(d.error))) : p.res({ items: (Array.isArray(d.items) ? d.items : []).map(cleanVideo).filter(Boolean), next: String(d.next || '') }); } }
     else if (d.t === 'added' || (d.t === 'err' && d.rid)) { const p = adds.get(d.rid); if (p) { adds.delete(d.rid); p(d.t === 'added'); } if (d.t === 'err') toast(d.msg); }
     else if (d.t === 'err') toast(d.msg);
+    else if (d.t === 'ended' && !kicked) {
+      kicked = true; try { net.close(); } catch {} LS.set('kc_last_room', '');
+      $('#app').innerHTML = `<div class="center"><div class="card"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><h1 class="display">Danke fürs Mitsingen!</h1><p class="muted">Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.</p><a class="btn ghost" style="text-decoration:none" href="${esc(location.pathname)}?j=1">Neuem Raum beitreten</a></div></div>`;
+    }
     else if (d.t === 'kicked' && !kicked) {
       kicked = true; try { net.close(); } catch {}
       $('#app').innerHTML = `<div class="center"><div class="card"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><h1 class="display">Du wurdest entfernt</h1><p class="muted">Der Host hat dich aus diesem Raum entfernt.</p><a class="btn" style="text-decoration:none" href="${esc(location.pathname)}?r=${esc(code)}">Wieder beitreten</a></div></div>`;
@@ -1943,6 +1961,8 @@ function remoteConnect(code, key) {
   const net = openChannel(code, 'guest', d => {
     if (d.t === 'admin-ok') { lastSeen = Date.now(); if (!done) { done = true; built = buildRemote(code, key, net, pending, () => lastSeen); } }
     else if (!built) return;
+    // Abend beendet: der PC hat gleich einen neuen Raumcode, dort neu verbinden
+    else if (d.t === 'ended') setTimeout(() => { net.close(); location.reload(); }, 5000);
     else if (d.t === 'state') { lastSeen = Date.now(); built.state(d.s); }
     else if (d.t === 'adm-info') { lastSeen = Date.now(); built.info(d); }
     else if (d.t === 'results') { const p = pending.get(d.rid); if (p) { pending.delete(d.rid); d.error ? p.rej(new Error(String(d.error))) : p.res({ items: (Array.isArray(d.items) ? d.items : []).map(cleanVideo).filter(Boolean), next: String(d.next || '') }); } }
@@ -2121,6 +2141,8 @@ Object.assign(I18N.vi, {"Bei euch beliebt": "Được yêu thích", "Beliebte So
 Object.assign(I18N.en, {"Du bist als Nächstes dran:": "You're up next:"});
 Object.assign(I18N.vi, {"Du bist als Nächstes dran:": "Tiếp theo là bạn:"});
 I18N_RX.push([/^Dein nächster Song ist an Position (\d+), in etwa (\d+) Minuten\.$/, { en: 'Your next song is at position $1, in about $2 minutes.', vi: 'Bài tiếp theo của bạn ở vị trí $1, khoảng $2 phút nữa.' }]);
+Object.assign(I18N.en, {"Abend beenden": "End the evening", "Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus": "Click again: the queue is cleared and all guests leave", "Abend beendet. Danke fürs Singen!": "Evening ended. Thanks for singing!", "Danke fürs Mitsingen!": "Thanks for singing along!", "Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.": "The karaoke evening is over. Your favorites stay saved on this phone.", "Neuem Raum beitreten": "Join a new room"});
+Object.assign(I18N.vi, {"Abend beenden": "Kết thúc buổi hát", "Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus": "Nhấn lần nữa: xóa hàng chờ và tất cả khách rời phòng", "Abend beendet. Danke fürs Singen!": "Buổi hát đã kết thúc. Cảm ơn mọi người!", "Danke fürs Mitsingen!": "Cảm ơn bạn đã hát cùng!", "Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.": "Buổi karaoke đã kết thúc. Các bài yêu thích vẫn được lưu trên điện thoại này.", "Neuem Raum beitreten": "Vào phòng mới"});
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
   const m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2]; if (!core) return t;
