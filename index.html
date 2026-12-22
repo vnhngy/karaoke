@@ -754,7 +754,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-1950';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-22-2000';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -804,6 +804,42 @@ async function oembed(id) {
   const j = await r.json();
   return { id, title: j.title, channel: j.author_name };
 }
+// Suchbegriff und Titel vergleichbar machen: ohne Akzente, Groß/klein und Satzzeichen („Đan Nguyên“ = „dan nguyen“)
+const searchNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+// Handy (Vinh-Wunsch): nur Songs zeigen, die zur Eingabe passen. Verglichen wird mit Titel und Kanalname (Sänger).
+// Stufe 1: alle Wörter kommen vor · Stufe 2: alle Wörter bis auf kleine Tippfehler · Stufe 3 (ab 3 Wörtern): alle bis auf eines
+const SEARCH_SKIP = new Set(['karaoke', 'the', 'and', 'und', 'ft', 'feat', 'by', 'von']);
+const matchNorm = t => searchNorm(t).replace(/ß/g, 'ss');
+function nearWord(a, b) {   // höchstens ein Buchstabe falsch, zu viel, zu wenig oder vertauscht
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+// Liefert { items, tier }; tier 0 = nichts passt. „only“: beim Nachladen dieselbe Stufe wie auf der ersten Seite
+function matchResults(q, items, only = 0) {
+  if (parseId(q)) return { items, tier: 1 };
+  const mq = matchNorm(q), all = (mq.replace(/\bsing king\b/, '').trim() || mq).split(' ').filter(Boolean), some = all.filter(w => !SEARCH_SKIP.has(w)), words = some.length ? some : all;
+  if (!words.length) return { items, tier: 1 };
+  const phrase = ' ' + words.join(' ') + ' ', glued = words.join('');
+  const rows = items.map((v, i) => {
+    const title = matchNorm(v.title), tok = (title + ' ' + matchNorm(v.channel)).split(' ').filter(Boolean), set = new Set(tok);
+    // auch zusammengeschrieben: „mtp“ = „M-TP“, „dannguyen“ = „Đan Nguyên“
+    tok.forEach((t, k) => { if (tok[k + 1]) { set.add(t + tok[k + 1]); if (tok[k + 2]) set.add(t + tok[k + 1] + tok[k + 2]); } });
+    const list = [...set], latin = w => /^[a-z0-9]+$/.test(w);
+    const exact = w => set.has(w) || (latin(w) ? w.length >= 4 && !/^\d+$/.test(w) && tok.some(t => t.startsWith(w)) : tok.some(t => t.includes(w)));
+    const near = w => exact(w) || (w.length >= 4 && !/^\d+$/.test(w) && list.some(t => t.length >= 4 && nearWord(w, t)));
+    const whole = (' ' + title + ' ').includes(phrase) || (glued.length >= 6 && title.replace(/ /g, '').includes(glued));
+    const miss = words.filter(w => !near(w)).length;
+    const tier = whole || words.every(exact) ? 1 : !miss ? 2 : words.length >= 3 && miss === 1 ? 3 : 0;
+    return { v, i, tier, whole };
+  });
+  let tier = only || [1, 2, 3].find(n => rows.some(r => r.tier === n)) || 0;
+  // Kaum genaue Treffer und nirgends der ganze Titel: wahrscheinlich vertippt, dann Stufe 2 dazunehmen
+  if (!only && tier === 1 && !rows.some(r => r.whole) && rows.filter(r => r.tier === 1).length < 3 && rows.some(r => r.tier === 2)) tier = 2;
+  return { tier, items: rows.filter(r => r.tier && r.tier <= tier).sort((x, y) => y.whole - x.whole || x.i - y.i).map(r => r.v) };
+}
 const isKaraoke = t => /karaok|カラオケ/i.test(t);
 function cacheGet(k) {
   const c = LS.get('kc_cache', {}), e = c[k];
@@ -844,7 +880,7 @@ async function ytSearchRun(q, page = '', guest = false) {
   const key = LS.get('kc_key', '');
   if (!key) throw new Error('Suche nicht möglich: Im Host-Fenster unter Einstellungen fehlt der YouTube-API-Schlüssel. Du kannst aber einen YouTube-Link einfügen.');
   // Gleiche Suche = gleicher Eintrag: Groß/klein, Satzzeichen und doppelte Leerzeichen zählen nicht
-  const norm = q.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const norm = searchNorm(q);
   const term = /karaok/i.test(q) ? q.trim() : q.trim() + ' karaoke';
   const ck = (DESKTOP ? 'd|' : '') + (/karaok/.test(norm) ? norm : norm + ' karaoke') + '|' + page, hit = cacheGet(ck);
   if (hit) return hit;
@@ -912,7 +948,7 @@ function createController(api, { isHost, people = false }) {
     </nav>
     <div class="pane on" data-p="search">
       <form class="searchrow" autocomplete="off">
-        <input class="field" type="search" placeholder="Songtitel eingeben …" aria-label="Song suchen" enterkeyhint="search">
+        <input class="field" type="search" placeholder="Songtitel eingeben …" aria-label="Song suchen" enterkeyhint="search"${isHost ? '' : ' autocorrect="off" autocapitalize="off" spellcheck="false"'}>
         <button class="btn" type="submit" aria-label="Suchen">${ico('search')}</button>
       </form>
       <div class="notice" id="notice" hidden></div>
@@ -977,7 +1013,7 @@ function createController(api, { isHost, people = false }) {
       <div class="a"><button class="btn sm" data-a="sing" data-id="${v.id}" aria-label="In die Warteschlange">${ico('plus')}Singen</button>
       <button class="icon-btn ${inPl(v.id) ? 'on' : ''}" data-a="pl" data-id="${v.id}" aria-label="Playlist" aria-pressed="${inPl(v.id)}">${ico('heart')}</button></div></div>`;
   };
-  let lastResults = [], curQ = '', nextTok = '';
+  let lastResults = [], curQ = '', nextTok = '', curTier = 0;
   let rmArm = '', rmArmT = 0;
   const results = $('#results', root);
   // Startseite der Suche: die meistgesungenen Songs. Kommt zurück, wenn das Suchfeld geleert wird.
@@ -993,7 +1029,7 @@ function createController(api, { isHost, people = false }) {
   renderSuggest();
   const moreBtn = () => nextTok ? '<button class="btn ghost" data-a="more" style="margin:14px auto">Mehr Ergebnisse laden</button>' : '';
   const renderResults = () => {
-    if (lastResults.length) results.innerHTML = homeBtn() + lastResults.map(songRow).join('') + moreBtn();
+    if (lastResults.length) results.innerHTML = homeBtn() + (!isHost && curTier === 3 ? '<div class="sect">Nicht genau gefunden, aber ähnlich</div>' : '') + lastResults.map(songRow).join('') + moreBtn();
   };
 
   const renderPl = () => {
@@ -1100,22 +1136,28 @@ function createController(api, { isHost, people = false }) {
       api.search(curQ, nextTok).then(r => {
         if (my !== searchN) return;
         const have = new Set(lastResults.map(x => x.id));
-        lastResults.push(...r.items.map(cleanVideo).filter(x => x && !have.has(x.id)));
-        nextTok = r.next || ''; renderResults();
+        const fresh = r.items.map(cleanVideo).filter(x => x && !have.has(x.id));
+        const fit = isHost ? fresh : matchResults(curQ, fresh, curTier).items;
+        lastResults.push(...fit); nextTok = r.next || '';
+        if (!isHost && !fit.length) { nextTok = ''; toast('Keine weiteren passenden Songs.'); }
+        renderResults();
       }).catch(err => { b.disabled = false; b.textContent = 'Mehr Ergebnisse laden'; toast(err.message); });
     }
   });
   $('form input', root).addEventListener('input', e => { if (!e.target.value && searched) goHome(); });
   $('form', root).addEventListener('submit', async e => {
     e.preventDefault();
-    const q = $('input', root).value.trim(); if (!q) return;
+    const q = $('form input', root).value.trim(); if (!q) return;   // „form“ ist wichtig: am Handy stehen davor die Regler für Stelle und Lautstärke
     searched = true; const my = ++searchN;
+    // Handy: Tastatur schließen und nach oben, damit man die Treffer sofort sieht
+    if (!isHost) { $('form input', root).blur(); root.scrollTop = 0; $('[data-p=search]', root).scrollTop = 0; }
     results.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
     try {
       const r = await api.search(q, ''); if (my !== searchN) return;
       curQ = q; nextTok = r.next || '';
-      lastResults = r.items.map(cleanVideo).filter(Boolean);
+      lastResults = r.items.map(cleanVideo).filter(Boolean); if (!isHost) { const m = matchResults(q, lastResults); lastResults = m.items; curTier = m.tier; }
       if (lastResults.length) renderResults();
+      else if (!isHost) results.innerHTML = '<div class="empty"><b>Nichts Passendes gefunden</b>Prüfe die Schreibweise oder gib nur den Titel oder den Sänger ein.</div>';
       else results.innerHTML = '<div class="empty"><b>Nichts gefunden</b>Keine Karaoke-Videos dazu. Probier einen anderen Suchbegriff.</div>';
     } catch (err) { if (my !== searchN) return; results.innerHTML = `<div class="empty"><b>Das hat nicht geklappt</b>${esc(err.message)}</div>`; }
   });
@@ -2186,12 +2228,19 @@ function renderGuest(code, jc) {
   };
   const api = {
     roomCode: () => jc,
-    search: (q, page = '') => new Promise((res, rej) => {
-      if (!alive()) return rej(new Error('Keine Verbindung zum Raum. Warte kurz oder prüfe den Raumcode.'));
-      const id = rid(); pending.set(id, { res, rej });
-      net.send({ t: 'search', q, page, rid: id, from: clientId, to: 'host', name: me.name, uid: me.nid });
-      setTimeout(() => { if (pending.delete(id)) rej(new Error('Keine Antwort vom Raum. Versuch es noch einmal.')); }, 15000);
-    }),
+    search: async (q, page = '') => {
+      // Handy war gerade gesperrt oder in einer anderen App: kurz auf die Verbindung warten statt gleich abzubrechen
+      if (!alive()) { hello(); for (let i = 0; i < 32 && !alive() && !kicked; i++) await new Promise(r => setTimeout(r, 250)); }
+      if (!alive()) throw new Error('Keine Verbindung zum Raum. Warte kurz oder prüfe den Raumcode.');
+      return new Promise((res, rej) => {
+        const id = rid(); pending.set(id, { res, rej });
+        const ask = () => net.send({ t: 'search', q, page, rid: id, from: clientId, to: 'host', name: me.name, uid: me.nid });
+        ask();
+        // Anfrage unterwegs verloren: einmal nachfragen (dieselbe Suche zählt bei YouTube nicht doppelt)
+        setTimeout(() => { if (pending.has(id) && !kicked) { hello(); setTimeout(() => { if (pending.has(id) && !kicked) ask(); }, 400); } }, 6000);
+        setTimeout(() => { if (pending.delete(id)) rej(new Error('Keine Antwort vom Raum. Versuch es noch einmal.')); }, 15000);
+      });
+    },
     add: (v, quiet, pos) => new Promise(res => {
       const id = rid();
       if (!send({ t: 'add', video: v, rid: id, pos })) return res(false);
@@ -2510,6 +2559,8 @@ Object.assign(I18N.vi, {"Du bist als Nächstes dran:": "Tiếp theo là bạn:",
 I18N_RX.push([/^Dein nächster Song ist an Position (\d+), in etwa (\d+) Minuten\.$/, { en: 'Your next song is at position $1, in about $2 minutes.', vi: 'Bài tiếp theo của bạn ở vị trí $1, khoảng $2 phút nữa.' }]);
 Object.assign(I18N.en, {"Abend beenden": "End the evening", "Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus": "Click again: the queue is cleared and all guests leave", "Abend beendet. Danke fürs Singen!": "Evening ended. Thanks for singing!", "Danke fürs Mitsingen!": "Thanks for singing along!", "Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.": "The karaoke evening is over. Your favorites stay saved on this phone.", "Neuem Raum beitreten": "Join a new room"});
 Object.assign(I18N.vi, {"Abend beenden": "Kết thúc buổi hát", "Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus": "Nhấn lần nữa: xóa hàng chờ và tất cả khách rời phòng", "Abend beendet. Danke fürs Singen!": "Buổi hát đã kết thúc. Cảm ơn mọi người!", "Danke fürs Mitsingen!": "Cảm ơn bạn đã hát cùng!", "Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.": "Buổi karaoke đã kết thúc. Các bài yêu thích vẫn được lưu trên điện thoại này.", "Neuem Raum beitreten": "Vào phòng mới"});
+Object.assign(I18N.en, {"Keine weiteren passenden Songs.": "No more matching songs.", "Nicht genau gefunden, aber ähnlich": "No exact match, but similar", "Nichts Passendes gefunden": "No matching songs", "Prüfe die Schreibweise oder gib nur den Titel oder den Sänger ein.": "Check the spelling, or enter just the title or the singer."});
+Object.assign(I18N.vi, {"Keine weiteren passenden Songs.": "Không còn bài nào phù hợp.", "Nicht genau gefunden, aber ähnlich": "Không tìm thấy chính xác, nhưng có bài gần giống", "Nichts Passendes gefunden": "Không tìm thấy bài phù hợp", "Prüfe die Schreibweise oder gib nur den Titel oder den Sänger ein.": "Hãy kiểm tra chính tả hoặc chỉ nhập tên bài hay tên ca sĩ."});
 Object.assign(I18N.en, {"Dein Song lässt sich nicht abspielen. Bitte such eine andere Version.": "Your song can't be played. Please pick another version.", "Dieses Video lässt sich nicht abspielen. Bitte such eine andere Version.": "This video can't be played. Please pick another version.", "Lässt sich nicht abspielen:": "Can't be played:", "Bitte such eine andere Version.": "Please pick another version."});
 Object.assign(I18N.vi, {"Dein Song lässt sich nicht abspielen. Bitte such eine andere Version.": "Không phát được bài của bạn. Hãy chọn phiên bản khác.", "Dieses Video lässt sich nicht abspielen. Bitte such eine andere Version.": "Không phát được video này. Hãy chọn phiên bản khác.", "Lässt sich nicht abspielen:": "Không phát được:", "Bitte such eine andere Version.": "Hãy chọn phiên bản khác."});
 Object.assign(I18N.en, {"Wie am Fernseher": "Same as TV", "Am Laptop abspielen": "Play on laptop", "Nochmal klicken: Laptop bekommt eigenen Raumcode": "Click again: laptop gets its own room code", "TV-Box ist an. Nach diesem Song geht es dort weiter.": "TV box is on. It continues there after this song.", "Fernbedienung verbunden": "Remote connected"});
