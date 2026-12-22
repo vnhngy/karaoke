@@ -754,13 +754,13 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-2050';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-22-2110';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
 const addedMsg = pos => pos === 'next' ? 'Song vorgezogen' : 'In der Warteschlange';
 const GUEST_MOVE = 'own';   // Gäste verschieben in der Warteschlange: 'own' = nur eigene Songs, 'all' = alle, '' = gar nicht
-const GUEST_CTL = true;   // Gäste bedienen am Handy alles wie am Laptop (Pause, Überspringen, Start, Löschen; ohne Lautstärke, Stelle und Pause nach Song); false = nur eigenes Lied überspringen
+const GUEST_CTL = 'own';   // Pause, Überspringen, Löschen am Gäste-Handy: 'own' = nur bei eigenen Songs, 'all' = bei allen, '' = nur eigenen überspringen/löschen. Laptop und Tablet steuern immer alles
 const HOST_MOVE = false;   // Verschieben an Laptop, TV-Box und Tablet (Pfeile, Ziehen): aus, die Gäste entscheiden selbst
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
 function watchVersion(onNew, first = 3000) {
@@ -1034,10 +1034,11 @@ function createController(api, { isHost, people = false }) {
     if (hist.length) h += `<div class="sect">Zuletzt gesungen</div>` + hist.map(songRow).join('');
     el.innerHTML = h;
   };
+  const mayCtl = x => isHost || state.gctl === 'all' || x.uid === me.nid;   // GUEST_CTL der Bühne
   // Gäste-Handy: laufenden Song direkt in der Warteschlange anhalten oder löschen (Löschen zweimal tippen)
   const guestNow = cur => {
     if (isHost) return '<span></span>';
-    if (!(state.gctl || cur.uid === me.nid)) return '<div class="a"></div>';
+    if (!mayCtl(cur)) return '<div class="a"></div>';
     const pp = state.status === 'paused' ? 'Weiter' : state.status === 'countdown' ? 'Jetzt starten' : 'Pause', arm = rmArm === cur.qid;
     return `<div class="a">${state.gctl ? `<button class="btn sm ghost" type="button" data-a="r-pause">${pp}</button>` : ''}<button class="btn sm ${arm ? 'armed' : 'ghost'}" type="button" data-a="rmnow" data-qid="${cur.qid}">${arm ? 'Wirklich?' : 'Löschen'}</button></div>`;
   };
@@ -1053,7 +1054,7 @@ function createController(api, { isHost, people = false }) {
     const mine = q.findIndex(x => x.uid === me.nid);
     if (!isHost && mine >= 0) h += `<p class="status">Dein nächster Song ist an Position ${mine + 1}${mine && state.started ? ', in etwa ' + (mine * 4 + (cur ? 2 : 0)) + ' Minuten' : ''}.</p>`;
     h += q.map((x, i) => `<div class="song q${isHost && HOST_MOVE ? ' drag' : ''}"${isHost && HOST_MOVE ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos"${isHost && HOST_MOVE ? ' title="Zum Verschieben ziehen"' : ''}>${i + 1}</span><img loading="lazy" alt="" draggable="false" src="${thumb(x.video.id)}"><div class="m"><b title="${esc(x.video.title)}">${esc(listTitle(x.video.title))}</b><span class="singer">${esc(x.singer)}</span></div>
-      <div class="a">${canMove(x) && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button><button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${canMove(x) && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${(isHost || state.gctl || x.uid === me.nid) ? rmArm === x.qid ? `<button class="btn sm armed" type="button" data-a="rm" data-qid="${x.qid}">Wirklich?</button>` : `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : ''}</div></div>`).join('');
+      <div class="a">${canMove(x) && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button><button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${canMove(x) && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${mayCtl(x) ? rmArm === x.qid ? `<button class="btn sm armed" type="button" data-a="rm" data-qid="${x.qid}">Wirklich?</button>` : `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : ''}</div></div>`).join('');
     if (isHost && HOST_MOVE && q.length > 1) h += `<p class="qhint">Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.</p>`;
     if (!cur && !q.length) h = `<div class="empty"><b>Noch niemand dran</b>Such dir einen Song aus, du kannst gleich loslegen.</div>`;
     // Nur bei Änderungen neu aufbauen: sonst verschwindet ein Knopf genau unter dem Finger (Countdown, Herzschlag) und der Tipp geht verloren
@@ -1179,7 +1180,7 @@ function createController(api, { isHost, people = false }) {
     const h = l.map(x => `<div>${x}</div>`).join(''), rt = $('#remote-t', root); if (rt.dataset.h !== h) { rt.dataset.h = h; rt.innerHTML = h; }
     // Bedienung wie am Laptop. Die Bühne prüft jeden Befehl selbst
     const q = x => rm.querySelector(`[data-a=${x}]`), txt = (el, t) => { if (el.dataset.t !== t) { el.dataset.t = t; el.textContent = t; } };
-    $('#g-btns', root).hidden = !live || !(can || mine);
+    $('#g-btns', root).hidden = !live || !mayCtl(c);
     q('r-pause').hidden = !can;
     txt(q('r-pause'), state.status === 'paused' ? 'Weiter' : state.status === 'countdown' ? 'Jetzt starten' : 'Pause');
     const armed = live && skipArm === c.qid; txt(q('r-skip'), armed ? 'Wirklich?' : 'Überspringen'); q('r-skip').classList.toggle('armed', armed);
@@ -1456,22 +1457,21 @@ function startHost() {
       const r = addToQueue(v, u.name, u.uid, pos);
       reply(r.ok ? { t: 'added', rid: d.rid } : { t: 'err', msg: r.msg, rid: d.rid });
     } else if (d.t === 'ctl') {
-      const own = !!H.current && H.current.uid === u.uid;
-      if (!GUEST_CTL && !(d.a === 'skip' && own)) { reply({ t: 'err', msg: 'Nur wer gerade singt, kann den Song steuern.' }); return; }
-      guestCtl(d);
+      guestCtl(d, u, reply);
     } else if (d.t === 'move') {
       const own = H.queue.some(x => x.qid === String(d.qid) && x.uid === u.uid);
       if ((GUEST_MOVE === 'all' || (GUEST_MOVE === 'own' && own)) && ['top', 'up', 'down'].includes(d.dir)) { const m = guestMove(String(d.qid), d.dir, u.uid); if (m) reply({ t: 'err', msg: m }); }
-    } else if (d.t === 'remove') removeFromQueue(String(d.qid), GUEST_CTL ? null : u.uid);
+    } else if (d.t === 'remove') removeFromQueue(String(d.qid), GUEST_CTL === 'all' ? null : u.uid);
   }
   /* Bedienung vom Gäste-Handy. Song und Zustand müssen noch passen, sonst ist der Befehl veraltet
      (z. B. zwei tippen gleichzeitig auf Pause oder Überspringen). Lautstärke, Stelle im Song, Pause nach Song, Einstellungen, Schlüssel und Entfernen gibt es hier nicht. */
-  function guestCtl(d) {
+  function guestCtl(d, u, reply) {
     const a = String(d.a || ''), live = !!H.current && H.status !== 'idle';
-    if (a === 'start') { if (!live) startSession(); return; }
+    if (a === 'start') { if (GUEST_CTL && !live) startSession(); return; }
     if (!live || d.qid !== H.current.qid) return;
+    if (GUEST_CTL !== 'all' && H.current.uid !== u.uid) { reply({ t: 'err', msg: 'Nur wer gerade singt, kann den Song steuern.' }); return; }
     if (a === 'skip') startNext();
-    else if (a === 'pause') { if (d.st === H.status) doPause(); }
+    else if (a === 'pause' && GUEST_CTL) { if (d.st === H.status) doPause(); }
   }
   function playPos() {
     let t = 0, d = 0; try { if (!H.ext && (H.status === 'playing' || H.status === 'paused')) { d = player.getDuration() || 0; t = player.getCurrentTime() || 0; } } catch {}
