@@ -501,8 +501,10 @@ body{background:#000}
 .rg{background:#000;border-color:var(--hair)}
 .bigcode{background:none;color:#fff}
 /* Auswahlfenster beim Hinzufügen: großes Videobild mit Titel, darunter die Knöpfe */
-dialog.pick{margin:auto;width:min(420px,calc(100vw - 40px));max-width:none;max-height:calc(100dvh - 24px);overflow:auto;padding:0;border:1px solid rgba(52,229,138,.35);border-radius:22px;color:#fff;box-shadow:none}
+dialog.pick{margin:auto;width:min(420px,calc(100vw - 40px));max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:0;border:1px solid rgba(52,229,138,.35);border-radius:22px;color:#fff;box-shadow:none}
 dialog.pick::backdrop{background:rgba(0,0,0,.72)}
+.pk-dim{position:fixed;top:0;left:0;right:0;bottom:0;z-index:200;background:rgba(0,0,0,.72)}
+dialog.pick.old{display:block;position:fixed;z-index:201;top:50%;left:50%;right:auto;bottom:auto;margin:0;transform:translate(-50%,-50%)}
 .pk-s{position:relative}
 .pk-s img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#0b0f0d}
 .pk-s b{position:absolute;left:0;right:0;top:0;padding:12px 16px 22px;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;background:linear-gradient(rgba(0,0,0,.85) 55%,transparent)}
@@ -568,7 +570,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preven
 { let sx = 0, sy = 0, st = 0, ok = false;
   document.addEventListener('touchstart', e => {
     ok = false; if (e.touches.length !== 1 || !document.querySelector('.guest, .remotepage')) return;
-    if (e.target.closest('input,textarea,select,.tabs,.seekrow,[draggable=true],.drag,.ghead,dialog,.langov')) return;
+    if (e.target.closest('input,textarea,select,.tabs,.seekrow,[draggable=true],.drag,.ghead,dialog,.langov,.pk-dim')) return;
     sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); ok = true;
   }, { passive: true });
   document.addEventListener('touchend', e => {
@@ -750,7 +752,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-22-1925';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-22-1940';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -758,12 +760,20 @@ const addedMsg = pos => pos === 'next' ? 'Song vorgezogen' : 'In der Warteschlan
 const GUEST_MOVE = 'own';   // Gäste verschieben in der Warteschlange: 'own' = nur eigene Songs, 'all' = alle, '' = gar nicht
 const HOST_MOVE = false;   // Verschieben an Laptop, TV-Box und Tablet (Pfeile, Ziehen): aus, die Gäste entscheiden selbst
 // Prüft, ob online eine neuere Version liegt (ohne Browser-Cache)
-function watchVersion(onNew) {
+function watchVersion(onNew, first = 3000) {
   if (window.__kcVerCheck || !/^https?:$/.test(location.protocol)) return; window.__kcVerCheck = true;
   let done = false;
   const check = () => { if (done || document.visibilityState !== 'visible') return;
     fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/const APP_V = '([^']+)'/); if (m && m[1] !== APP_V) { done = true; onNew(); } }).catch(() => {}); };
-  document.addEventListener('visibilitychange', check); setInterval(check, 2 * 60 * 1000); setTimeout(check, 3000);
+  document.addEventListener('visibilitychange', check); setInterval(check, 2 * 60 * 1000); setTimeout(check, first);
+}
+// Handy: neue Version unter frischer Adresse laden (sonst kommt je nach Browser wieder die gespeicherte alte Seite).
+// Nicht, während jemand Code oder Namen tippt, und höchstens einmal pro Minute.
+function freshReload() {
+  const f = document.querySelector('#jc, #jn'), at = +SS.get('kc_fresh') || 0;
+  if ((f && f.value !== f.defaultValue) || Date.now() - at < 60e3) { setTimeout(freshReload, 3000); return; }
+  SS.set('kc_fresh', Date.now());
+  const u = new URL(location.href); u.searchParams.set('v', Date.now()); location.replace(u);
 }
 const DESKTOP = params.has('desktop');          // Electron-App
 const CHROMEAPP = params.has('app');            // Chrome-Fenster (Premium-Anmeldung möglich)
@@ -926,25 +936,29 @@ function createController(api, { isHost, people = false }) {
   const addSong = (v, pos) => Promise.resolve(api.add(v, false, pos)).then(ok => { if (ok !== false) { pushHist(v); badSong = ''; updateRemote(); } });
   const pickAdd = v => {
     const cur = state.status !== 'idle' ? state.current : null, q = state.queue || [];
-    // Host, ältere Bühne oder alter Browser: sofort hinzufügen
-    if (isHost || !state.pick || !window.HTMLDialogElement?.prototype.showModal) { addSong(v); return; }
+    // Host oder ältere Bühne: sofort hinzufügen
+    if (isHost || !state.pick) { addSong(v); return; }
     const wait = jumpLead(q) > 0;
     const opts = [['end', 'Ans Ende der Warteschlange', 'Alle kommen der Reihe nach dran'],
       ['next', 'Als Nächstes singen', wait ? 'Nach den Liedern, die schon vorgezogen sind' : !cur ? 'Kommt als Erstes dran' : 'Direkt nach dem laufenden Lied']];
-    document.querySelector('dialog.pick')?.remove();
+    document.querySelectorAll('dialog.pick, .pk-dim').forEach(x => x.remove());
     const d = document.createElement('dialog'); d.className = 'pick'; d.setAttribute('aria-label', 'Wann singen?');
     const btn = (cls, k, t, sub) => `<button type="button" class="pk-o ${cls}" data-p="${k}">${ico(k === 'fav' ? 'heart' : k)}<span><b>${t}</b><span>${sub}</span></span></button>`;
     const favBtn = () => btn(inPl(v.id) ? 'fav on' : 'fav', 'fav', inPl(v.id) ? 'In deinen Favoriten' : 'Zu Favoriten', inPl(v.id) ? 'Zum Entfernen nochmal tippen' : 'Unter „Meine Playlist“ speichern');
     d.innerHTML = `<div class="pk-s"><img alt="" src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg"><b data-notr>${esc(listTitle(v.title))}</b></div><div class="pk-b">` +
       opts.map(([k, t, sub]) => btn(k, k, t, sub)).join('') + favBtn() +
       '<button type="button" class="pk-x">Abbrechen</button></div>';
-    d.addEventListener('close', () => d.remove());
+    // Ältere Handys (iPhone vor iOS 15.4, alte Android-Browser) kennen showModal nicht: gleiches Fenster selbst einblenden
+    const native = typeof d.showModal === 'function', dim = document.createElement('div'); dim.className = 'pk-dim';
+    const close = () => { if (native) d.close(); d.remove(); dim.remove(); };
+    dim.addEventListener('click', close); d.addEventListener('close', () => d.remove());
     d.addEventListener('click', e => {
       const o = e.target.closest('.pk-o'); if (!o && e.target !== d && !e.target.closest('.pk-x')) return;
       if (o && o.dataset.p === 'fav') { togglePl(v); o.outerHTML = favBtn(); d.querySelector('.pk-o.fav').focus(); return; }   // Fenster bleibt offen
-      d.close(); if (o) addSong(v, o.dataset.p);
+      close(); if (o) addSong(v, o.dataset.p);
     });
-    document.body.appendChild(d); d.showModal();
+    if (!native) { d.classList.add('old'); d.setAttribute('open', ''); document.body.appendChild(dim); }
+    document.body.appendChild(d); if (native) d.showModal();
   };
   const songRow = v => {
     vmap.set(v.id, v);
@@ -2030,7 +2044,7 @@ function renderGuest(code, jc) {
   // Eigenes Schlüsselpaar: damit kann sich niemand im Raum als dieses Handy ausgeben
   if (!GID) { makeIdentity(localStorage, 'kc_gid').then(id => { GID = id; me.nid = id.uid + nameTag(me.name); clientId = id.uid + '.' + rid(); renderGuest(code, jc); }, () => { $('#app').innerHTML = '<div class="center"><div class="card"><h1 class="display">Browser zu alt</h1><p class="muted">Bitte aktualisiere deinen Browser (Safari oder Chrome) und versuch es nochmal.</p></div></div>'; }); return; }
   // Veraltete Seite (z. B. alter Safari-Tab): beim Zurückkehren neu laden, dann greift auch die Namensabfrage
-  watchVersion(() => location.reload());
+  watchVersion(freshReload);
   $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><button class="chip" id="gcode" aria-label="Raumcode zeigen">Raum <b>${esc(jc || '······')}</b> ▾</button><span class="spacer"></span><span class="status" id="gs">Verbinde …</span><span class="dot" id="gd"></span><span id="langslot"></span><a class="icon-btn" href="${esc(location.pathname)}?j=1" aria-label="Raum verlassen">✕</a></header><div class="notice" id="gconn" hidden style="margin:8px 12px 0"></div></div>`;
   $('#langslot')?.replaceWith(langButton());
   // Neuer Beitritts-Code vom Host: nur die Anzeige (und die Adresse zum Neuladen) ändert sich, der Raum bleibt
@@ -2597,8 +2611,8 @@ function route() {
   if (params.has('admin')) renderAdmin();
   else if (SETUP_RE.test((params.get('setup') || '').toUpperCase().replace(/-/g, ''))) renderSetup(params.get('setup').toUpperCase().replace(/-/g, ''));
   else if (params.has('remote') || SCREEN) { renderRemote(); watchVersion(() => { const u = new URL(location.href); u.searchParams.set('v', Date.now()); location.replace(u); }); }   // Tablet holt neue Versionen von selbst
-  else if (/^[A-Za-z0-9]{6}$/.test(params.get('r') || '')) renderJoin(params.get('r').toUpperCase());
-  else if (params.has('j') || params.has('r')) renderJoin('');
+  else if (/^[A-Za-z0-9]{6}$/.test(params.get('r') || '')) { renderJoin(params.get('r').toUpperCase()); watchVersion(freshReload, 300); }
+  else if (params.has('j') || params.has('r')) { renderJoin(''); watchVersion(freshReload, 300); }
   else hostGate(startStage);
   // Sprachknopf: in der Kopfzeile, sonst unten rechts
   const fab = langButton(); fab.classList.add('fab'); document.body.appendChild(fab);
