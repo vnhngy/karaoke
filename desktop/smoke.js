@@ -28,9 +28,12 @@ const finish = code => { app.kill(); process.exit(code); };
   await wait(3000);
   const state = JSON.parse(await js(`JSON.stringify({ title: document.title, bridge: !!window.karaokeDesktop, version: typeof APP_V === 'string' ? APP_V : '', text: document.body.innerText.slice(0, 300), ua: navigator.userAgent })`));
   console.log(state);
+  // Die App muss im Vollbild starten: Seite so groß wie der ganze Bildschirm
+  const full = await js('innerWidth >= screen.width && innerHeight >= screen.height');
+  console.log('Vollbild:', full, await js('[innerWidth, innerHeight, screen.width, screen.height].join(" ")'));
   const shot = await send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync('smoke.png', Buffer.from(shot.data, 'base64'));
-  const good = state.bridge && state.version && /Schlüssel/i.test(state.text) && !/Electron|KaraPro/.test(state.ua);
+  const good = full && state.bridge && state.version && /Schlüssel/i.test(state.text) && !/Electron|KaraPro/.test(state.ua);
   console.log(good ? 'Alles in Ordnung' : 'FEHLER: Seite oder Verbindung zur App fehlt');
   finish(good ? 0 : 1);
 })().catch(e => { console.error(e); finish(1); });
