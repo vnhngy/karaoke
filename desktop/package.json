@@ -1,6 +1,6 @@
 {
   "name": "karaoke-desktop",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "KaraPro als Desktop-App",
   "author": "vnhngy",
   "main": "main.js",
@@ -31,6 +31,7 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
+      "shortcutName": "KaraPro Windows-App (mit Werbung)",
       "artifactName": "KaraPro-Setup.${ext}"
     },
     "portable": {

@@ -130,6 +130,7 @@ ipcMain.on('yt:login', openLogin);
 function createWindow() {
   const win = new BrowserWindow({
     width: 1440, height: 880, minWidth: 900, minHeight: 600,
+    fullscreen: true, // Start im Vollbild, F11 wechselt zum normalen Fenster und zurück
     backgroundColor: '#070908',
     title: 'KaraPro',
     icon: ICON,
