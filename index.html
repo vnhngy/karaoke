@@ -763,7 +763,7 @@ const cleanVideo = v => (v && ID_RE.test(v.id || '')) ? { id: v.id, title: Strin
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-23-1130';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-23-1200';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -859,23 +859,74 @@ const SONG_TIPS = "Anh Cứ Đi Đi|Anh Đau Từ Lúc Em Đi|Ai Là Người Th
 // Aus einem Videotitel den reinen Liednamen machen: „KARAOKE | Phố Xa (Beat Gốc)“ → „Phố Xa“
 const TIP_NOISE = /karaok|beat|tone|version|official|lyric|nhạc sống|instrumental|remix|\b(?:mv|hd|4k)\b/i;
 const tipName = t => listTitle(t).replace(/[(\[【][^)\]】]*[)\]】]/g, ' ').split(/[|•]/).map(x => x.replace(/\s+/g, ' ').replace(/^[\s–—-]+|[\s–—-]+$/g, '')).find(x => x.length > 1 && !TIP_NOISE.test(x)) || '';
-// 0 = beginnt mit der Eingabe, 1 = ein späteres Wort beginnt so, -1 = passt nicht
-function tipRank(nq, t) {
-  const n = searchNorm(t);
-  if (n.startsWith(nq)) return 0;
-  if (n.includes(' ' + nq)) return 1;
-  const g = nq.replace(/ /g, '');
-  return g.length >= 4 && n.replace(/ /g, '').startsWith(g) ? 1 : -1;
+// Große Liste (songs.txt, rund 28.000 Karaoke-Lieder: Titel⇥Sänger, bekannteste zuerst). Lädt erst beim Antippen des Suchfelds,
+// danach liegt sie auf dem Handy. Bei Änderung an songs.txt die Zahl hochzählen.
+const TIPS_URL = 'songs.txt?l=1';
+const tipItem = (t, a = '') => ({ t, a, n: ' ' + searchNorm(t), m: a ? ' ' + searchNorm(a) : '' });
+const TIPS = SONG_TIPS.map(t => tipItem(t));
+const tipBook = { titles: new Map(), singers: [], words: [] };   // für „Titel + Sänger“ und Tippfehler
+let tipsLoad = null;
+function loadTips() {
+  return tipsLoad = tipsLoad || (async () => {
+    const saved = window.caches ? await caches.match(TIPS_URL).catch(() => null) : null;
+    const r = saved || await fetch(TIPS_URL); if (!r.ok) throw new Error('songs.txt');
+    const lines = (await r.text()).split('\n'), list = [], singers = new Map(), words = new Set();
+    for (let i = 0; i < lines.length; i++) {
+      if (i % 3000 === 2999) await new Promise(res => setTimeout(res, 0));   // Tippen bleibt flüssig
+      const [t, a] = lines[i].split('\t'); if (!t) continue;
+      const x = tipItem(t, a); list.push(x);
+      if (!tipBook.titles.has(x.n)) tipBook.titles.set(x.n, t);
+      if (a) { const e = singers.get(x.m) || { t: a, n: x.m, c: 0 }; e.c++; singers.set(x.m, e); }
+      (x.n + x.m).split(' ').forEach(w => { if (w.length > 3) words.add(w); });
+    }
+    TIPS.filter(x => !tipBook.titles.has(x.n) && !singers.has(x.n)).forEach(x => tipBook.titles.set(x.n, x.t));
+    tipBook.singers = [...singers.values()].sort((x, y) => y.c - x.c);
+    tipBook.words = [...words];
+    TIPS.push(...tipBook.singers.filter(x => x.c >= 5).map(x => tipItem(x.t)), ...list);
+  })().catch(() => { tipsLoad = null; });   // kein Netz: kleine Liste reicht, beim nächsten Antippen neuer Versuch
 }
-function pickTips(q, list, max = 4) {
-  const nq = searchNorm(q); if (!nq) return [];
-  const seen = new Set(), hit = [[], []];
-  for (const t of list) {
-    const r = t ? tipRank(nq, t) : -1, k = searchNorm(t);
-    if (r < 0 || seen.has(k)) continue;
-    seen.add(k); hit[r].push(t);
+// Bis zu 4 Vorschläge zu jeder Eingabe. good = so viele davon passen zu allen Wörtern
+function pickTips(q, own, max = 4) {
+  const nq = searchNorm(q); if (!nq) return { list: [], good: 0 };
+  const phrase = ' ' + nq, words = nq.split(' ').map(w => ' ' + w), all = own.concat(TIPS), out = [], seen = new Set();
+  const put = t => { const k = searchNorm(t); if (out.length < max && !seen.has(k)) { seen.add(k); out.push(t); } };
+  const both = x => x.t + ' – ' + x.a, hit = [[], [], [], []];
+  // Fertig getippte Wörter zuerst ganz vergleichen („le“ = „Lệ“, erst danach „Lên“)
+  const full = x => words.slice(0, -1).every(w => (x.n + ' ').includes(w + ' ') || (x.m + ' ').includes(w + ' ')), sorted = l => [...l.filter(full), ...l.filter(x => !full(x))];
+  // 1. beginnt so · 2. kommt genau so vor · 3. alle Wörter im Titel · 4. alle Wörter in Titel und Sänger
+  for (const x of all) {
+    if (x.n.startsWith(phrase)) { hit[0].push(x.t); if (hit[0].length > max * 4) break; }
+    else if (x.n.includes(phrase)) hit[1].push(x.t);
+    else if (words.length > 1 && words.every(w => x.n.includes(w))) hit[2].push(x);
+    else if (x.m && words.every(w => x.n.includes(w) || x.m.includes(w))) hit[3].push(x);
   }
-  return hit[0].concat(hit[1]).slice(0, max);
+  hit[0].forEach(put); hit[1].forEach(put); sorted(hit[2]).forEach(x => put(x.t));
+  // „Titel + Sänger“, auch wenn in der Liste ein anderer Sänger steht
+  for (let i = words.length - 1; i > 0 && out.length < max; i--) {
+    const t = tipBook.titles.get(words.slice(0, i).join('')), rest = words.slice(i).join('');
+    if (t) tipBook.singers.filter(x => x.n.startsWith(rest)).slice(0, 2).forEach(x => put(t + ' – ' + x.t));
+  }
+  sorted(hit[3]).forEach(x => put(both(x)));
+  // Zusammengeschrieben („phoxa“) und kleine Tippfehler („quoc thein“)
+  if (out.length < max && nq.length >= 4) {
+    const glued = nq.replace(/ /g, '');
+    for (const x of all) { if (out.length >= max) break; if (x.n.replace(/ /g, '').startsWith(glued)) put(x.t); }
+    const like = words.map(w => { const p = w.slice(1);
+      return p.length < 4 || /^\d+$/.test(p) ? [w] : [w, ...tipBook.words.filter(v => nearWord(p, v)).map(v => ' ' + v)]; });
+    if (like.some(l => l.length > 1)) for (const x of all) {
+      if (out.length >= max) break;
+      if (like.every(l => l.some(w => x.n.includes(w)))) put(x.t);
+      else if (x.m && like.every(l => l.some(w => x.n.includes(w) || x.m.includes(w)))) put(both(x));
+    }
+  }
+  const good = out.length;
+  // Passt gar nichts, dann das Ähnlichste: mindestens die Hälfte der Wörter
+  if (!good && words.length > 1) {
+    const near = [];
+    for (const x of all) { const c = words.filter(w => x.n.includes(w)).length; if (c * 2 >= words.length) (near[c] = near[c] || []).push(x.t); }
+    near.reverse().forEach(l => l.slice(0, 20).forEach(put));
+  }
+  return { list: out, good };
 }
 const isKaraoke = t => /karaok|カラオケ/i.test(t);
 function cacheGet(k) {
@@ -1212,18 +1263,24 @@ function createController(api, { isHost, people = false }) {
     const hideTips = () => { clearTimeout(timer); box.hidden = true; box.innerHTML = ''; };
     keepTip = q => { const k = searchNorm(q); if (!k || parseId(q)) return; own = [q, ...own.filter(x => searchNorm(x) !== k)].slice(0, 30); LS.set(tkey, own); };
     const show = l => { box.innerHTML = l.map(t => `<button type="button" data-notr>${esc(t)}</button>`).join(''); box.hidden = !l.length; };
+    const found = [];   // Liednamen aus dem gemeinsamen Suchspeicher
+    const refresh = () => {
+      const mine = [...own, ...[...playlist, ...hist, ...(state.pop || [])].map(v => tipName(v.title))].filter(Boolean).map(t => tipItem(t));
+      const r = pickTips(inp.value, [...mine, ...found]); show(r.list); return r;
+    };
+    inp.addEventListener('focus', () => { loadTips(); });
     inp.addEventListener('input', () => {
-      clearTimeout(timer);
-      const q = inp.value.trim(); if (!searchNorm(q) || parseId(q)) { hideTips(); return; }
-      const mine = [...own, ...[...playlist, ...hist, ...(state.pop || [])].map(v => tipName(v.title))], l = pickTips(q, [...mine, ...SONG_TIPS]);
-      show(l);
+      clearTimeout(timer); delete box.dataset.off;
+      const q = inp.value.trim(), idle = () => box.dataset.off || inp.value.trim() !== q;
+      if (!searchNorm(q) || parseId(q)) { hideTips(); return; }
+      loadTips().then(() => { if (!idle()) refresh(); });
       // Kaum etwas dabei: im gemeinsamen Suchspeicher nachsehen (kostenlos, ohne YouTube)
-      if (l.length < 4 && searchNorm(q).length >= 3) timer = setTimeout(async () => {
-        const r = await ytFallback(q); if (inp.value.trim() !== q || box.dataset.off) return;
-        const names = r.flatMap(v => v.title.split(/\s+[-–—]\s+|[|•:()[\]【】/]/)).map(x => x.trim()).filter(x => x.length > 2 && x.length < 45 && !TIP_NOISE.test(x));
-        const more = pickTips(q, [...l, ...names]); if (more.length > l.length) show([...l, ...more.filter(x => !l.includes(x))].slice(0, 4));
+      if (refresh().good < 4 && searchNorm(q).length >= 3) timer = setTimeout(async () => {
+        const names = (await ytFallback(q)).flatMap(v => v.title.split(/\s+[-–—]\s+|[|•:()[\]【】/]/)).map(x => x.trim()).filter(x => x.length > 2 && x.length < 45 && !TIP_NOISE.test(x));
+        if (!names.length) return;
+        found.unshift(...names.map(t => tipItem(t))); found.length = Math.min(found.length, 300);
+        if (!idle()) refresh();
       }, 350);
-      delete box.dataset.off;
     });
     // Offene Handy-Tastatur lässt wenig Platz: solange getippt wird, rückt das Suchfeld nach oben, damit die Vorschläge darüber passen
     const vv = window.visualViewport;
