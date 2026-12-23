@@ -16,6 +16,7 @@ Alone	Heart
 Friends	Marshmello
 Stay With Me	Sam Smith
 Beautiful	Christina Aguilera
+Vài Câu Nói Có Khiến Người Thay Đổi	Grey D
 Shallow	Lady Gaga
 Easy	Faith No More
 Words	Bee Gees
@@ -31,7 +32,6 @@ Memories	Maroon 5
 Relax	Mika
 Woman	Doja Cat
 Yêu Một Người Có Lẽ	Lou Hoàng
-Vaicaunoicokhiennguoithaydoi	Grey D
 Nơi Này Có Anh	Sơn Tùng M-TP
 Someone You Loved	Lewis Capaldi
 All I Want For Christmas Is You	Mariah Carey
@@ -43,7 +43,9 @@ Tìm Lại Bầu Trời	Tuấn Hưng
 Trót Yêu	Trung Quân Idol
 Someone Like You	Adele
 Có Không Giữ Mất Đừng Tìm	Trúc Nhân
+Everybody	Backstreet Boys
 Human	The Killers
+Tonight	Jin
 Ngủ Một Mình	Hieuthuhai
 Có Chàng Trai Viết Lên Cây	Phan Mạnh Quỳnh
 Một Đêm Say	Thịnh Suy
@@ -54,7 +56,6 @@ Trống Vắng	Phương Thanh
 Kiếp Ve Sầu	Đan Trường
 Mẹ	Randy
 Taxi	Yến Trang
-Sầu Tím Thiệp Hồng	Quang Lê
 Tìm	Trúc Nhân
 Biển Tình	Đàm Vĩnh Hưng
 Trốn Tìm	Vân Quang Long
@@ -67,14 +68,12 @@ Nàng	Rap Việt
 All Of Me	John Legend
 Back To You	Selena Gomez
 Changes	Xxxtentacion
-Everybody	Backstreet Boys
 Everyday	Winner
 Lonely	Justin Bieber
 Photograph	Ed Sheeran
 Reality	Lost Frequencies
 Rescue Me	OneRepublic
 The Power Of Love	Frankie Goes To Hollywood
-Tonight	Jin
 Chờ Anh Nhé	Hoàng Dũng
 Hà Nội	Obito
 Sos	Avicii
@@ -139,7 +138,6 @@ Thằng Điên	JustaTee
 Mượn Rượu Tỏ Tình	BigDaddy
 Without Me	Eminem
 Blinding Lights	The Weeknd
-Phía Sau Một Cô Gái	Soobin Hoàng Sơn
 Người lạ ơi	Karik
 Lệ Đá	Đàm Vĩnh Hưng
 Ai Đưa Em Về	Đàm Vĩnh Hưng
@@ -168,6 +166,7 @@ Call Me	Blondie
 Cheri Cheri Lady	Modern Talking
 Dream On	Nazareth
 Falling	Trevor Daniel
+For You	Liam Payne
 I'll Be There	Jin
 Love Me Again	John Newman
 My Way	Calvin Harris
@@ -259,7 +258,6 @@ Unbreak My Heart	Toni Braxton
 Quê Em Mùa Nước Lũ	Phương Mỹ Chi
 Trò Chơi	Suboi
 Tình Thôi Xót Xa	Lam Trường
-Giọt Sương Trên Mí Mắt	Hồng Nhung
 Thương Nhớ Người Dưng	Cẩm Ly
 Dòng Sông Lơ Đãng	Thu Phương
 Feliz Navidad	Boney M
@@ -362,6 +360,7 @@ Beggin'	Måneskin
 Let Me Love You	DJ Snake
 Có Tất Cả Nhưng Thiếu Anh	Erik
 Hơn Cả Yêu	Đức Phúc
+Phía Sau Một Cô Gái	Soobin Hoàng Sơn
 Rehab	Amy Winehouse
 Viva la vida	Coldplay
 Bailando	Loona
@@ -405,17 +404,18 @@ Wake Me Up	Avicii
 Âm Thầm Bên Em	Sơn Tùng M-TP
 All Around The World	R3hab
 Back For Good	Take That
+Bad	Michael Jackson
 Beautiful Girl	Cường Seven
 Because Of You	Kelly Clarkson
 Bye Bye	Cro
 Can't Help Falling In Love	Kina Grannis
 Don't You Want Me	Lê Trí
 Dreamer	Ozzy Osbourne
-For You	Liam Payne
 Forever Young	Blackpink
 Happy	Pharrell Williams
 Happy Birthday	Thiếu Nhi
 Here I Am	Taeyeon
+Hey	Andreas Bourani
 High Hopes	Panic! At The Disco
 How Do You Do!	Mouth
 I Believe	Dalena
@@ -566,6 +566,7 @@ Nhớ	Như Quỳnh
 Mẹ Tôi	Đan Trường
 Dĩ Vãng Nhạt Nhòa	Lý Hải
 Chị Tôi	Mỹ Linh
+Giọt Sương Trên Mi Mắt	Hồng Nhung
 Hoa Cau Vườn Trầu	Thanh Thanh Hiền
 Vào Hạ	Tam Ca Áo Trắng
 Một Mình	Hồng Nhung
@@ -604,6 +605,7 @@ My Heart Will Go On	Celine Dion
 A Kind Of Magic	Queen
 Again	Lenny Kravitz
 All For Love	Bryan Adams
+All Night	Bts
 All Out Of Love	Andru Donalds
 All That She Wants	Ace of Base
 Angels	Robbie Williams
@@ -611,7 +613,6 @@ Angie	The Rolling Stones
 Around The World	Atc
 Babe	Take That
 Baby One More Time	Britney Spears
-Bad	Michael Jackson
 Bed Of Roses	Bon Jovi
 Behind Blue Eyes	Limp Bizkit
 Bette Davis Eyes	Kim Carnes
@@ -649,7 +650,6 @@ Girls, Girls, Girls	Sailor
 Gloria	Laura Branigan
 Hard To Say I'm Sorry	Chicago
 Heaven Is A Place On Earth	Belinda Carlisle
-Hey	Andreas Bourani
 Hey Jude	Beatles
 Hot Stuff	Donna Summer
 I Just Called To Say I Love You	Stevie Wonder
@@ -787,6 +787,7 @@ Như Ngày Hôm Qua	Sơn Tùng M-TP
 Natural	Imagine Dragons
 Lemonade	Internet Money
 I Like It	Cardi B
+Em Gái Mưa	Anh Khang
 More Than You Know	Axwell Λ Ingrosso
 In My Mind	Dynoro
 Duyên Âm	Hoàng Thùy Linh
@@ -806,6 +807,7 @@ Chạm Khẽ Tim Anh Một Chút Thôi	Noo Phước Thịnh
 Người Đầu Tiên	Juky San
 Em Ngày Xưa Khác Rồi	Hiền Hồ
 Chuyện Hoa Sim	Như Quỳnh
+Sầu Tím Thiệp Hồng	Quang Lê
 Gõ Cửa	Mạnh Quỳnh
 Đêm Buồn Tỉnh Lẻ	Thanh Tuyền
 Price Tag	Jessie J
@@ -888,7 +890,6 @@ Vì Sao	Khởi My
 Trống Cơm	Thanh Thảo
 Những Bông Hoa Trong Vườn Bác	Thùy Dương
 Lên Ngàn	Vân Khánh
-Hồ Chí Minh Đẹp Nhất Tên Người	Cao Minh
 Yêu Người Như Thế Đó	Hòa Tấu
 Chỉ Là Giấc Mơ Qua	Như Mai
 Chuyện Tình	Quang Dũng
@@ -969,7 +970,6 @@ Lối Thu Xưa	Ngọc Sơn
 Sai Lầm Vẫn Là Anh	Lý Hải
 Vầng Trán Suy Tư	Giao Linh
 Hành Trình Trên Đất Phù Sa	Hương Thủy
-Mực Tím Mồng Tơi	Trường Vũ
 Sắc Màu	Trần Thu Hà
 Đường Xưa	Bằng Kiều
 Chợt Nghe Bước Em Về	Lam Trường
@@ -1113,6 +1113,7 @@ Vẫn	Bích Phương
 Xe Đạp	Thùy Chi
 Mình Yêu Nhau Đi	Bích Phương
 Cha Yêu	Lam Trường
+Baby	Clean Bandit
 Khi Cô Đơn Em Nhớ Ai	Đan Trường
 A Thousand Years	Christina Perri
 Call Me Maybe	Carly Rae Jepsen
@@ -1121,7 +1122,6 @@ Happy New Year	A-Teens
 Tám Chữ Có	Lê Cát Trọng Lý
 A Night Like This	Caro Emerald
 Aline	Us
-All Night	Bts
 Believe	Cher
 Burn	Usher
 Bye Bye Bye	*Nsync
@@ -1241,6 +1241,7 @@ Intentions	Justin Bieber
 Yours	Jin
 On	Bts
 Và Ngày Nào Đó	Trung Quân
+Nhắm Mắt Thấy Mùa Hè	Nguyên Hà
 Muộn Màng Là Từ Lúc	Mỹ Tâm
 Like That	Babymonster
 Những Kẻ Mộng Mơ	Noo Phước Thịnh
@@ -1326,7 +1327,6 @@ Thương Thầm	Đan Trường
 Qua Cầu Gió Bay	Mạnh Đình
 Anh Ở Đầu Sông Em Cuối Sông	Thanh Thúy
 Chuyện Ba Người	Quang Lê
-Chiều Tím	Lệ Thu
 Mưa Trên Phố Huế	Bảo Yến
 Chờ Em	Lam Trường
 Chuyện Phim Buồn	Như Quỳnh
@@ -1368,7 +1368,6 @@ Tình Bạn	Đan Trường
 Về Quê Ngoại	Quang Lê
 Mong Manh	Bích Phương
 Đêm Cuối	Ngọc Sơn
-Hoa Tím Ngày Xưa	Hoàng Nhật Minh
 Khát Vọng	NSƯT Thái Bảo
 Trái Tim Mong Manh	Thanh Thảo
 Hình Bóng Quê Nhà	Mai Tuấn
@@ -1377,7 +1376,6 @@ Xóm Đêm	Lệ Quyên
 Xót Xa	Đàm Vĩnh Hưng
 Ngày Về	Elvis Phương
 Điệu Buồn Phương Nam	Hương Lan
-Hoàng Hôn Màu Tím	Hạ Vy
 Lỡ Lầm	Minh Tuyết
 Nỗi Đau Ngọt Ngào	Minh Thuận
 Đau Xót Lý Chim Quyên	Hương Lan
@@ -1542,7 +1540,6 @@ Chocolate	Trang Pháp
 Anh Nhớ Em Người Yêu Cũ	Minh Vương M4U
 Trên Ngọn Tình Sầu	Tuấn Ngọc
 Khi Phải Quên Đi	Phan Mạnh Quỳnh
-Baby	Clean Bandit
 Chuyện Của Mùa Đông	Hà Anh Tuấn
 Chắc Ai Đó Sẽ Về	Sơn Tùng M-TP
 Tìm Được Nhau Khó Thế Nào	Mr. Siro
@@ -1885,7 +1882,6 @@ Thanh Xuân	Da LAB
 3107 3	Duongg
 Những Lời Hứa Bỏ Quên	Vũ
 Nghe Như Tình Yêu	Hieuthuhai
-Thích Em Hơi Nhiều	Wren Evans
 Bài Này Chill Phết	Đen
 Dù Cho Mai Về Sau	Buitruonglinh
 Chúng Ta Của Tương Lai	Sơn Tùng M-TP
@@ -2423,7 +2419,6 @@ Trái Đất Này Là Của Chúng Mình	Bé Bảo An
 Cô Bé U Sầu	Đàm Vĩnh Hưng
 Hà Nội Mùa Thu	Mỹ Linh
 Lời Của Gió	Ái Vân
-Màu Mực Tím
 Lời Tỏ Tình Của Mùa Xuân	Trọng Tấn
 Người Yêu Đâu Rồi
 Cô Bé Vô Tư	Hồng Nhung
@@ -2438,7 +2433,6 @@ Cô Láng Giềng	Quang Dũng
 Huyền Thoại Mẹ	Đàm Vĩnh Hưng
 Lá Đổ Muôn Chiều	Tùng Dương
 Bao Năm Ta Chờ Em	Duy Quang
-Nhớ Mùa Hoa Tím
 Những Bước Chân Âm Thầm	Như Quỳnh
 Áo Em Chưa Mặc Một Lần	Trường Vũ
 Đêm Thành Phố Đầy Sao	Quang Dũng
@@ -2560,10 +2554,8 @@ Về Lại Quê Em	Thanh Ngân
 Đêm Chia Xa	Hương Lan
 Đò Nghèo
 Tìm Hoa Bốn Mùa
-Người Em Áo Tím
 Chuyện Tình Mimosa	Hạ Vy
 Chị Hằng	Hoài Băng
-Tà Áo Tím	Bảo Yến
 Hoàng Hôn Màu Lá	Cẩm Vân
 Bài Ca Dao Cho Em	Hương Lan
 Nếu Có Nhớ Đến
@@ -2589,7 +2581,6 @@ Em Không Ngủ Bởi Vì Anh
 Vàm Cỏ Đông	Thanh Thúy
 Lá Xanh	Mắt Ngọc
 Quốc Tế Ca
-Đội Kèn Tí Hon
 Con Chim Non	Phương Linh
 Ngày Đầu Tiên Đi Học	Lương Bích Hữu
 Cả Nhà Thương Nhau	Bé Bảo An
@@ -2673,7 +2664,6 @@ Lời Buồn Thánh	Vĩnh Tâm
 Đất Nước	Trọng Tấn
 Thương Nhớ Quê Nhà	Ngọc Hải
 Đưa Em Xuống Thuyền	Ái Vân
-Chín Dòng Sông Hò Hẹn	Hương Lan
 Để Tóc Nàng Ngủ Yên	Chế Thanh
 Hương Sơ Ri	Châu Tuấn
 Thế Rồi	Thanh Long Bass
@@ -2684,7 +2674,6 @@ Vườn Hoa Của Em
 Buồn Tàn Thu	Ánh Tuyết
 Chuyện Lớp Tôi	TyMyTy
 Cô Đơn Mình Anh	Nguyễn Thắng
-Cổ Tích Chuyện Tình	Quang Vinh
 Một Mình Trong Chiều Vắng	Như Quỳnh
 Em Đẹp Như Mơ	Duy Quang
 Giã Từ Tình Yêu	Us
@@ -2767,7 +2756,6 @@ Gió Bấc	Cẩm Ly
 Bên Đời Hiu Quạnh	Hồng Nhung
 Cô Hàng Nước	Trần Thái Hòa
 Khi Đã Yêu	Quách Tuấn Du
-Hai Khía Cạnh Cuộc Đời
 Chuyện Tình Xưa	Thanh Lan
 Đàn Không Tiếng Hát
 Hội Mùa Hoa
@@ -2865,7 +2853,6 @@ Nhạc Sầu Tương Tư	Thu Phương
 Qua Miền Hà Tiên
 Nhớ Mùa Thu Hà Nội	Hồng Nhung
 Xóm Vắng	Ngọc Sơn
-Xích Lại Gần Nhau
 Sầu Tương Tư
 Tự Chủ
 Lời Ru Tình	Đan Trường
@@ -3005,7 +2992,6 @@ Con Gái Bây Giờ	Quang Linh
 Đôi Cánh Thiên Thần	Á Đông
 Tình Quê Nỗi Nhớ	Đình Văn
 Khoảnh Khắc	Bằng Kiều
-Ngàn Thu Áo Tím	Kim Anh
 Tình Yêu Không Lời	Đàm Vĩnh Hưng
 Sông Quê	Khánh Bình
 Con Đường Chúng Ta Đi	Dương Nhân Trung
@@ -3070,7 +3056,6 @@ Lần Đầu Nói Dối	Diệp Thanh Thanh
 Tình Yêu Mắt Nai	Phương Thanh
 Lung Linh Giọt Mưa	Đan Trường
 Con Đò Quê Hương	Ngọc Ký
-Bông Bí Vàng	Đông Đào
 Chiếc Áo Người Thương
 Bông Bưởi Hoa Cau	Hương Lan
 Bâng Khuâng Chiều Nội Trú	Tuấn Ngọc
@@ -3080,7 +3065,6 @@ Gõ Cửa Tình Yêu	Bằng Kiều
 Tóc Mây	Sĩ Phú
 Mơ Về Nơi Xa Lắm	Đoàn Việt Hùng
 Mê Khúc	Cẩm Vân
-Hoa Tím Ngoài Sân	Trần Thu Hà
 Dù Có Là Người Tình	Minh Thuận
 Mưa Tuyết	Jimmii Nguyễn
 Bài Ca Dao Đầu Đời	Quang Linh
@@ -3126,7 +3110,6 @@ Cô Tấm Ngày Nay	Khánh Linh
 Tình Đầu Tình Cuối	Chung Tử Lưu
 Lối Nhỏ Vào Đời	Đàm Vĩnh Hưng
 Tình Em Mùa Xuân	Lam Trường
-Em Đi Vía Bà	Hà Phương
 Tự Tình Lý Cây Bông	Mai Tuấn
 Nhịp Tim Yêu
 Vừa Biết Dấu Yêu	Thư Lê
@@ -3216,9 +3199,7 @@ Khúc Biệt Xa	Nhật Hào
 Bèo Dạt Mây Trôi	Trần Mạnh Tuấn
 Mưa Một Mình	Tố Như
 Mưa Trên Cuộc Tình 3	Đan Trường
-Dấu Chân Phía Trước	Cao Minh
 Bố Là Tất Cả	Duy Uyên
-Xa Tím Hạ Mưa
 Dấu Vết	Wanbi Tuấn Anh
 Kiếp Rong Buồn	Đan Trường
 Kẻ Rong Chơi Cuối Thế Kỷ	Nguyễn Hưng
@@ -3304,7 +3285,6 @@ Hát Mãi Khúc Quân Hành	Tốp Ca Nam Nữ
 Hãy Đến Với Tôi	Ngọc Sơn
 Hãy Về Với Em	Phương Nhi
 Gánh Hàng Rong	Minh Tuyết
-Tình Đồng Chí	Quốc Đại
 Mãi Không Phai	Cẩm Ly
 Người Về Thành Phố
 Tìm Lại Lần Nữa	Lệ Quyên
@@ -3455,7 +3435,6 @@ Phố Chiều Mưa Bay	Trọng Phúc
 Người Em Ước Mơ	Tuấn Hưng
 Đến Bên Em	Trang Pháp
 Dễ Thương	Hồng Ngọc
-Xích Lô	La Thăng
 Ba Lô Con Cóc
 Vắng Em Trong Đời	Lê Anh Khôi
 Tình Lẻ Bóng	Cẩm Ly
@@ -3518,7 +3497,6 @@ Vì Sao Lẻ Loi	Quang Dũng
 Vị Ngọt Đôi Môi	Quang Dũng
 Yêu Trong Niềm Đau	Cẩm Ly
 Anh Chàng Đẹp Trai	Châu Gia Kiệt
-Anh Chỉ Biết Câm Nín Nghe Tiếng Em Khóc	Ưng Hoàng Phúc
 Chờ Một Tiếng Yêu	Hồng Ngọc
 Cho Người Tình Xa	Kỳ Phương
 Cô Giáo	Thiếu Nhi
@@ -3551,7 +3529,6 @@ Và Như Thế Em Đi	Ưng Hoàng Phúc
 Vì Đâu Em Chết	Mỹ Lệ
 Anh Muốn Nói Yêu Em	Thanh Thảo
 Anh Phải Làm Sao	Đan Trường
-Bài Ca Người Lính	Cao Minh
 Bài Thánh Ca Buồn	Đàm Vĩnh Hưng
 Bến Cảng Quê Hương Tôi	Thanh Thúy
 Bóng Cả	Mây Trắng
@@ -3567,7 +3544,6 @@ Cuộc Tình Đã Qua	Đàm Vĩnh Hưng
 Bởi Tin Lời Thề	Vân Quang Long
 Dấu Chôn Tình Buồn	Cẩm Ly
 Dĩ Vãng Buồn	Lê Anh
-Du Kích Ca
 Duyên Dáng Áo Hoa	Hạnh Nguyên
 Đã Quá Nhiều Nỗi Đau	Axn
 Căn Nhà Mộng Ước	Mai Quốc Huy
@@ -3596,7 +3572,6 @@ Miền Cát Trắng	Quang Vinh
 Mùa Mưa Đi Qua	Đàm Vĩnh Hưng
 Ngày Mai Anh Đi	Duy Mạnh
 Ngày Mai Anh Lên Đường	Mắt Ngọc
-Người Lính Già Vui Vẻ	Cao Minh
 Người Nhớ Không Người	Cẩm Ly
 Nhớ Ơn Thầy Cô	Mắt Ngọc
 Nổi Lửa Lên Em	Anh Thơ
@@ -3620,7 +3595,6 @@ Trầu Ơi	Hạ Vy
 Trên Đỉnh Trường Sơn Ta Hát	Trọng Tấn
 Vào Đời	Quang Vinh
 Vì Nhân Dân Quên Mình	Doãn Tần
-Vị Trí Nào Cho Anh	Lý Hải
 Vũ Điệu Tình Nồng	Lý Hải
 Xin Vẫy Tay Chào	Đăng Vũ
 Yêu Một Mình	Giáng Tiên
@@ -3856,16 +3830,13 @@ Sao Anh Ra Đi	Cẩm Ly
 Sợi Nhớ	Mai Tiến Dũng
 Thà Anh Nói Một Lời	Hoàng Châu
 Thôi Anh Cứ Đi Đi	Hoàng Châu
-Thương Em Chín Đợi Mười Chờ	Long Nhật
 Thuyền Xa Bến Đỗ	Dương Ngọc Thái
 Tiếng Vọng Miền Trung	Thanh Thúy
 Tình Yêu Mang Theo	Nhật Tinh Anh
 Tội Tình	Cẩm Ly
 Trái Tim Bé Nhỏ	Tam Ca Thế Hệ Mới
 Vì Đâu Mất Nhau	Châu Gia Kiệt
-Vì Em Chính Là Em	Lam Trường
 Xin Còn Gọi Tên Nhau	Lệ Quyên
-Xin Đừng Níu Kéo	Quang Hà
 Biển Trắng	TyMyTy
 Tiếng Quốc Đêm Trăng	Phi Nhung
 Anh Là Người Có Lỗi	Trương Đan Huy
@@ -3995,7 +3966,6 @@ Bài Tango Cho Em	Lê Hiếu
 Bức Thư Tình Đầu Tiên	Tấn Minh
 Câu Chuyện Tình Tôi	Hiền Thục
 Chiếc Lá Đầu Tiên	Hiền Thục
-Chiếc Xích Đu Ngày Thơ	Nhất Loan
 Cho Bạn Cho Tôi	Lam Trường
 Dối Trá	Quang Hà
 Dưới Bóng Tre Làng	Loan Châu
@@ -4041,7 +4011,6 @@ Chuyện Tình Thảo Nguyên	Trần Thu Hà
 Công Chúa Bong Bóng	Bảo Thy
 Duyên Bắc Tình Nam	Thanh Xuân
 Đêm Có Mưa Rơi	Cẩm Ly
-Đính Ước	Vy Thúy Vân
 Em Sẽ Quên Người Ơi	Cẩm Ly
 Gã Si Tình	Quang Linh
 Giấc Ngủ Tình Yêu	Mỹ Linh 1
@@ -4122,7 +4091,6 @@ Một Mùa Xuân Nho Nhỏ	Lê Dung
 Mùa Đông Xứ Lạ	Cẩm Ly
 Mưa Phố Chiều Nay	Cao Thái Sơn
 Anh Đã Đến Bên Đời	Thanh Thảo
-Anh Quân Bưu Vui Tính	Trần Hiếu
 Bài Cuối Cho Người Tình	Đàm Vĩnh Hưng
 Bông Hồng Thủy Tinh	Bức Tường
 Bước Tình Hồng	Bằng Kiều
@@ -4189,8 +4157,6 @@ Ngày Không Em	Ưng Hoàng Phúc
 Yêu Thương Lỡ Làng	Lệ Quyên
 Bản Tango Mùa Thu	Cao Thái Sơn
 Bao Đêm Em Khóc	Bảo Thy
-Bằng Lăng Tím	Bảo Anh
-Bí Mật Của Hạnh Phúc	Đông Nhi
 Bốn Mùa Thay Lá	Tuấn Ngọc
 Cà Phê Miệt Vườn	Phương Cẩm Ngọc
 Cây Sao Giấy	Ngô Trác Linh
@@ -4202,8 +4168,6 @@ Làm Quen	Trịnh Lam
 Này Em Có Nhớ	Hồng Nhung
 Ngẫu Nhiên	Hồng Nhung
 Như Một Giấc Mơ	203
-Níu Tay Nghìn Trùng	Trịnh Vĩnh Trinh
-Pha Lê Tím	Cao Thái Sơn
 Ru Đời Đi Nhé	Tuấn Ngọc
 Ru Ta Ngậm Ngùi	Tuấn Ngọc
 Tình Yêu Ở Lại	Khánh Linh
@@ -4247,7 +4211,6 @@ Em Đã Quên	Thủy Tiên
 Hạnh Phúc Bất Tận	Hồ Ngọc Hà
 Mây	Lam Trường
 Mị Tình	Đồng Thanh Tâm
-Níu Kéo	Noo Phước Thịnh
 Sơn Tinh Thuỷ Tinh	Rap Việt
 Tiếng Hát Nơi Đảo Xa	Trang Anh Thơ
 Xa Muôn Trùng Mây	Khánh Phương
@@ -4255,7 +4218,6 @@ Yêu Là Đau	Noo Phước Thịnh
 1 2 3 Chia Đôi Lối Về	Quang Hà
 Anh Có Nhớ Gì	Hoàng Thùy Linh
 Anh Không Hiểu	Quang Hà
-Anh Mới Chính Là Người Em Yêu	Lý Hải
 Bến Sông Buồn	Lâm Vũ
 Biển Mộng	Quốc Thiên
 Biết Yêu	Thủy Tiên
@@ -4283,7 +4245,6 @@ Có Em Tuyệt Vời	Lam Trường
 Có Phải Em Đã Yêu	Cẩm Ly
 Còn Mãi Mùa Đông	Phương Thanh
 Còn Nhớ Tên Em	Phương Thanh
-Cô Bé Kính Cận	Jimmii Nguyễn
 Dấu Chấm Cuộc Tình	Bích Phương
 Đêm Vũ Trường	Hoàng Châu
 Đừng Nói Xa Nhau	Quốc Đại
@@ -4295,7 +4256,6 @@ Một Thời Con Gái	Phương Thảo
 Mùa Xuân Ơi Mùa Xuân	Bé Bảo An
 Phiêu Bồng Ca
 Phố Nghèo	Trần Thu Hà
-Tín Hiệu Trái Tim	Đan Trường
 Tình Nghĩa Đôi Ta Chỉ Thế Thôi	Đàm Vĩnh Hưng
 Tình Yêu Là Chiếc Bóng	Hồng Hạnh
 Trái Tim Dại Khờ	Hạ Vy
@@ -4386,7 +4346,6 @@ Cá Vàng Bơi	Nguyệt Hằng
 Khiêu Vũ Bên Em	Hoàng Thanh
 Ký Ức Anh Và Em	V.Music
 Thật Lòng Xin Lỗi Em	Phạm Khánh Hưng
-Bí Mật Nhỏ	Ngô Trác Linh
 Cánh Hoa Yêu	Bảo Yến
 Miền Trung Trong Tôi	Cao Thái Sơn
 Nắng Ấm Xa Dần	Sơn Tùng M-TP
@@ -4440,7 +4399,6 @@ Tim Vỡ	Don Hồ
 Tình Chết Theo Mùa Đông	Khánh Du
 Tình Như Mây Khói	Mạnh Quỳnh
 Vĩnh Biệt	Vũ Khanh
-Hoa Tím Bằng Lăng	Mạnh Quỳnh
 Lời Tỏ Tình Ong Bướm	Ngọc Sơn
 Quê Hương Ba Miền	Phù Sa
 Tâm Sự Đời Tôi	Hoàng Lan
@@ -4686,7 +4644,7 @@ Hà Nội Tình Yêu Tôi	Trọng Tấn
 Hương	Nguyễn Hưng
 Không Phải Dạng Vừa Đâu	Sơn Tùng M-TP
 La La La	Naughty Boy
-Lại Nhớ Người Yêu	Ngoc Lan
+Lại Nhớ Người Yêu	Ngọc Lan
 Nếu Có Một Ngày	Hạ Vy
 Thà Người Đừng Hứa	Nhật Kim Anh
 Xinh	Nathan Lee
@@ -4764,6 +4722,7 @@ Good Thing	Zedd
 Heartbeat	Bts
 Hey Joe	Jimi Hendrix
 Like This	K-Icm
+Pop	Nayeon
 Everything I Do I Do It For You	Bryan Adams
 Summertime	George Gershwin
 My Guy	Sister Act
@@ -4821,7 +4780,7 @@ Savage	Aespa
 Trình	Hieuthuhai
 Không Ra Gì	Trúc Nhân
 Anyone	Justin Bieber
-Tinh Nhan Oi	Orange
+Tình Nhân Ơi	Orange
 Có đau thì đau một mình	Orange
 Mưa Thâm Lặng Giời	BigDaddy
 Những Đốm Sáng	Tlinh
@@ -4931,7 +4890,6 @@ Người Gieo Mầm Xanh	Hứa Kim Tuyền
 Khiêu vũ dưới trăng	Erik
 Nếu Một Mai Tôi Bay Lên Trời	Trúc Nhân
 50 Năm Về Sau	TLong
-Em Gái Mưa	Hương Tràm
 Một vòng Việt Nam	Phan Đình Tùng
 Sing me to sleep	Alan Walker
 Popcorn	Hot Butter
@@ -5071,7 +5029,6 @@ Em Có Còn Như Xưa
 Con Gái Thường Hay Khóc
 Mùa Hạ Và Những Chùm Hoa Nắng
 Con Chim Sẻ Tóc Xù
-Mùa Xuân Trên Thành Phố Hồ Chí Minh	Mây Trắng
 Ru Em	Quang Vinh
 Chiều Nhớ	Khắc Triệu
 Nhịp Thở Mùa Xuân
@@ -5086,7 +5043,6 @@ Tuổi Biết Yêu
 Ngẫu Hứng Ngựa Ô
 Tàu Về Quê Hương	Thụy Anh
 Hai Trừ Một Bằng Không	Huyền Thoại
-Môi Tím	Đông Quân
 Ngày Tân Hôn	Elvis Phương
 Khi Xưa Ta Bé
 Tình Nồng Cháy	Lưu Ánh Loan
@@ -5124,7 +5080,6 @@ Chỉ Có Một Thời	Quang Dũng
 Một Thời Để Nhớ	Tùng Giang
 Mười Năm Thương Nhớ
 Bên Tượng Đài Lăng Bác
-Họa Sĩ Tí Hon	Bé Y Jang Hary
 Chỉ Có Ta Trong Một Đời	Quang Ngọc
 Lời Của Dòng Sông
 Gởi Lại Một Mùa Hoa
@@ -5195,7 +5150,6 @@ Những Buổi Chiều Vàng	Tô Chấn Phong
 Tiếng Mưa Rơi	Cảnh Hàn
 Muốn Nói Yêu Em	Lam Trường
 Mảnh Tình Thơ
-Biển Tím	Bảo Yến
 Khúc Nhạc Tình Nồng
 Về Đây Em	Lê Hiếu
 Còn Lại Nỗi Cô Đơn	Nguyễn Hưng
@@ -5328,7 +5282,6 @@ Gót Hồng Xinh
 Hoa Ban Vào Lớp
 Hoang Vắng Trong Tim
 Kathy
-Khoảng Lặng Phía Sau Thầy	Đoan Trang
 Lại Một Người Nữa Ra Đi	Lý Hải
 Luôn Luôn Mãi Mãi	Đức Huy
 Mùa Đông Sắp Đến
@@ -5471,7 +5424,6 @@ Dòng Sông Đồng Nai
 Hà Nội Cà Phê Ơi
 Hãy Sống Với Con Tim
 Khúc Hát Đêm Đôh Ta
-Lời Ru Phía Hoàng Hôn
 Lối Sống Sai Lầm
 Lý Dĩa Bánh Bò
 Lý Quy Phụng	Tuấn Hưng
@@ -5557,7 +5509,6 @@ Cuốc Kêu Bên Trời	Mr. Siro
 Hãy Đừng Là Giấc Mơ	Khánh Ngọc
 Hư Ảo
 Hương Sắc Miền Nam	Thúy Hằng
-Bông Mua Tím	Lưu Ánh Loan
 Lời Nguyện Cầu Tình Yêu	Đan Trường
 Mây Chiều	Cẩm Ly
 Mong Em Luôn Hạnh Phúc	Phan Đinh Tùng
@@ -5577,7 +5528,6 @@ Ta	Quang Dũng
 Ta Thấy Gì Đêm Nay
 Tấm Ảnh Không Hồn	Quang Linh
 Thà Người Đừng Nói	Đan Trường
-Thầm Kín	Như Quỳnh
 Tìm Lại Lời Thề	Phương Thanh
 Tình Em Mãi Trao Về Anh	Lam Trường
 Tình Yêu Đẹp Như Thế	Phan Đinh Tùng
@@ -5631,7 +5581,6 @@ Giấc Mơ Tuyết Trắng	Thủy Tiên
 Giọt Tình Đắng Cay
 Hãy Sống Trong Âm Nhạc	Ngọc Linh
 Hãy Tha Thứ Cho Anh	Quang Vinh
-Hoa Tím Lục Bình	Bích Tuyền
 Miền Biển Mặn	Đan Trường
 Không Muốn Em Phải Khóc	Nguyên Vũ
 Lao Xao Biển Gọi
@@ -5692,7 +5641,6 @@ Khi Biết Yêu Thương
 Lặng Lẽ	Vân Trường
 Lợi Danh	Phạm Khánh Hưng
 Lựa Chọn Một Vì Sao	Ngọc Linh
-Màu Hoa Bí	Ngô Quốc Linh
 Mắt Huế Xưa	Hạ Vy
 Ngày Xa Em	Đàm Vĩnh Hưng
 Ngăn Cách Từ Đây
@@ -5739,7 +5687,6 @@ Không 2	Vĩnh Thuyên Kim
 Không Ai Có Thể Thay Thế Tôi	Lâm Chấn Huy
 Khúc Biệt Ly	Đan Trường
 Một Vòng Trái Đất	Minh Hằng
-Nàng Công Chúa Cổ Tích	Phan Đinh Tùng
 Ngày Bình Yên
 Ngã Ba Tình	Thiên Trường Địa Hải
 Nghĩa Ở Đời	Lý Hải
@@ -5778,7 +5725,6 @@ Giấc Mơ Trưa	Thùy Chi
 Giọt Lệ Cho Ngàn Sau
 Gửi Huế Thân Yêu	Bích Tuyền
 Hiểu Lầm	Thiên Trường
-Hoa Tím Đợi Chờ	Như Quỳnh
 Hương Thơm Diệu Kỳ	Hà Anh Tuấn
 Khi Anh Ra Đi	Như Ý
 Khi Bong Bóng Bay
@@ -5819,7 +5765,6 @@ Vĩnh Biệt Tình Em	Ngọc Sơn
 Xa Mặt Cách Lòng	Phạm Khánh Hưng
 Xin Người Thứ Tha	Lâm Chấn Huy
 Anh Sẽ Bước Đi Cùng Em
-Bà Rằng Bà Rí
 Bụi Bay Vào Mắt	Phạm Quỳnh Anh
 Cánh Đồng Tuyết	Minh Hằng
 Cắn Rứt	Ưng Hoàng Phúc
@@ -5941,7 +5886,6 @@ Bên Em
 Bức Tranh Muôn Màu	Minh Quân
 Cánh Cò Tuổi Thơ
 Chỉ Còn Là Giấc Mơ	Đăng Khôi
-Chính Em	Lương Bằng Quang
 Chờ Anh Em Nhé
 Chuyện Nhỏ	Mtv
 Còn Mãi Gọi Tên	Nhật Kim Anh
@@ -6064,7 +6008,6 @@ Hương Quê	Bích Thảo
 Khóc Trong Đêm	Vy Thúy Vân
 Khúc Hát Mừng Sinh Nhật	Phan Đinh Tùng
 Khúc Nhạc Dưới Trăng	Chế Thanh
-Kính Cận	Duy Khoa
 Ký Ức Buồn	Khổng Tú Quỳnh
 Mẹ Con Đã Về	Mỹ Dung
 Một Lần Lầm Lỡ	The Men
@@ -6186,7 +6129,6 @@ Một Lời Hứa	The Men
 Ngôi Nhà Tuyết Trắng	Akira Phan
 Ngôi Sao Còn Lại	Dương Ngọc Thái
 Người Hãy Hứa Với Tôi	Cẩm Ly
-Níu Kéo Là Đớn Đau	Kavie Trần
 Nỗi Buồn Mẹ Tôi	Phương Mỹ Chi
 Nỗi Nhớ Theo Màn Mưa	Ngô Kiến Huy
 Nụ Hôn Dấu Yêu	Khánh Ngọc
@@ -6221,7 +6163,6 @@ Catinat Cà Phê Sáng	Kasim Hoàng Vũ
 Cần Một Cái Tên	Nhật Tinh Anh
 Cần Thiết	Thanh Hà
 Chào Em Chào Xinh Tươi	Thu Phương
-Chào Em Tuổi Mực Tím
 Chào Xuân	Minh Thư
 Chắc Không Bao Giờ	Hoàng Lan
 Chỉ Một Mình Anh	Phương Anh
@@ -6262,7 +6203,6 @@ Là Con Gái Thật Tuyệt	Khởi My
 Lá Thư Ngày Tết	Quý Bình
 Lãng Đãng Chiều Đông Hà Nội	Thu Hà
 Mãi Vẫn Còn Xuân	Mạnh Quỳnh
-Mặt Trời Tím	Huyền Thoại
 Mầm Côi	Nguyễn Phi Hùng
 Một Thời Tuổi Hoa	The Bells
 Mùa Xuân Trên Quê Hương	Bích Hồng
@@ -6371,7 +6311,6 @@ Hoa Anh Đào Trong Gió	Nguyên Vũ
 Hoàng Tử Và Công Chúa	Tim
 Hơn Cả Một Tình Yêu	The Men
 Hờn Trách Con Đò	Dương Ngọc Thái
-Ích Kỷ	Bảo Thy
 Không Gia Đình	Việt Quang
 Không Thở Được	Phạm Quỳnh Anh
 Khúc Samba Rộn Ràng	Nini Khanh
@@ -6513,8 +6452,6 @@ Chỉ Tình Yêu Anh Mất	Mỹ Tâm
 Chỉ Vì Anh Quá Yêu Em	The Men
 Chỉ Yêu Mình Anh	Ngân Khánh
 Chiều Qua Phố Cũ	Ngọc Sơn
-Chín Bậc Tình Yêu	Nguyễn Đình Thanh Tâm
-Chính Là Anh	The Men
 Cho Em Một Lần Yêu	Đông Nhi
 Cho Vơi Nhẹ Lòng	Ngô Kiến Huy
 Có Thật Không Anh	Vy Oanh
@@ -6528,7 +6465,6 @@ Cô Tư Bến Phà	Tuyết Vân Hà
 Đừng Bắt Anh Ngừng Yêu Em	Akira Phan
 Đừng Buồn Nữa Anh Hỡi	Minh Tuyết
 Đứng Một Mình	Nhật Tinh Anh
-Đừng Ví Em Là Biển	Anh Thơ
 Em Mơ Về Anh	Mỹ Linh
 Em Quên Điệu Lý Tình Quê	Dương Ngọc Thái
 Em Yêu Trường Em	Bé Nguyệt Hằng
@@ -6720,7 +6656,6 @@ Tiếng Đàn	NSUT Quỳnh Liên
 Tình Hồng	Kim Anh
 Tình Lặng	Mây Trắng
 Tình Yêu Không Trọn Vẹn	Đinh Ứng Phi Trường
-Tình Yêu Thầm Kín	Nguyên Vũ
 Viên Đá Nhỏ	Hải Băng
 Vòng Tay Ấm	Cao Thái Sơn
 Xa Dấu Mặt Trời	Khánh Ly
@@ -6747,7 +6682,6 @@ Chiếc Lá Khô	Phạm Trưởng
 Chuyến Đò Định Mệnh	Dương Ngọc Thái
 Chuyện Chúng Mình	Ngô Kiến Huy
 Chuyện Một Người Điên	Vân Quang Long
-Cố Níu Lấy Đôi Tay	Hồ Quang Hiếu
 Cơn Mưa Bắt Đầu Tình Yêu	Nhật Tinh Anh
 Đã Phai	Tóc Tiên
 Điều Ngọt Ngào Nhất	Cao Thái Sơn
@@ -6757,7 +6691,6 @@ Cơn Mưa Bắt Đầu Tình Yêu	Nhật Tinh Anh
 Em Giờ Đây	Hải Băng
 Em Kể Anh Nghe	Linh Phi
 Em Là Hạnh Phúc Trong Anh	Hồ Quang Hiếu
-Em Luôn Ở Trong Tâm Trí Anh	The Men
 Em Nhớ Anh	Miu Lê
 Em Thế Nào	Khắc Việt
 Em Vẫn Còn Yêu	Lều Phương Anh
@@ -6837,9 +6770,7 @@ Em Là Em	Quách Thành Danh
 Em Sẽ Không Buồn	Hoàng Châu
 Không Như Lời Anh Nói	Bảo Thy
 Lạc Bước Trong Đêm	Noo Phước Thịnh
-Níu Kéo Hay Buông Tay	Phan Đinh Tùng
 Nỗi Đau Ngự Trị	Lệ Quyên
-Phía Nào Đến Chân Trời	Quang Dũng
 Quên Cách Yêu	Lương Bích Hữu
 Sai Lầm	Ưng Hoàng Phúc
 Sài Gòn Em Nhớ Ai	Cẩm Ly
@@ -6994,7 +6925,6 @@ Sân Ga Buồn	Bằng Cường
 Sầu Đâu Quê Ngoại	Cẩm Ly
 Sẽ Không Còn Nữa	Tuấn Hưng
 Tạm Chia Tay Thôi	Bằng Cường
-Thím Hai Lúa	Cẩm Ly
 Thư Gửi Em	Hồ Quang Hiếu
 Tìm Về Chốn Cũ	Nguyễn Phi Hùng
 Tình Chợt Đến	Nguyên Vũ
@@ -7052,7 +6982,6 @@ Dòng Sông Biệt Ly
 Em Rất Nhớ Anh	Vy Oanh
 Em Sẽ Cố Quên	Thanh Thảo
 Giàu Và Nghèo	Đàm Vĩnh Hưng
-Giấc Mơ Màu Tím	Đan Trường
 Hà Nội Năm 2000	Quang Linh
 Hai Ba Năm	Phạm Trưởng
 Hai Người Một Giấc Mơ	Bằng Cường
@@ -7206,12 +7135,9 @@ Nếu Không Phải Là Em	The Men
 Người Cô Đơn	Khắc Việt
 Như Chưa Từng Yêu	Ái Phương
 Tri Kỷ	Bảo Thy
-Vai Chính Vai Phụ	Tú Quyên
 Bạc Trắng Tình Đời	Châu Việt Cường
 Chuyện Vườn Sầu Riêng	Dương Hồng Loan
-Cố Giữ Lý Trí	Ông Cao Thắng
 Hoa Nở Về Đêm	Minh Tiến
-Mất Trí Nhớ	Chi Dân
 Mùa Hè Quê Hương	Cẩm Ly
 Người Tình Luật Khoa	Lâm Quốc Hùng
 Nơi Đâu Bán Phép Màu	Đăng Khôi
@@ -7228,7 +7154,6 @@ Xin Hãy Quên Tôi	Duy Quang
 Đường Bốn Mùa Xuân	Trọng Tấn
 Hãy Cho Em Thời Gian	Lưu Hương Giang
 Hoa Cài Mái Tóc	Đào Phi Dương
-Hoa Tím Người Xưa	Tường Nguyên
 Lời Nói Dối Không Thật	Phạm Trưởng
 Mình Từng Yêu Nhau	Phan Mạnh Quỳnh
 Mong Em Hạnh Phúc	Blue Duy Linh
@@ -7247,7 +7172,6 @@ Ngẫu Hứng Giao Duyên	Quang Lý
 Nghe Câu Quan Họ Trên Cao Nguyên	Tân Nhàn
 Người Dưng	Chu Bin
 Nhớ Về Hội Lim	Lê Thùy Linh
-Phía Sau Em	Kay Trần
 Sóc Sờ Bai Sóc Trăng	Đàm Vĩnh Hưng
 Anh Chỉ Là Cơn Mưa	Ngô Kiến Huy
 Anh Muốn	Khắc Việt
@@ -7308,7 +7232,6 @@ Chôn Giấu Giấc Mơ	Noo Phước Thịnh
 Chơi Vơi Trong Cơn Đau	Dương Triệu Vũ
 Đã Mãi Cách Xa	Đông Nhi
 Đâu Phải Anh Chưa Khóc	Bằng Cường
-Để Anh Phía Sau Em	Khánh Phương
 Điều Em Linh Cảm	Lương Bích Hữu
 Gió Cuốn Em Đi	Quốc Thiên
 Chuyện Đã Qua	Bích Phương
@@ -7430,6 +7353,7 @@ Think Of You	Thu Thủy
 This Used To Be My Playground	Madonna
 To Love You More	Mỹ Tâm
 Travelin' Band	Creedence Clearwater Revival
+Truly
 U Can't Touch This	MC Hammer
 Voulez Vous
 You're A Woman	Bad Boys Blue
@@ -7447,7 +7371,6 @@ Chờ Nhau Nhé	Bằng Cường
 Có Thế Thôi	Lâm Gia Minh
 Cô Bạn Học	Mộng Ngọc
 Cúc Ơi	Cao Thái Sơn
-Diệt Phát Xít	Hoàng Vinh
 Đàn Trong Đêm Vắng	Kiên
 Để Ta Say	Hồ Lệ Thu
 Đôi Bóng	Tuấn Vũ
@@ -7572,6 +7495,7 @@ Get Busy	Sean Paul
 Give Me A Sign	Remady
 Grace Kelly	Mika
 I Wanna Love You	Akon
+Me & U	Cassie
 Pump It	The Black Eyed Peas
 Ruby	Kaiser Chiefs
 California Dreamin	Royal Gigolos
@@ -7637,6 +7561,7 @@ Butter	Bts
 Rồi Ta Sẽ Ngắm Pháo Hoa Cùng Nhau	Olew
 Double Take	Dhruv
 Shhhhhhh	Wean
+Thích Em Hơi Nhiều	Wren Evans
 Simp Gái 808	Low G
 Chỉ Một Đêm Nữa Thôi	Rpt Mck
 Wrong Times	Puppy
@@ -7724,7 +7649,7 @@ Có Em Đời Bỗng Vui	Chillies
 Chàng Trai Bất Tử	An Vũ
 Take Two	Bts
 Ditto	NewJeans
-Yêu Anh Đi Mẹ Anh Bán Bánh Mì	Phuc Du
+Yêu Anh Đi Mẹ Anh Bán Bánh Mì	Phúc Du
 Giayphut	Kidsai
 Ngã Tư Không Đèn	Trang
 Never Let Go	Jung Kook
@@ -7751,7 +7676,6 @@ Filter	Bts
 Làm Gì Phải Hốt	JustaTee
 Cầu Vĩnh Tuy	Wren Evans
 Say Đắm Trong Lần Đầu	Winno
-Haydeanhduoccungemdau	Sivan
 Ai Mà Biết Được	Soobin
 Angel Baby	Troye Sivan
 Đá tan	Ngọt
@@ -7815,7 +7739,7 @@ Qua Khung Cửa Sổ	Chillies
 Still With You	Jung Kook
 Lạc Vào Trong Mơ	SimonC
 Dân Chơi Xóm	Rap Việt
-Em Khong The	Tiên Tiên
+Em Không Thể	Tiên Tiên
 Lily	Alan Walker
 Việc Nên Làm	Rocky CDE
 Sweet Night
@@ -7865,13 +7789,12 @@ Happy For You	Lukas Graham
 Tái Sinh	Tùng Dương
 Tally	Blackpink
 Mời Em	Wxrdie
-Đứa Nào Làm Em Buồn?	Phuc Du
+Đứa Nào Làm Em Buồn?	Phúc Du
 Heather	Conan Gray
 Too Bad For Us	Rosé
 Think About U	Kay Chau Anh
 Past Lives	11:11 Music Group
 Pano	Zack Tabudlo
-Nhắm Mắt Thấy Mùa Hè	Nguyên Hà
 Sau Lưng Anh Có Ai Kìa	Thiều Bảo Trâm
 Stuck with U	Ariana Grande
 Đi Qua Mùa Hạ	Thái Đinh
@@ -7879,7 +7802,7 @@ Chưa Được Yêu Như Thế	Trang
 Là Từ Lúc	Nguyễn Minh Xuân Ái
 Quyền Anh	Wren Evans
 On The Street	J-Hope
-Sau Nay, Hay Gap Lai Nhau Khi Hoa No	Nguyên Hà
+Sau Này Hãy Gặp Lại Nhau Khi Hoa Nở	Nguyên Hà
 Tình Nào Không Như Tình Đầu	Trung Quân
 Từng Là Của Nhau	Bảo Anh
 Id 2022
@@ -7907,7 +7830,7 @@ Nhạc Trap Căng Nhất 2023	Wxrdie
 Don't Know What To Do	Blackpink
 Born Singer	Bts
 Bất Bình Thường	Whee!
-So Rang Em Biet Anh Con Yeu Em	Juun D
+Sợ Rằng Em Biết Anh Còn Yêu Em	Juun D
 Love Dive	Ive
 Tình Yêu Ngủ Quên	Hoàng Tôn
 I'm Still Loving You	Noo Phước Thịnh
@@ -7936,7 +7859,7 @@ Need To Know	Doja Cat
 Vinflow	Wxrdie
 Badtrip	Rpt Mck
 Việt Kiều	Wren Evans
-Truyen Thai Y	Ngô Kiến Huy
+Truyền Thái Y	Ngô Kiến Huy
 Telepathy	Bts
 We Go Hard	Rap Việt
 Muốn anh đau	Winno
@@ -7957,7 +7880,6 @@ As If It's Your Last	Blackpink
 Đen Đá Không Đường	Amee
 You Need To Calm Down	Taylor Swift
 Đừng Như Thói Quen	JayKii
-Nham Mat Thay Mua He OST	Nguyên Hà
 Phố Đã Lên Đèn	Huyền Tâm Môn
 Intro : Persona	Bts
 Spring Day	Bts
@@ -8012,7 +7934,7 @@ Love Me Like That	Sam Kim
 Yêu Sắc Yếu	Osad
 Nắng Lên	Rhymastic
 Say You Do	Tiên Tiên
-Nguoi Oi Nguoi O Dung Ve	Đức Phúc
+Người Ơi Người Ở Đừng Về	Đức Phúc
 Dionysus	Bts
 Jamais Vu	Bts
 Fancy	Twice
@@ -8021,7 +7943,7 @@ Phận Hoa Rơi	K-Icm
 Feel Special	Twice
 Luôn yêu đời	Đen
 That’s Not How This Works	Charlie Puth
-Qua Ngay Mai	Tiên Tiên
+Qua Ngày Mai	Tiên Tiên
 Mikrokosmos	Bts
 Ngỏ Lời	Suni
 Hồi Kết	Hà Nhi
@@ -8034,7 +7956,7 @@ Shoong!	Taeyang
 Inferno	Sub Urban
 Idol	Bts
 Một Giấc Mơ	Vũ
-Mot Nguoi Vi Em	Wean
+Một Người Vì Em	Wean
 Kiss and Make Up	Dua Lipa
 Anh Tự Do Nhưng Cô Đơn	Trung Quân
 Cô Gái Này Là Của Ai?	Krix
@@ -8045,7 +7967,7 @@ LayLaLay	Jack
 Stay Gold	Bts
 Ps5	Salem Ilese
 Willow	Taylor Swift
-Berlin	Khoi Vu
+Berlin	Khôi Vũ
 Ái Nộ	Masew
 Next Level	Aespa
 Victorious	K-Icm
@@ -8088,7 +8010,7 @@ Inner Child	Bts
 Intro: Singularity	Bts
 Thiên Đàng	Wowy
 The Feels	Twice
-Moi Anh Vao Team Em	Chi Pu
+Mời Anh Vào Team Em	Chi Pu
 Iceman	Sol7
 Back To Hometown	Rap Việt
 Lie	Bts
@@ -8101,13 +8023,12 @@ Khi Cô Đơn Em Nhớ Đến Ai	Grey D
 Hành Tinh Song Song	Vũ
 Interlude : Shadow	Bts
 Zoom	Jessi
-Pop!	Nayeon
 Quên Đặt Tên	Phạm Nguyên Ngọc
 Idontwannabeyouanymore	Billie Eilish
 Therefore I Am	Billie Eilish
 Thunderclouds	Sia
 Paris in the Rain	Lauv
-Khi Ta Yeu	Mỹ Tâm
+Khi Ta Yêu	Mỹ Tâm
 The Creaking	Hoàng Thùy Linh
 Cự Tuyệt	Hồ Ngọc Hà
 More & More	Twice
@@ -8155,15 +8076,15 @@ Supernatural	NewJeans
 Exile	Taylor Swift
 Older	Sasha Alex Sloan
 Little Do You Know	Alex
-Neu Co Buong Tay	Mỹ Tâm
+Nếu Có Buông Tay	Mỹ Tâm
 Boss Bitch	Doja Cat
 Rare	Selena Gomez
 Fire On Fire	Sam Smith
 Dun Dun	Everglow
 Telepatía	Kali Uchis
 Perfect Duet	Ed Sheeran
-Co Ay La Ai	Mỹ Tâm
-Anh Chua Tung Biet	Mỹ Tâm
+Cô Ấy Là Ai	Mỹ Tâm
+Anh Chưa Từng Biết	Mỹ Tâm
 In The Rain	Hooligan
 Anh Thanh Niên	HuyR
 Mean It	Lauv
@@ -8190,10 +8111,9 @@ Call Out My Name	The Weeknd
 Panini	Lil Nas
 Airplane pt.2	Bts
 God is a woman	Ariana Grande
-Chuyen Buon	Mỹ Tâm
+Chuyện Buồn	Mỹ Tâm
 Cưới Đi	2T
 Leave Before You Love Me	Marshmello
-Mong Cho Anh	Mỹ Tâm
 Em Là Châu Báu	Tlinh
 Blueberry Eyes	Max
 Look At Her Now	Selena Gomez
@@ -8220,7 +8140,7 @@ Lion	I-Dle
 What You Know Bout Love	Pop Smoke
 Big Plans	Why Don't We
 Never Be the Same	Camila Cabello
-Doi La Giac Mo	Mỹ Tâm
+Đời Là Giấc Mơ	Mỹ Tâm
 Zimzalabim	Red Velvet
 Young Dumb & Broke	Khalid
 All The Good Girls Go To Hell	Billie Eilish
@@ -8239,7 +8159,7 @@ Easier	5 Seconds of Summer
 Pop/Stars
 Leyla	Mesto
 I Can’t Get Enough	Benny Blanco
-Nep Vao Anh Va Nghe Anh Hat	Hoàng Dũng
+Nép Vào Anh Và Nghe Anh Hát	Hoàng Dũng
 Breathin	Ariana Grande
 Nếu Ngày Mai Không Đến	Chillies
 Please Me	Cardi B
@@ -8258,10 +8178,8 @@ Giả Vờ Say	Đông Nhi
 All The Stars	Kendrick Lamar
 Thương Nhiều Hơn Nói	Masew
 Thư Cho Anh	Trang
-Dau the Ma	Mỹ Tâm
 Blue Side	J-Hope
 Latata	I-Dle
-Em Gai Mua Cover	Anh Khang
 Crown	Tomorrow
 Snapping	Chung Ha
 Gashina	Sunmi
@@ -8299,7 +8217,7 @@ Capital Letters	Hailee Steinfeld
 Like I'm Gonna Lose You	Meghan Trainor
 Love Shot	Exo
 Epiphany	Bts
-Gia Ngay Dau Dung Noi Thuong Nhau	Isaac
+Giá Ngày Đầu Đừng Nói Thương Nhau	Isaac
 Enemies	Lauv
 Bellyache	Billie Eilish
 Freaky Friday	Lil Dicky
@@ -8321,13 +8239,14 @@ Nice For What	Drake
 Superhero	Lauv
 Going Bad	Meek Mill
 Outta My Head	Khalid
-Nu Hon Danh Roi	Hoàng Yến Chibi
+Nụ Hôn Đánh Rơi	Hoàng Yến Chibi
 Tie Me Down	Gryffin
 Lonely Together	Avicii
 End Game	Taylor Swift
 Về Nhà Ăn Tết	BigDaddy
 Connection	OneRepublic
 Youth	Shawn Mendes
+Trong Trí Nhớ Của Anh	Erik
 Cool	Jonas Brothers
 Mad Love	Sean Paul
 Giấc Mơ Rất Thơ	M.E.R
@@ -9350,7 +9269,6 @@ Trái Tim Lạ Lùng
 Xin Trời Thôi Mưa
 Trọn Đời Con Vẫn Bên Cha
 Chuyện Trăm Năm
-Hãy Vượt Qua Chính Mình
 Mừng Ngày Xuân
 Ngẫu Hứng Ru Con	Tuấn Hưng
 Tóc Bay Trong Chiều
@@ -9364,7 +9282,6 @@ Về Thăm Đồng Tháp	Lê Như
 Chàng Đi Săn
 Cuộc Hành Trình Của Lý Ngựa Ô
 Đi Tìm Trái Cấm
-Bà Rịa Đất Níu Chân Người
 Hành Khúc Đội Tntphcm
 Hát Lên Em Điện Biên
 Hoài Niệm Mẹ
@@ -9451,7 +9368,6 @@ Một Hình Dung	Jimmii Nguyễn
 Anh Không Muốn Làm Khổ Em	Kin
 Bài Tình Ca Cuối Cùng
 Cánh Hồng
-Chút Thư Tình Của Người Lính Biển	Quang Dũng
 Đừng Để Trái Tim Anh Phải Đau	Cao Thái Sơn
 Đừng Làm Nát Tim Tôi	Tuấn Hưng
 Hội Nghị Diên Hồng	Quang Thọ
@@ -9574,7 +9490,6 @@ Valentine Ngày Hạnh Phúc
 Vây Quanh Mùa Xuân
 Vấn Vương Trường Xưa
 Vẫn Biết
-Ví Dặm
 Vũ Khúc Nhạc Tình	Nguyên Vũ
 Vương Vấn Tình Xưa
 Xa Người Yêu Người
@@ -9617,7 +9532,6 @@ Chào Buổi Sáng	Mtv
 Chatting
 Chim Than
 Chim Vàng Anh
-Chính Anh
 Cho Em Một Lần Cuối
 Cho Em Ngủ Trong Trái Tim Anh
 Chờ Mong Anh Mãi	Hồng Ngọc
@@ -9714,7 +9628,6 @@ Nhớ Anh Mấy Mùa	Cẩm Ly
 Noel Bên Nhau	Đàm Vĩnh Hưng
 Nỗi Niềm	Ngọc Lan
 Nụ Cười Và Những Ước Mơ	Phương Vy
-Phía Cuối Con Đường	Thùy Chi
 Ra Ngõ Mà Trông
 Say Đắm	Hoàng Hải
 Thời Gian Để Yêu	Nguyên Thảo
@@ -9727,7 +9640,6 @@ Trống Quân
 Vẫn Có Em Bên Đời	Ý Lan
 Xin Mặt Trời Ngủ Yên	Khánh Ly
 Xóa Hết Dấu Yêu
-Ai Yêu Bác Hồ Chí Minh Hơn Thiếu Niên Nhi Đồng	Anh Bằng
 Anh Hùng Áo Vải
 Ba Mẹ Đi Xa
 Bay Lên Nòi Giống Tiên Rồng
@@ -9786,8 +9698,6 @@ Thanh Niên Việt Nam	Tốp Ca
 Thu Xa	Lệ Quyên
 Tiếng Sông Hồng	Nam Khánh
 Tình Ngại	Phương Vy
-Tình Như Trái Chín Muộn	Hồ Quỳnh Hương
-Tôi Thích	Tóc Tiên
 Trẻ Thơ Việt
 Trèo Lên Trái Núi Thiên Thai
 Trọn Vẹn Phút Yêu Thương	Maya
@@ -9864,7 +9774,6 @@ Trong Đôi Mắt Em	Nguyên Vũ
 Túp Lều Lý Tưởng	Hồ Quang Hiếu
 Ước Cho Em Quay Về	Duy Mạnh
 Úp Lá Khoai	Đang Cập Nhật
-Vầng Trăng Cổ Tích	Bé Nguyệt Hằng
 Vì Em Đã Yêu Anh	Lưu Hương Giang
 Vì Nhớ Vì Yêu	Thu Thủy
 Viên Kẹo Mới	Thu Thủy
@@ -9887,7 +9796,6 @@ Chưa Ai	Lê Cát Trọng Lý
 Con Tim Anh Đã Đổi Thay	Lệ Quyên
 Còn Duyên	Vương Dung
 Cố Quên Đi Cuộc Tình	Thanh Duy
-Cổ Tích Tình Yêu	Minh Vương M4U
 Cũng Đã Muộn Rồi	Hoàng Lê Vi
 Cự Ly Hai Trái Tim	Huyền Thoại
 Dại Khờ Tin Anh	My Trần
@@ -9920,7 +9828,6 @@ Khúc Tình Ca Xứ Huế	Quang Linh
 Khúc Xuân Vui	Vũ Bảo Đạt
 Lặng Câm Một Mối Tình Si
 Lời Yêu Muộn Màng	Trà My Idol
-Lý Tang Tít
 Mãi Nhớ
 Mây Đầu Núi	Ánh Tuyết
 Mẹ Nhớ Con	Lam Trường
@@ -9955,12 +9862,10 @@ Vẽ Trái Tim	Lương Bích Hữu
 Về Nơi Bình Yên	Đinh Mạnh Ninh
 Vì Anh Đã Yêu Em	Quang Dũng
 Viết Cho Người Ở Xa
-Xích Đu	Quang Vinh
 Anh Đã Vội Quên
 Anh Không Muốn Nói Lời Từ Biệt
 Ánh Trăng Ở Bên Em	Thu Thủy
 Ao Cá Đợi Chờ	Dương Ngọc Thái
-Áo Tím Ngày Xưa
 Ba Ru Con Ngủ	Phương Thảo
 Bà Ơi Đi Chợ
 Bài Ca Tặng Em	1088
@@ -9983,7 +9888,6 @@ Chú Kiến Con
 Chùa Hương	Thanh Thanh Hiền
 Cỏ Hoang	Thanh Thảo
 Con Cóc Là Cậu Ông Trời
-Con Nít	Lynk Lee
 Còn Lại Phố Xưa
 Cô Đơn Nhớ Anh	Huỳnh Minh Thủy
 Cũng Đành Lãng Quên	Đan Trường
@@ -10155,15 +10059,12 @@ Vườn Hoa Tình Yêu	Lương Gia Huy
 Xe Buýt Hai Tầng	Khổng Tú Quỳnh
 Yêu Anh Nhiều Hơn	Minh Thư
 Anh Là Ánh Sao Băng
-Ầu Ơ Ví Dầu	Vĩnh Thuyên Kim
-Bí Mật Của Nỗi Buồn	Nam Cường
 Buồn Như Phượng	Như Quỳnh
 Chỉ Có Anh Và Em	Bằng Cường
 Chia Tay Êm Đềm	Lý Hải
 Dáng Xưa	Minh Quân
 Đẹp Tình Quê Hương	Trung Hậu
 Đợi Bước Chân Em Về	Chu Bin
-Em Yêu Anh Như Yêu Câu Ví Dặm	Anh Thơ
 Giấc Mơ Của Tôi	Phương Anh
 Góc Phố Chờ Em	Randy
 Khúc Tình
@@ -10172,8 +10073,8 @@ Mưa Biệt Ly	Quách Thành Danh
 Nhớ Em Lý Chiều Chiều
 Như Một Giấc Mơ Tan
 Những Hạt Nắng Sau Mưa	Bảo Thy
+R&B Buồn	Khổng Tú Quỳnh
 Tâm Hồn Của Đá	Bức Tường
-Tía Em Má Em	Quỳnh Giang
 Tình Hoàng Hôn	Tuấn Hưng
 Trở Lại Thành Phố Sương Mù	Ngọc Sơn
 Vẫn Mong Người Về	Dương Ngọc Thái
@@ -10243,7 +10144,6 @@ Chỉ Thế Thôi	Minh Chuyên
 Chiếc Đèn Ông Sao
 Chiếc Lá Vô Tình	Nhật Hà
 Chiều Mưa Hà Nội	Lam Trường
-Chim Chích Bông	Xuân Nghi
 Cho Nhau Ngày Sau	Trio 666
 Chú Heo Lười
 Chút Nắng Vàng Bay	Tùng Dương
@@ -10276,7 +10176,6 @@ Hãy Yêu Thêm Một Lần	Nguyễn Hoàng Nam
 Hoa Mào Gà	Thiếu Nhi
 Kỷ Niệm Mối Tình Đầu	NSUT Quốc Hưng
 Lòng Bất Chợt Bình Yên	Xuân Phú
-Lòng Ích Kỷ	Minh Hằng
 Lối Thu Em Về
 Lời Yêu Trong Gió	Khổng Tú Quỳnh
 Mất Một Tình Yêu	Hải Nguyên
@@ -10369,7 +10268,6 @@ Gót Son Lấp Vùi	Quang Minh
 Gửi Bức Thư Sang	Quan Họ Bắc Ninh
 Hà Nội Và Tôi	Minh Quân
 Hai Kỷ Niệm Một Chuyến Đi	Như Quỳnh
-Hạnh Phúc Chính Là Em	Khánh Phương
 Hạnh Phúc Mỉm Cười	Vy Oanh
 Hát Thầm	Mỹ Linh
 Hãy Sống Thật Lòng	Trương Đan Huy
@@ -10426,7 +10324,6 @@ Thêm Một Lần Vỡ Tan	Hồ Ngọc Hà
 Thu Không Em	Tấn Minh
 Tìm Đâu Giấc Mơ	Huỳnh My
 Tin Vào Một Lời Hứa	Bảo Thy
-Tín Hiệu Tình Yêu	Chí Thiện
 Tình Đầu Bên Nhau	Trần Thu Hà
 Tình Đầu Phôi Pha	Cao Thái Sơn
 Tình Em Đi Qua	Lý Hải
@@ -10468,7 +10365,6 @@ Còn Thấy Mặt Người	Yoshi Imamura
 Cung Đàn Và Nỗi Nhớ	Nguyên Khôi
 Dạ Khúc Mưa	Đàm Vĩnh Hưng
 Dối Gian	Lâm Nhật Tiến
-Du Kích Long Phú	Cao Minh
 Dứt Đường Tơ
 Đàn Và Dây	Phương Dung
 Đâu Phải Yêu Là Hạnh Phúc	Nguyễn Hoàng Anh
@@ -10570,7 +10466,6 @@ Dành Tặng Riêng Em	Minh Tuấn
 Điều Ước Mưa	Lý Hào Nam
 Đôi Bờ Tình Yêu	Vân Quang Long
 Đông Dịu Ngọt
-Đông Tím	Tuấn Ngọc
 Đừng Bận Tâm Anh	Noo Phước Thịnh
 Đừng Tiếc Nuối Nữa Em	Lâm Vũ
 Em Có Hay	Dương Triệu Vũ
@@ -10588,7 +10483,6 @@ Khoảng Vắng Em Chờ	Trần Thu Hà
 Khóc Trong Đêm Lạnh	Ngô Kiến Huy
 Ký Ức Còn Mãi	Phan Việt Hải
 Làm Sao Quên Anh	Hải Băng
-Làm Sao Níu Bươc Em	Trần Nam
 Lãng Quên Mùa Đông	Lý Hào Nam
 Lãng Tử Miền Tây	Quang Trường
 Lạnh	Khổng Tú Quỳnh
@@ -10719,7 +10613,6 @@ Mấy Nhịp Cầu Tre	Hồ Việt Trung
 Miệng Lưỡi Đàn Ông	Vĩnh Thuyên Kim
 Một Ngày Biết Trước	Lâm Hùng
 Mùa Lá Bay	Hiền Thục
-Mưa Hoa Cổ Tích
 Nếu Em Còn Yêu Anh	Huỳnh Nhật Đông
 Nếu Ngày Đó	Đàm Vĩnh Hưng
 Ngôi Sao Trở Lại	Quách Tuấn Du
@@ -10744,7 +10637,6 @@ Xuân Trên Đất Khách	Long Nhật
 Yêu Làm Sao	Phạm Khánh Hưng
 Yêu Người Không Hạnh Phúc	Huỳnh Nhật Đông
 Yêu Người Trong Mộng	Trịnh Tuấn Vỹ
-Là Măng Non Thành Phố Hồ Chí Minh	Bé Bảo An
 Anh Biết Tìm Đâu	Bằng Cường
 Anh Đã Đến Rồi Đi	Thanh Lan
 Bay Đi Ôi Cô Đơn	Phương Linh
@@ -10763,7 +10655,6 @@ Mãi Bên Nhau	Wanbi Tuấn Anh
 Một Người Em Yêu	Lệ Quyên
 Như Hương Tình Đầu	Lý Hải
 Những Nẻo Đường Ca Hát	Đan Trường
-Phía Tối Tâm Hồn Tôi	Kasim Hoàng Vũ
 Sưởi Ấm Tim Em	Vương Phong
 Thuyền Tình	Bằng Cường
 Tiếng Nói Hà Nội	Trọng Tấn
@@ -10789,12 +10680,10 @@ Mang Bình Yên Về Cho Anh	Thu Thủy
 Màu Hoa Cài Áo	Hương Lan
 Một Đời Yêu Anh
 Mùa Xuân Đến	Bé Trang Thư
-Mười Chín Tháng Tám
 Ngôi Nhà Cười	Tốp Ca
 Phút Giây Kỷ Niệm	Việt Quang
 Quà Mùng 8 Tháng 3
 Tương Tư 3
-Anh Không Níu Kéo	Vĩ MJ
 Anh Sai	Hoàng Hải
 Anh Xin Lỗi Em	Châu Khải Phong
 Ảo Giác	Tuấn Hưng
@@ -10864,7 +10753,6 @@ Nhìn Lại	Trung Quân Idol
 Nhớ Những Ngày Đã Xa	V.Music
 Như Những Yêu Thương
 Những Ngày Yêu	Thái Trinh
-Niềm Đau Phía Sau Hạnh Phúc	Lâm Chấn Khang
 Niềm Hy Vọng	Hồ Quỳnh Hương
 Nỗi Đau Nào Cũng Qua	Phan Đinh Tùng
 Nỗi Lòng Người Tha Hương	Ngọc Quang Đông
@@ -10894,7 +10782,6 @@ Xin Đừng Buông Lời Chia Tay	Chu Bin
 Yêu Lầm Anh	Minh Hằng
 Yêu Mình Anh	Diên An
 1 2 3 Khóc
-Anh Ba Khía	Mạnh Linh
 Ánh Sáng Pha Lê	Hồ Quỳnh Hương
 Đã Muộn Rồi	Quỳnh Lan
 Giấc Mơ Thần Kỳ	Vũ Duy Khánh
@@ -10903,7 +10790,6 @@ Hạt Sương Trên Lá	Lam Trường
 Không Quay Về	Lê Hiếu
 Một Khoảng Trời Riêng	Trương Quỳnh Anh
 Ngọt Ngào Quê Mẹ	Randy
-Nước Mắt Trên Phím Đàn	Thiên Phượng
 Paris Chiều Kỷ Niệm
 Sài Gòn Mãi Trong Tim
 Thu Bùi Ngùi
@@ -10929,9 +10815,7 @@ Bài Ca Hạnh Ngộ	Vũ Khanh
 Bài Luân Vũ Mùa Mưa
 Bật Khóc	Hồng Dương M4U
 Bậu Buồn Biết Bao	Lưu Ánh Loan
-Bé Mít Ướt
 Bên Tượng Đài Bác Hồ	Lan Ngọc
-Bí Mật	Mỹ Tâm
 Bông Hồng Cài Áo Trắng
 Bông Sầu Đâu	Đan Trường
 Bờ Bến Yêu Thương	Hồ Ngọc Hà
@@ -11103,7 +10987,6 @@ Nửa Cuộc Tình Buồn
 Ôi Ngày Xưa Yêu Dấu	Vân Quang Long
 Phải Duyên Hay Nợ	Hamlet Trương
 Phi Trường Ly Biệt	Cao Vũ
-Phía Sau Một Tình Yêu	Tống Hạo Nhiên
 Phút Xao Lòng Định Mệnh	Vĩnh Thuyên Kim
 Quay Về Lối Xưa	Trấn Thành
 Quên Anh Bằng Mọi Cách	Phạm Thanh Thảo
@@ -11126,7 +11009,6 @@ Tang Tình Tang	Minh Thuận
 Tham Vọng	Nhật Kim Anh
 Thiên Đường Vắng	Đan Trường
 Thiên Sứ
-Thiên Sứ Cổ Tích	Nam Cường
 Thiên Thần Trong Truyện Tranh	Bảo Thy
 Thủy Chung	Lê Hiếu
 Thương Hoài Lời Ru	Quốc Đại
@@ -11173,7 +11055,6 @@ Yêu Nhau Bốn Mùa	Hồ Trung Dũng
 Yêu Thật Lòng Được Gì Không	Quang Vinh
 Yêu Thôi Chưa Đủ	Sơn Ca
 Yêu Trong Muộn Màng	Uyên Trang
-Bác Đưa Thư Vui Tính	Xuân Nghi
 Bé Khỏe Bé Ngoan	Bé Bảo An
 Bé Ti Ti	Nguyệt Hằng
 Bé Và Ông Mặt Trời	Thiếu Nhi
@@ -11192,7 +11073,6 @@ Cầu Tre Kỷ Niệm	Ngọc Sơn
 Cây Sầu Đâu Quê Mẹ
 Chợ Đêm Miền Tây	Kỳ Phương
 Chợ Mới
-Chuyện Cổ Tích	Lý Hải
 Chuyến Xe Tây Ninh
 Đêm Xuân Đợi Chàng
 Gánh Bưởi Biên Hòa
@@ -11425,7 +11305,6 @@ Chúc Anh Đài
 Chuyện Tình Trên Xóm Rẫy
 Tâm Sự Ngọc Hân
 Anh Cần Em Nghe	Khắc Việt
-Anh Không Níu Kéo 2	Lâm Chấn Huy
 Anh Sẽ Quên	Noo Phước Thịnh
 Bạn Thân Tôi	Ngô Kiến Huy
 Bờ Vai Nơi Này	Nam Du
@@ -11482,11 +11361,9 @@ Những Điều Nhỏ Nhoi	Vy Oanh
 Nụ Cười Đắng	The Men
 Trên Biển Quê Hương	Trọng Tấn
 Ước	Minh Vương M4U
-Vâng Chính Em	Tuấn Hưng
 Xác Lá Vàng Rơi	Tuấn Hưng
 Xin Tình Yêu Trở Lại	Minh Quân
 Yêu Trong Lặng Câm	Lương Thế Minh
-Bài Ca Hồ Chí Minh	Hồ Quỳnh Hương
 Bay Qua Biển Dông	Fm
 Bến Đợi	Tân Nhàn
 Con Gái Mau Đổi Thay	Thái Tài
@@ -11588,7 +11465,6 @@ Nhắm Mắt Lại
 Nhắn Gió Mây Rằng Anh Yêu Em
 Nước Mắt Không Màu	Tam Hổ
 Phải Chăng Tình Sai Lầm	Hồ Quang Hiếu
-Phía Cuối Chân Trời	Nhật Thủy
 Sáng Tối	Linh Phi
 Sao Em Giấu Anh	Bằng Cường
 Thật May Cho Anh	Phan Mạnh Quỳnh
@@ -11660,7 +11536,6 @@ Duy Nhất	Phúc Bồ
 Để Tình Yêu Lên Ngôi	Cao Thái Sơn
 Đưa Em Qua Cánh Đồng Vàng
 Em Có Người Khác	Đinh Kiến Phong
-Ghét Chính Anh	Lâm Chấn Khang
 Hạnh Phúc Khi Đã Tổn Thương	Khánh Phương
 Hoa Hồng Một Đoá	Nguyễn Hưng
 Khi Em Tổn Thương Anh Ở Đâu	Ngọc Thúy
@@ -11702,7 +11577,6 @@ Hay Là Thôi Anh Nhé	Hồ Ngọc Hà
 Hôm Qua Khác Hôm Nay Khác	Lưu Chí Vỹ
 Khóc Một Tình Yêu	Hoàng Châu
 Ký Ức Trong Tôi	Duy Khoa
-Làm Những Gì Mình Thích	Hồ Quang Hiếu
 Mượn Lại Nụ Hôn	Nguyên Chấn Phong
 Nếu Như Em Thật Lòng	Nhật Tinh Anh
 Người Phương Xa Ấy	Quốc Thiên
@@ -11767,7 +11641,6 @@ Trên Đường Đời	Cao Thái Sơn
 Và Em Gửi Lại	Sĩ Thanh
 Vì Mất Đi Ánh Mặt Trời	Trung Quân Idol
 Anh Sẽ Để Em Ra Đi	Châu Khải Phong
-Bài Thơ Màu Mực Tím	Miu Lê
 Biển Thắm Tình Xanh	Vân Khánh
 Biết Nói Là Tại Sao	Khắc Việt
 Câu Đợi Câu Chờ	Nguyễn Phương Thanh
@@ -11798,7 +11671,6 @@ Xóa Ký Ức	Hồ Ngọc Hà
 Anh Không Ân Hận	Quách Thành Danh
 Câu Chuyện Tình Yêu	Trương Lệ Vân
 Chỉ Có Một Người Để Yêu Trên Thế Gian	Mr. Siro
-Đi Từ Phía Mưa	Tiên Cookie
 Gượng Cười	Hồ Việt Trung
 Lại Gần Anh	Y Thanh
 Sau Một Nụ Cười	Ngô Kiến Huy
@@ -11812,7 +11684,6 @@ Nếu Không Thể Đến Với Nhau	Trịnh Đình Quang
 Ngày Gió Ngừng Trôi	Bích Phương
 Người Lạ Nơi Cuối Con Đường	JustaTee
 Những Mùa Đông Yêu Dấu	Tấn Minh
-Phía Xa Trùng Khơi	Sĩ Thanh
 Sao Anh Vẫn Chờ	Hương Tràm
 Tay Thơm Tay Ngoan	Thiếu Nhi
 Yêu Người Khác Để Quên Em	Khánh Phương
@@ -11824,7 +11695,6 @@ Anh Sẽ Tập Quên	Châu Khải Phong
 Bài Hát Ru Mùa Đông	Hồng Nhung
 Buông Tay Lặng Im	Ưng Hoàng Phúc
 Cảm Xúc Tháng Mười	Quang Thọ
-Cánh Đồng Hoa Mua Tím	Đan Trường
 Câu Ca Em Hát Phú Thọ Quê Mình	Thanh Hoa
 Cho Anh Được Yêu	Tăng Nhật Tuệ
 Đời Có Bao Nhiêu Ngày Vui	Quang Dũng
@@ -12294,6 +12164,7 @@ Climb Every Mountain
 Close To Heaven
 Closer You And I
 Closing Time
+Cold
 Colors Of The Wind
 Colour My World
 Come And Get It
@@ -13052,6 +12923,7 @@ Living In A World
 Living In America
 Living In The Past
 Living In The U S A
+Load Out & Stay
 Lodi
 London Town
 Lonely Is The Night
@@ -13073,6 +12945,7 @@ Lost In Your Eyes
 Lost Without Your Love
 Love Bites
 Love Can Move Mountains
+Love Hurts & You Are Everething
 Love Is A Many Splendored Thing
 Love Is A Plaintive Song
 Love Is A Stranger
@@ -13380,6 +13253,7 @@ Push
 Put A Little Love In Your Heart
 Put Your Hand In The Hand
 Put Your Head On My Shoulder
+Quando
 Rain And Tears
 Rainbow Connection
 Raindrops Keep Falling On My Head
@@ -13842,7 +13716,6 @@ Tragedy
 Travelin' Man
 Treat Her Like A Lady
 True Love Ways
-Truly
 Trust In Me
 Try A Little Kindness
 Try A Little Tenderness
@@ -14082,7 +13955,6 @@ Dòng Sông Quê Anh, Dòng Sông Quê Em	Anh Thơ
 Dương Cầm Thu Không Em	Trọng Tấn
 Đàn Tranh Mạ	Tân Nhàn
 Đêm Tái Ngộ	Us
-Điệu Ví Dặm Là Em	Anh Thơ
 Đừng	Lý Hải
 Em Cũng Đã Khác	Phương Ý
 Em Vẫn Chờ Anh	Cát Tiên
@@ -14111,7 +13983,6 @@ Mình Cưới Nhau Nhé	Lương Bích Hữu
 Mirror Mirror!	Thanh Bùi
 Mộng Ban Đầu	Họa Mi
 Một Khoảng Cách	Hồ Quang Hiếu
-Một Lần Bất Tín Vạn Lần Bất Tin	Vương Anh Tú
 Một Thời Đẹp Nhất	Trương Quang Lục
 Mùa Xuân Sao Chưa Về Hỡi Em	Tuấn Ngọc
 My Boy	Khởi My
@@ -14151,7 +14022,6 @@ Thầm Ước	Tâm Đoan
 Thờ Ơ	Châu Khải Phong
 Tình Ca Mặt Trời	Tân Nhàn
 Tình Là Như Thế Em Chấp Nhận	Saka Trương Tuyền
-Tình Yêu Màu Tím	Lê Uyên Nhi
 Tôi Gặp Em	Tuấn Vũ
 Tôi Vẫn Cô Đơn	Đan Nguyên
 Trên Công Trường Rộn Tiếng Ca	Trọng Tấn
@@ -14168,7 +14038,9 @@ Xem Nhau Là Dĩ Vãng	Lê Bảo Bình
 Xuân Mộng Mơ	Phương Thanh
 Yêu Sao Cái Thuở Ban Đầu	Giáng Tiên
 Tâm Sự Với Người Lạ	Tiên Cookie
+Me & You	Exid
 I Wanna Know	Notd
+Cindy
 The Girls	Blackpink
 Rodeo	Lil Nas
 Queen Of Hearts	Twice
@@ -14177,6 +14049,7 @@ Please Please Please	Sabrina Carpenter
 Sit Down	Nct 127
 After All	Elton John
 Try Me	The Weeknd
+Cinderella
 That' S What I Like	Bruno Mars
 Maniac	Stray Kids
 Home Sweet Home	G-Dragon
@@ -14356,7 +14229,7 @@ Eta	NewJeans
 Enchanted	Taylor Swift
 Beautiful nightmare	Amee
 The Baddest
-Over	Khoi Vu
+Over	Khôi Vũ
 Dreams Come True	Aespa
 Moonchild	Rm
 Drip	Babymonster
@@ -14365,7 +14238,7 @@ I Can Do It With a Broken Heart	Taylor Swift
 Quên Dần Quên	Captain Boy
 Ổn Không, Brô	Rap Việt
 Yun	Rm
-Replay trên con Guây	Phuc Du
+Replay trên con Guây	Phúc Du
 Thèn Chóa	Wxrdie
 Hectic	Rm
 Intro: Serendipity	Bts
@@ -14417,7 +14290,7 @@ Biên Giới Long Bình	Obito
 My Future	Billie Eilish
 3 1 0 7 7
 Alcohol-Free	Twice
-Đừng Gọi Anh Dậy	Phuc Du
+Đừng Gọi Anh Dậy	Phúc Du
 Reckless	Madison Beer
 Matchanah	Híu
 Interlude : Dawn	Agust D
@@ -14694,7 +14567,7 @@ Love Rosie	Thiều Bảo Trâm
 I Drink Wine	Adele
 All Kill	T-Ara
 Cornelia Street	Taylor Swift
-Anh Thôi Nhân Nhượng Cover	Kiều Chi
+Anh Thôi Nhân Nhượng	Kiều Chi
 Người Ta Đâu Thương Em	Lyly
 Đau Để Trưởng Thành	Only C
 Một Cái Tên	Chillies
@@ -14803,7 +14676,7 @@ Bad Idea Right?	Olivia Rodrigo
 'Yêu Yêu Yêu' Mashup	Grey D
 Nightmare	Halsey
 Vì Em Vẫn	Hari Won
-Not About Love	Khoi Vu
+Not About Love	Khôi Vũ
 Don't Leave Me	Bts
 Castle In The Sky	Logan Harris
 H In My Arms	Kha
@@ -14953,7 +14826,7 @@ Over Now	Calvin Harris
 Really	Blackpink
 Don't Check On Me	Chris Brown
 Getting Over You	Lauv
-Thay Doi	Thịnh Suy
+Thay Đổi	Thịnh Suy
 Gold Rush	Taylor Swift
 Best Of Me	Bts
 Would've, Could've, Should've	Taylor Swift
@@ -15019,16 +14892,14 @@ Gimme Love	Joji
 Con La Brisa	Foudeqush
 Sự Im Lặng Dễ Chịu	Lê Hiếu
 Sticker	Nct 127
-Me & You	Exid
 ‘Tis The Damn Season	Taylor Swift
 Hardest To Love	The Weeknd
-Hạ Còn Vương Nắng	Vu Trung Quan
+Hạ Còn Vương Nắng	Vũ Trung Quân
 Sanctuary	Joji
 Whenever	Kris Kross Amsterdam
 Lúc Em Cần Anh Đang Ở Đâu	Bảo Uyên
 Punch	Nct 127
 La Di Da	Everglow
-Trong Tri Nho Cua Anh Cover	Erik
 Jocelyn Flores	Xxxtentacion
 Chasing Fire	Lauv
 Believe It	Partynextdoor
@@ -15048,7 +14919,6 @@ Like It Is	Kygo
 Love Is A Game	Adele
 Burn It	Agust D
 Người Đáng Thương Là Anh	Only C
-Dau Nho Gap Tram Lan	Nguyên Hà
 Chiếc Hộp	Bích Phương
 Celina	Wean
 Ngày Mai Là Tương Lai	Rap Việt
@@ -15170,7 +15040,6 @@ Ivy	Taylor Swift
 Forever Yours	Kygo
 Tặng Một Món Quà	Rap Việt
 Trigger	Major Lazer
-Ket Nguyet	Đông Nhi
 Less Than Zero	The Weeknd
 Hiếm Có Khó Tìm	Jsol
 Giàu Sang	Rhymastic
@@ -15202,7 +15071,6 @@ What Do I Call You	Taeyeon
 Consequences	Camila Cabello
 Falling On You	Rap Việt
 Xin Phép Được Cô Đơn	Vũ
-Trong Trí Nhớ Của Anh	Nguyễn Trần Trung Quân
 Do You Mean	The Chainsmokers
 Don't fight the feeling	Exo
 Jealousy, Jealousy	Olivia Rodrigo
@@ -15237,8 +15105,8 @@ Bức Bình Phong	Trịnh Thăng Bình
 Suncity	Khalid
 Thru These Tears	Lany
 Mình Đồng Da Sắt	Rap Việt
-Con Gai Nhu Em	Mỹ Tâm
-Lieu anh co the yeu em	Khắc Việt
+Con Gái Như Em	Mỹ Tâm
+Liệu Anh Có Thể Yêu Em	Khắc Việt
 Selfish Love	DJ Snake
 Free Woman	Lady Gaga
 All Mine	Kanye West
@@ -15302,9 +15170,9 @@ Into the I-LAND	Iu
 Wayo	Bang Yedam
 Slow Grenade	Ellie Goulding
 Tìm Người Nhà	Ngọt
-Dung Ep Toi Uong Ruou	Da LAB
+Đừng Ép Tôi Uống Rượu	Da LAB
 Welcome to the Party	Diplo
-Có Như Không Có	Hien Ho
+Có Như Không Có	Hiền Hồ
 Make Up	Ariana Grande
 Stream Đến Bao Giờ	Độ Mixi
 Mariners Apartment Complex	Lana Del Rey
@@ -15382,7 +15250,7 @@ Call Anytime	Jinu
 Forget to Forget	Shy Martin
 Better When You're Gone	David Guetta
 Vũ Điệu Cồng Chiêng	Tóc Tiên
-Sao Em No	JayKii
+Sao Em Nỡ	JayKii
 Sims	Lauv
 Own It	Stormzy
 Greatest	Eminem
@@ -15455,6 +15323,7 @@ Shine Your Light	Min
 Up To You	Min
 Vùng An Toàn	B Ray
 Feel At Home	B Ray
+Bí Mật Nhỏ	B Ray
 Ơ Sao Bé Ơ	B Ray
 Anh Trai Hiphop	B Ray
 Bản Nhạc Cuối	B Ray
@@ -15610,6 +15479,7 @@ Cô đơn dành cho ai	Lee Ken
 Căn nhà xinh	Đặng Lệ Quân
 Cơn mưa tháng 5	Bức Tường
 Dang dở	Nal
+Diệt phát xít	Hoàng Vinh
 Duyên Mình Lỡ	Hương Tràm
 Dòng An Giang	Ánh Tuyết
 Dòng sông quê tôi	Chayanne
@@ -15654,6 +15524,7 @@ Hải Phòng tuổi thơ tôi	Huy Hùng
 Hận Đồ Bàn	Chế Linh
 Hẹn yêu	Duy Zuno
 Hỏi thăm nhau	Lê Bảo Bình
+Hồ Chí Minh đẹp nhất tên Người	Cao Minh
 Hồn quê Điện Bàn	Thanh Dũng
 Hồng trần tình ca	Cao An
 Hờn sông Gianh	Anh Khoa
@@ -15706,6 +15577,7 @@ Một mai không có anh	Ngọc Lan
 Một đời là sen thơm ngát	Anh Thơ
 Mời em về thăm phố biển	Quang Hào
 Mở lối cho em	Lương Quý Tuấn
+Mực tím mồng tơi	Hoài Nam
 Nghe này ai ơi	Bùi Công Nam
 Nghĩa nhân Hạo Nam	Lâm Chấn Khang
 Ngoại ơi!	Lưu Ánh Loan
@@ -15794,7 +15666,6 @@ Từ giã thơ ngây	Giao Linh
 Tự em sai	Linh Hương Luz
 Việt Nam trong tôi là	Thùy Dung
 Vui tết miền Tây	Trường Sơn
-Vài câu nói có khiến người thay đổi	Grey-D
 Vì em còn thương	Lệ Quyên
 Vùng trời xanh kỷ niệm	Chế Linh
 Vườn tao ngộ	Tuấn Vũ
@@ -16565,7 +16436,6 @@ Pas le temps	Faf Larage
 Spiegel	Tic Tac Toe
 Nasty Girl	The Notorious B.I.G
 Don't Bother	Shakira
-Me & U	Cassie
 Aimer jusqu'à l'impossible	Tina Arena
 Irreplaceable	Beyoncé
 Sin Sin Sin	Robbie Williams
@@ -17211,8 +17081,6 @@ Hàn Mặc Tử 1
 Hàn Mặc Tử 2
 Tiếng Còi Trong Sương Đêm 1
 Tiếng Còi Trong Sương Đêm 2
-Hoa Tím Bằng Lăng 1
-Hoa Tím Bằng Lăng 2
 Mưa Trên Phố Huế 1
 Mưa Trên Phố Huế 2
 Ngày Đá Đơm Bông 1
@@ -17284,8 +17152,6 @@ Ca Dao Em Và Tôi 2
 Đêm Cuối 2
 Đi Trong Hương Tràm 1
 Đi Trong Hương Tràm 2
-Hoàng Hôn Màu Tím 1
-Hoàng Hôn Màu Tím 2
 Mưa Nửa Đêm 1
 Mưa Nửa Đêm 2
 Mưa Qua Phố Vắng 1
@@ -17422,7 +17288,6 @@ Tình Sao Khó Nói	Phan Đinh Tùng
 Tôi Và Trăng
 Trái Tim Yêu	Mạnh Quân
 Ước Hẹn Ngày Hè
-Ai Yêu Các Nhi Đồng Bằng Bác Hồ Chí Minh
 Anh Đi 1
 Anh Đi 2
 Bài Ca Đại Việt
@@ -17463,7 +17328,6 @@ Hát Mừng Lễ Hội Thủ Đô
 Hùm Thiêng Yên Thế
 Khúc Hát Nơi Đảo Xa
 Lịch Sử Việt Nam
-Màu Tím Bằng Lăng
 Mặn Nồng
 Mẹ Của Chúng Ta
 Mộ Gió	UnlimiteD
@@ -17478,7 +17342,6 @@ Phất Cờ Nương Tử	Hồ Quỳnh Hương
 Phương Nam Hướng Về Thăng Long	Đan Trường
 Quá Nhiều Dành Cho Anh	Hoàng Châu
 Quán Cũ	Phương Linh
-Rạng Ngời Hào Khí Thăng Long Hà Nội
 Rồng Bay
 Sài Gòn Chưa Bao Giờ Là Mùa Đông
 Sài Gòn Mưa Có Bay
@@ -17563,7 +17426,6 @@ Tìm Lại Mái Tranh Xưa
 Tình Khúc Cầu Hôn	Phan Đinh Tùng
 Vẻ Vang Lục Quân 2
 Về Với Thiên Nhiên
-Dòng Sông Tím
 Hạnh Phúc Của Tôi	Pha Lê
 Mộng Chiều
 Tiếng Trống Trường
@@ -17583,8 +17445,6 @@ Chuông Chiều	Lm.JB.Nguyễn Sang
 Chuyện Tình Mỵ Châu
 Con Luôn Đi Về Nơi Ấy
 Còn Gì Cho Anh	Phạm Huy Du
-Cổ Tích Cầu Vồng Tuyết
-Cuộc Khởi Nghĩa Chàng Lía
 Đã Sức Trẻ Thỏa Đam Mê
 Đêm Nguyện Cầu	Duy Mạnh
 Đêm Xoang Tây Nguyên
@@ -17628,7 +17488,6 @@ Ru Đời Bơ Vơ
 Sao Không Quay Về
 Theo Cha Đến Ải Nam Quan
 Thương Thương Thương Yêu Yêu Yêu	Đăng Khôi
-Tích Tắc Thời Gian
 Tiếng Bom Phạm Hồng Thái
 Tiếng Sóng Bạch Đằng
 Tình Yêu Mơ Hồ	Việt My
@@ -17647,7 +17506,6 @@ Xuân Trường Quê Tôi
 Yêu Em Mùa Xuân
 Yêu Là Sao	Châu Thế Anh
 Yêu Yêu Yêu	Đông Nhi
-À Í A	Trọng Tấn
 Đợi Chờ Vô Vọng	Quang Linh
 Làm Anh Khó Đấy	Nhóm TTT
 Lần Đầu	Bảo Anh
@@ -17656,7 +17514,6 @@ Múa Vui	Đạt Huy
 Nếu Em Là
 Nơi Con Đường Mưa	Phan Đăng Hưng
 Ơi M’đrak M’đrak
-R&B Buồn
 Sao Nào Đẹp Hơn	bé Ngọc Minh
 Sức Mạnh Nhân Dân
 Thầm Lặng Một Vầng Trăng	Bảo Yến
@@ -17703,20 +17560,17 @@ Dấu Vết Ngày Ta Yêu	Lam Trường
 Đông Tàn	Bằng Cường
 Đừng Ghen Em Nhe	Nguyên Vũ
 Em Chỉ Có Anh	Duyên Anh Idol
-Em Có Còn Thắt Bím
 Em Yêu Thành Phố Biển Quê Em
 Gửi Một Tình Yêu
 Hành Trang Buồn
 Hãy Sống Như Mọi Người	Minh Thuận
 Hương Mắm Quê	Cẩm Ly
 Khát Vọng Tuổi Xanh
-Khi Người Lính Trở Về	Đông Quân
 Ký Ức Nhánh Lan Rừng
 Lấp Vò Ngày Nay
 Lới Lơ	Việt Hồng
 Mùa Hè Rộn Rã
 Nắng Hát	Lưu Hương Giang
-Ngày Em Còn Thắt Bím	Điền Thái Toàn
 Ngôi Sao Ước Mơ	Cao Mạnh Thắng
 Người Thương Nhớ Người Lãng Quên	Lê Dũng
 Như Lá Thu Phai	Hồng Ngọc
@@ -17725,7 +17579,6 @@ Rau Cải Trời	Lý Hải
 Ru Chiều	Nhật Kim Anh
 Sáng Chủ Nhật Dịu Dàng	Mỹ Linh
 Sao Chẳng Về Với Em	Uyên Linh
-Sự Tích Trời Và Đất	Lý Hào Nam
 Thế Rồi Em Đi	Bằng Cường
 Thiên Nhiên Trả Thù
 Thương Em Lý Miệt Vườn 2	Đông Đào
@@ -17735,7 +17588,6 @@ Tiếng Hát Phá Đường
 Tiếng Hát Vang Dậy Đồng Khô
 Tiếng Võng	Đức Tuấn
 Tiểu Khúc Cho Em	Đoàn Phi
-Tím Một Tình Yêu	Quốc Đại
 Tình Xưa	Hiền Trang
 Tình Yêu Hạnh Phúc
 Tôi Yêu Người Tôi Xa Người	Yến Ngọc
@@ -17781,7 +17633,6 @@ Em Đi Giữa Biển Vàng
 Giờ Mình Em Ôm Bao Đắng Cay	Kim Tiểu Phương
 Gửi Gió Về Trời	Lâm Chấn Huy
 Hà Nội Rơi Rơi Tiếng Nguyệt Cầm
-Hai Người Lính	Huỳnh Văn Minh
 Hãy Tin Vào Tình Yêu Của Anh	Trí Hải
 Hoa Và Núi	Mai Khôi
 Hoài Niệm Bến Sông	Tấn Beo
@@ -17813,7 +17664,6 @@ Nhật Ký Ngày Không Em	Nguyễn Hồng Thuận
 Như Nàng Tô Thị	Giao Linh
 Những Giấc Mơ Về Em	Đăng Khôi
 Nỗi Buồn Còn Lại	Quang Dũng
-Nỗi Buồn Tím	Mộng Thi
 Nỗi Đau Trên Hè Phố
 Nỗi Nhớ Đêm Mưa
 Nụ Cười Trở Lại	Quang Vinh
@@ -17829,7 +17679,6 @@ Sóng Nước Ngọc Tuyền	Sao Mai
 Tháng Sáu Mùa Thi
 Theo Dấu Tìm Em	Kannan Nguyễn
 Thế Giới Của Trẻ Em
-Thử Lòng Thủy Chung
 Thương Bà Mẹ Huế	Long Nhật
 Tim Ơi Đừng Lên Tiếng	Lâm Chí Khanh
 Tìm Giữa Mong Manh
@@ -17848,7 +17697,6 @@ Yêu Em Dĩ Vãng	Phạm Anh Khoa
 Bà Già Vé Số
 Bạc Liêu Quê Mình Như Một Bài Thơ
 Bầy Chim Đêm Khuya	Trần Sang
-Bí Bầu	Minh Béo
 Biết Yêu Là Hết Mong Chờ	Bằng Kiều
 Bình Dương Khúc Hát Mùa Xuân	Tam Ca Áo Trắng
 Bóng Gương
@@ -17892,7 +17740,6 @@ Khi Mưa Tan Biến	Mạnh Quân
 Không Thể Yêu Em	Khánh Phương
 Khúc Hoan Ca	The Bells
 Khúc Tình Xuân	Tố My
-Ký Ức Phím Dương Cầm	Đông Nhi
 Lên Đồi Chiều Xuân Xưa	Cẩm Vân
 Lời Thì Thầm Của Trái Tim
 Lúc Vừa Yêu	Phan Đinh Tùng
@@ -18076,7 +17923,6 @@ Anh Chấp Nhận Là Người Đến Sau	Thái Triệu Luân
 Áo Bà Ba	Hiền Thục
 Bây Giờ Biển Mùa Đông	Đức Tuấn
 Bên Nhau Như Ngày Nào
-Bí Mật Của Em	Thủy Tiên
 Biển Dại
 Biển Nói Với Anh
 Biển Khi Nào Gặp Lại
@@ -18106,7 +17952,6 @@ Cuối Con Đường	Lương Bằng Quang
 Đơn Giản Ta Yêu Nhau	Khang Duy
 Đưa Em Đi Chợ Hoa
 Em Có Biết	Phạm Bảo Nam
-Em Đi Làm Tín Dụng	Đông Đào
 Giác Quan Thứ 6
 Gửi Anh
 Hai Bờ Cách Biệt	Đan Trường
@@ -18120,7 +17965,6 @@ Làm Sao Buôn Tay
 Lời Tình Xuân	Quang Vinh
 Mãi Nhớ Về Anh	Hồ Ngọc Hà
 Màu Tình Yêu	Thiên Vương
-Một Khí Phách Một Trái Tim
 Mơ Giấc Yên Lành
 Mừng Sinh Nhật Em Yêu
 Nắm Chặt Tay Anh Em Nhé	Khưu Huy Vũ
@@ -18195,7 +18039,6 @@ Giếng Làng
 Giờ Ra Chơi
 Hạnh Phúc Bên Mẹ
 Hello Búp Bê
-Huyền Tích Trường Sa
 Khúc Ca Mẹ
 Khúc Hát Đảo Yêu Thương
 Lòng Hiếu Chim Oanh Vũ
@@ -18203,13 +18046,11 @@ Lời Ru Huế
 Giác An
 Mẹ Là Vầng Trăng	Phan Đăng Hưng
 Mùa Thu Tình Mẹ	Mai Yến Chi
-Mưa Tím	Trần Thái Hòa
 Núi Và Biển
 Romance Iii
 Ru Mẹ	Hương Lan
 Ru Ời À Ru	Xuân Phú
 Sự Cứu Chuộc	UnlimiteD
-Tâm Tình Gửi Anh Người Lính Đảo
 Tiếng Hát Mục Đồng
 Tiếng Ru Lòng Mẹ	Giao Linh
 Tiếng Vọng Vu Lan	Cát Tuyền
@@ -18230,7 +18071,6 @@ Chưa Bao Giờ Quên Em	Trương Thế Vinh
 Con Gái Miền Tây	Ngô Tấn Trường
 Cục Gôm Hòn Tẩy
 Dẫu Em Có Vội Quên
-Du Kích Sông Thao	Quang Thọ
 Đàn Ông Khóc	Hoàng Châu
 Điệu Múa
 Đồng Dao 2000	Mtv
@@ -18316,12 +18156,10 @@ Yêu Sao Mái Trường Chúng Ta
 Yêu Tình Cờ
 Anh Về Đi	Cao Mỹ Kim
 Chiều Khóc Cho Người
-Giờ Tí Canh Ba
 Ngôi Sao Hiểu Lòng Tôi	Mai Phương
 Người Đẹp Mường Then	Thúy Hằng
 Sìn Hồ Quê Anh Và Em
 Thành Phố Hoa Biển
-Tiếng Tính Đưa Tôi Về Bến Xưa
 Và Anh Đã Đến	Hải Yến Idol
 Về Đây Đi Anh
 100% Mình Đúng
@@ -18345,7 +18183,6 @@ Bản Tình Ca Mùa Đông Cuối Cùng
 Bão Tuyết Trên Đỉnh Trường Bạch
 Bên Em Thành Phố Biển
 Biết Mà Vẫn Yêu
-Bỏ Lại Phía Sau
 Bỏ Lại Sau Lưng Quá Khứ
 Bóng Chiều Làng Quê
 Bộ Phim Buồn
@@ -18365,7 +18202,6 @@ Chỉ Vì Một Câu Nói
 Chia Tay Cũng Là Yêu
 Chia Tay Vẫn Làm Bạn
 Chiều Mưa
-Chín Tầng Mây
 Cho Anh Lời Vĩnh Biệt
 Cho Một Lần Cuối
 Chờ Anh Đêm Mùa Đông	Hứa Vĩ Văn
@@ -18385,7 +18221,6 @@ Còn Thương Nhau Thì Về Buôn Mê Thuột
 Cô Đơn Giữa Nhân Gian
 Cô Đơn Là Nỗi Đau	Khổng Tú Quỳnh
 Cô Gái Bé Nhỏ	Wendy Thảo
-Cổ Tích Cầu Vồng Khuyết	Học Sinh
 Cố Bước Qua Dĩ Vãng	Ngọc Thúy
 Cố Quên Lại Càng Nhớ	Sơn Hạ
 Cố Quên Sao Vẫn Yêu	N9
@@ -18463,7 +18298,6 @@ Hình Như
 Hình Xăm Trong Trái Tim Anh
 Hiphop Tuổi 18	Hồ Anh Dũng
 Hoa Tình Yêu
-Hoàng Hôn Tím	Zu Hiếu Thuận
 Hoàng Lan
 Hồn Nhiên Cuộc Đời
 Hương Mới Tiền Giang
@@ -18478,7 +18312,6 @@ Khúc Ca Mùa Đông
 Khúc Nhạc Xưa	Anh Khang
 Kìm Nén	Băng Di
 Lá Chuồn Chuồn
-Làm Sao Níu Thời Gian
 Lãng Mạn Tình Yêu
 Lặng Lẽ Đợi Chờ
 Lâu Rồi
@@ -18488,7 +18321,6 @@ Lỗi Lầm Này Anh Sẽ Gánh Vì Em	Hàn Thái Tú
 Lỡ Một Lần Yêu
 Lời Của Giấc Mơ	Chí Thiện
 Lời Em Nói	Minh Hằng
-Lời Người Lính Biển
 Lời Tâm Sự Hai Người Đàn Ông
 Lời Tỏ Tình Cuối Năm
 Lời Xin Lỗi Có Thật Khó Nói
@@ -18525,7 +18357,6 @@ Người Bạn
 Người Chẳng Chung Tình	Quách Tuấn Du
 Người May Mắn
 Người Vô Hồn
-Nhật Ký Tím
 Nhớ Nhau Lần Cuối	Đàm Vĩnh Hưng
 Như Chưa Hề Yêu
 Như Là Mơ	Hà Okio
@@ -18540,7 +18371,6 @@ Nỗi Nhớ Chưa Vơi
 Nơi Anh Gặp Em	Quang Dũng
 Phao Tình
 Phép Nhiệm Màu
-Phía Sau Ánh Bình Minh	Nguyễn Minh Anh
 Phù Du Tình
 Phút Cuối Cùng	Hoàng Nghi Lâm
 Quá Khứ Và Nỗi Đau
@@ -18562,7 +18392,6 @@ Sức Trẻ
 Sương Biệt Ly
 Ta Chưa Quên Được Nhau	Mai Tiến Dũng
 Tạ Từ Ngày Hạ Cuối
-Tại Vì Chính Em	My Trần
 Tạm Biệt Anh
 Tạm Biệt Hoa Mộng	Khánh Phương
 Tango Tình Yêu
@@ -18624,7 +18453,6 @@ Xin Thôi Không Yêu Nữa
 Xóa Hết Cuộc Tình
 Yêu Anh Thật Khó Nói	Thanh Thảo
 Yêu Cô Gái Miền Tây
-Yêu Người Hơn Chính Mình	Cường DC
 Ai Thương Con Nhiều Hơn	Hoàng Thanh
 Bạn Cùng Vui Xuân
 Bé Chúc Tết
@@ -18636,7 +18464,6 @@ Chú Bé Loắt Choắt
 Con Còng Con Cua
 Đêm Trung Thu
 Em Chơi Đu
-Em Làm Công An Tí Hon
 Em Tập Chải Răng
 Lớp Em Sao Mà Vui Ghê
 Ngày Em Thêm Một Tuổi
@@ -18659,7 +18486,6 @@ Câu Hát Chim Quyên
 Cây Khế Sau Hè
 Chiều Trên Quê Mẹ
 Chúng Tôi Là Chiến Sĩ Văn Phòng
-Chút Thơ Tình Của Người Lính Biển	Quang Dũng
 Chuyến Đò Cuối Năm
 Cô Gái Đồ Long
 Cô Lái Đò Tân Uyên
@@ -18722,7 +18548,6 @@ Tiếng Hát Người Yêu
 Tiếng Tiêu Sầu
 Tiếng Ve Tây Ninh
 Tình Người Cung Nữ
-Tình Nước
 Tôi Đi Hớt Tóc
 Tôn Tẩn Giả Điên
 Tống Tửu Ô Hắc Lợi
@@ -18823,7 +18648,6 @@ Tiếng Tơ Đồng
 Tìm Lại Ký Ức
 Xin Em Đừng Hỏi
 Xin Hãy Quên Em
-Xuyên Qua Bí Ẩn
 Cảm Giác Này Em Biết	Hồ Bảo Nhi
 Chuyện Con Cá Dưới Đồng
 Cứ Tưởng Còn Trong Tay
@@ -18895,7 +18719,6 @@ Trách Mình
 Tự Hào Ngã Ba Giồng
 Về Với Thác Mơ
 Yêu Sai Người	Tam Hổ
-Anh Yêu Em Như Yêu Câu Ví Dặm
 Còn Đây Lời Hứa	Phạm Trưởng
 Ding Dong Niềm Vui Đêm Thánh
 Dương Cầm Nhỏ	Minh Phương
@@ -18930,7 +18753,6 @@ Cấm Trẻ Em Dưới 18 Tuổi
 Chỉ Có Mẹ Thôi	Uyên Trang
 Chỉ Còn Đêm Nay
 Chờ Em Cuối Con Đường
-Chuyện Tình Hoa Sim Tím	Lâm Vũ
 Có Khi Nào Anh	Angela Phương Trinh
 Cô Dâu Miền Tây
 Duyên Phận Bẽ Bàng
@@ -18982,7 +18804,6 @@ Bài Ca Không Tên Số 4	Duy Quang
 Bài Ca Không Tên Số 7
 Bài Ca Không Tên Số 8
 Bài Ca Không Tên Số 10
-Bài Tango Tím	Khánh Hoàng
 Bản Đàn Xuân
 Bây Giờ Tháng Mấy 2
 Bến Chiều
@@ -19008,8 +18829,6 @@ Giấu Nước Mắt	Hồ Ngọc Hà
 Giọt Nước Mắt Lấp Lánh	Nhật Kim Anh
 Giống Anh Nhưng Không Phải Là Anh	Hamlet Trương
 Giữa Trùng Khơi Sóng	Trang Nhung
-Guitar Lính Đảo
-Gừi Người Lính Đảo Trường Sa	Nguyễn Phi Hùng
 Hải Đội Hoàng Sa	Y Jang Tuyn
 Hành Trình Đến Trường Sa
 Hành Trình Vì Biển Đảo Quê Hương	CLB Ngôi Sao Trẻ
@@ -19046,7 +18865,6 @@ Vì Hoàng Sa Trường Sa	Duy Khôi
 Vì Sao Anh Tham Lam	Lưu Chí Vỹ
 Xin Đừng Quay Lại	Bằng Kiều
 Anh Đi
-Anh Thích Em Như Ngày Xưa
 Anh Yêu Em Hơn Anh Nghĩ	Khánh Đơn
 Ba Con Bướm
 Bài Hát Chia Tay	Đinh Mạnh Ninh
@@ -19112,7 +18930,6 @@ Nơi Ấy Mùa Xuân	Ngọc Mai
 Sài Gòn Chiều Kỷ Niệm
 Sắc Màu Trái Tim	H.A.T
 Tại Anh Khôn Dũng Cảm
-Tháng Chín Dòng Sông
 Thần Kin Thương Nhớ
 Thoáng Buồn
 Thu Về Nhớ Người
@@ -19155,7 +18972,6 @@ Tình Cha Cho Con	Lm.JB.Nguyễn Sang
 Tình Hoang Vắng
 Trong Vòng Tay Cô Đơn
 Bầu Trời Xanh
-Chiến Sĩ Tí Hon
 Chú Chim Nhỏ Dễ Thương
 Chúc Mừng
 Cộc Cách Tùng Cheng
@@ -19187,7 +19003,6 @@ Cuốn Em Theo Cơn Bão	Phương Anh Idol
 Đa Nhim Thắp Sáng Tình Người
 Đa Nhim Thắp Sáng Ước Mơ
 Đêm Đa Nhim
-Hào Khí Biển Đông	Lương Bích Hữu
 Mẹ Ơi Con Khóc	Tần Khánh
 Ngàn Lần Anh Xin Lỗi	Khánh Đơn
 Ngỡ Như Không Chia Xa
@@ -19209,7 +19024,6 @@ Anh Mê Vợ Bé	Khưu Huy Vũ
 Bài Ca Người Kỹ Nữ
 Bàn Tay Thầy Giáo
 Bản Đồ Tình Yêu	Tống Gia Vỹ
-Bí Mật Cuối Cùng Của Em	Bích Phương
 Biết Làm Sao Khi Đứng Giữa Hai Người	Lâm Vũ
 Bông Tuyết Trong Lòng Anh
 Bức Thư Chưa Dám Gửi	Đức Anh Idol
@@ -19287,7 +19101,6 @@ Những Cô Nàng 9X	Nhóm Biến Tấu
 Nỗi Nhớ Chiều Xuân
 Nuối Tiếc Một Cuộc Tình	Elbi
 Nước Mắt Vô Nghĩa	Trương Quỳnh Anh
-Phía Cuối Cầu Vòng
 Phồ Ngày Xuân	Giang Hồng Ngọc
 Quá Trễ	La Thăng
 Quà Sinh Nhật	Minh Thuận
@@ -19335,7 +19148,6 @@ Bài Ca Người Thợ Rừng	Đăng Dương
 Bên Anh Em Không Có Tương Lai
 Bóng Hồng Việt Nam
 Câu Hò Điệu Lý Còn Đây	Phương Mỹ Chi
-Chàng Trai Khó Tính	Long Nhật
 Chia Tay Từ Đây	Andy Quách
 Chiều Cố Đô	Nhã Phương
 Con Ốc Bươu
@@ -19380,7 +19192,6 @@ Những Đứa Con Của Mẹ	Giao Linh
 Nợ Nhau Một Tình Yêu	Hồ Quang Hiếu
 Ô Kìa Đời Bỗng Vui	Ngô Thanh Vân
 Tango Nhớ	Tommy Khánh
-Thằng Tí Sún
 Thị Trấn Đìu Hiu
 Thương Mãi Câu Hò	Vân Khánh
 Tìm Thấy Nhau
@@ -19408,6 +19219,7 @@ Giấc Mơ Quên Lãng
 Hát Cùng Lính Đảo
 Hay Vì Anh Sai
 Kỷ Niệm Tình Yêu
+Làm Những Gì Mình Thích	Hồ Quang Hiếu
 Linh Cảm
 Lỗi Lầm Của Anh
 Nam Tử Việt
@@ -19487,7 +19299,6 @@ Nếu Như Không Thể Nói Nếu Như	Will
 Ngại Yêu	Khắc Việt
 Ngày Hai Mươi Tuổi
 Ngỡ Một Lần Nữa Em Quay Về
-Người Đừng Níu Kéo	Cao Cẩm Tú
 Người Nữ Thanh Niên Xung Phong
 Người Thanh Niên Xung Phong
 Người Tình Ơi
@@ -19519,7 +19330,6 @@ Vì Sao Người Ơi	Bằng Cường
 Xinh Anh Đừng Đến
 Xuân Ước Mơ	Phan Đinh Tùng
 Yêu Thương Ngủ Quên	Phạm Huy Du
-Chút Thư Tình Người Lính Biển	Quang Dũng
 Dòng Sông
 Anh Là Của Em	Karik
 Anh Nhớ Em Nhiều Lắm	Cao Tùng Anh
@@ -19553,7 +19363,6 @@ Tan Bao Yêu Thương	Cảnh Minh
 Tango Êđê	Mặt Trời Mới
 Tên Tôi Việt Nam	Hoàng Tôn
 Thương Về Đông Hà
-Tím Ruột Bầm Gan	Quốc Đại
 Tình Yêu Bất Tận	Hkt
 Tôi Tìm Lại Tôi	Quách Thành Danh
 Vùng Hạ Chuyển Mình	Sơn Hạ
@@ -19615,7 +19424,6 @@ Anh Làm Em Đau	Phạm Trưởng
 Anh Muốn Yêu Em Lần Nữa	Sơn Ngọc Minh
 Ấm Áp Mùa Xuân	Minh Tâm Bùi
 Bài Ca Phú Yên
-Bí Mật Không Tên	Bùi Anh Tuấn
 Bỏ Mặc Quá Khứ
 Cánh Võng Mẹ Ru
 Cha Và Con Trai	Quang Minh
@@ -19631,14 +19439,12 @@ Mùa Xuân Cưới Em 1
 Mua Xuân Cưới Em 2
 Tề Thiên Đại Thánh 1
 Tề Thiên Đại Thánh 2
-Bài Ca Người Xung Kích Thanh Niên	Ánh Hồng
 Bài Ca Phụ Nữ Việt Nam	Thu Giang
 Chúng Con Bên Giấc Ngủ Của Người
 Đêm Giao Thừa
 Hạnh Phúc Ngày Xuân	Khang Việt
 Mặt Trời Trường Sa	Nhóm Nam Việt
 Nắng Tháng Ba
-Ngôi Sao Niềm Tin Ngôi Sao Hồ Chí Minh
 Nhật Ký Ngày Vắng Em	Cao Thái Sơn
 Nhiều Người Ôm Giấc Mơ	Lê Cát Trọng Lý
 Non Sông Gấm Vóc
@@ -19713,7 +19519,6 @@ Hãy Xóa Đi
 Hi Sinh Tất Cả Vì Em	Châu Khải Phong
 Khắc
 Là Mẹ Của Con	Hoàng Yến Chibi
-Lệ Dâng Sắc Tím
 Lỡ Mối Duyên Quê	Đoàn Minh
 Mùa Xuân Là Gì
 Mưa Ơi Xin Đừng Rơi
@@ -19731,7 +19536,6 @@ Troulbe Is A Friend
 Vẫn Mãi Trong Tim
 Xuân Bình An	Lý Hải
 Xuân Chờ Anh
-Xúng Xính Xuân
 Yêu Người Khác Để Quên
 Yêu Và Yêu Rất Nhiều
 Ai Đi Trên Dặm Đường Trường
@@ -19759,15 +19563,12 @@ Chỉ Còn Là Kỉ Niệm
 Chỉ Mình Anh Thôi
 Chiếc Kẹp Tóc Thơm Tho
 Chiều Cuốitrong Tuần
-Chín Con Số Một Linh Hồn
 Chờ Nhau
 Chú Bé Bắt Được Con Công
 Chú Cuội
-Chút Thơ Tình Người Lính Biển
 Chuyện Bình Thường Cuối
 Chuyện Tình Nàng Châu Pha
 Clê Măng Tai
-Cỏ Hoa Mười Chín
 Cô Bắc Kỳ Nho Nhỏ
 Cô Bán Đèn Hoa Giấy
 Con Mèo Bồ Tèo
@@ -19834,7 +19635,6 @@ Khúc Ca Ly Biệt
 Khúc Ru Tình
 Khúc Tình Sầu
 Kìa Ai
-Kỷ Niệm Chiều Tím
 Ký Túc Xá Chiều Vắng Em
 Lại Gần Bên Em
 Lại Mội Người Nữa Ra Đi
@@ -19860,7 +19660,6 @@ Một Bàn Tay
 Một Cõi Trời
 Mùa Đông Chiến Sĩ
 Mùa Hạ Và Những Chùm Hoa
-Mùa Xuân Trên Tp. Hồ Chí Minh
 Nàng Đi Xem Hội
 Nắng Chiều Rực Rỡ
 Này Em
@@ -20068,7 +19867,6 @@ Children Need A Helping Hand
 Christine Sixteen
 Christmas Alphabet
 Closer I Get To You
-Cold
 Color Of The Night
 Colour Of My Love
 Corner Of The Sky
@@ -20083,7 +19881,6 @@ Creatures Of The Night
 Crosscut Saw
 Crying
 Crystal Blue Persuasion
-CR_IÍ²7PH&amp;LT; THE RGIÍ²02
 Cuando Calienta El Sol
 Cuando Vuelva A Tu Lado
 Daddy's Home
@@ -20221,7 +20018,7 @@ How Can You Mend A Broken
 How Could You Leave
 How Do You Keep The Music Playing
 Hungry Like The Wolf
-HUNTING HIGH &amp;AMP; LOW
+Hunting High & Low
 Hurry
 Hurt So Bad
 Hush
@@ -20348,7 +20145,6 @@ Little Indian Five Six
 Little Jeannie By Elton John
 Little Old Lady From Pasadena
 Little Red Corvette
-LOAD OUT &amp;AMP; STAY
 Loaded
 Locomotion
 Long And Winding Road
@@ -20359,7 +20155,6 @@ Long Tall Sally
 Long Time
 Love Gives Love Takes
 Love Her Madly
-LOVE HURTS &amp;AMP; YOU ARE EVERETHING
 Love Is The Air
 Love Is The Drug
 Love You Save
@@ -20416,7 +20211,7 @@ Never Never Never
 Never Say Goodbye
 New Moon On Monday
 New York
-NICE &amp;AMP; SLOWBY USHER
+Nice & Slowby Usher
 Night Has A Thousand Eyes
 Night In White Satin
 Night Like This
@@ -20488,7 +20283,6 @@ Put It Off Until Tomorrow
 Put Your Head On My
 Put Your Headon My Shoulder
 Quand Le Film Est Triste
-Quando
 Queen Of Hollywood
 Quit Playin' Games
 Reason
@@ -20501,8 +20295,8 @@ Right Place
 Right Time
 Road To Mandalay
 Roadhouse Blues
-ROCK &amp;AMP; ROLL
-ROCK &amp;AMP; ROLL MUSIC
+Rock & Roll
+Rock & Roll Music
 Rock A Bye
 Rock And Roll All Nite
 Rock Me
@@ -20537,7 +20331,7 @@ Si Tu Boquita
 Sikat Na Si Pedro
 Siluetas
 Silver Rain
-SILVER THREADS &amp;AMP; GOLDEN NEEDLES
+Silver Threads & Golden Needles
 Silver Wings
 Silvertoes
 Since I Fell For You
@@ -20573,7 +20367,7 @@ Stuff Dreams Are Made Of
 Suburbia
 Sulat
 Summ
-SUMMERTIME/PORGY &amp;AMP; BESS
+Summertime/Porgy & Bess
 Sunday Mornin' Comin' Down
 Sundot
 Sunny Came Home
@@ -20757,7 +20551,6 @@ Your My Best Friend
 Your Simling Face
 Your Wildest Dreams
 1 Năm Sau	Đại Nhân
-10 Chàng Tí Hon	Thiếu Nhi
 10 Năm Đợi Chờ	Hương Lan
 1000 Con Hạc Giấy
 11 12 13	Vũ Quốc Việt
@@ -20807,7 +20600,6 @@ Anh Đã Làm Gì Sai	Tâm Minhon
 Anh Đã Quá Sai	Vũ Duy Khánh
 Anh Đã Quá Vô Tâm	Hoàng Nhật Linh
 Anh Đã Rời Xa	Hoàng Việt Long
-Anh Đã Thích Em Rồi	Lương Gia Huy
 Anh Đã Từng Yêu	Chu Hiểu Minh
 Anh Đã Yêu Không Thật Lòng	Lê Uyên Nhi
 Anh Đâu Định Khóc	Nguyên Khôi
@@ -20840,7 +20632,6 @@ Anh Không Muốn Quay Lại	Khánh Lâm
 Anh Không Muốn Xa Em	Ngọc Sơn
 Anh Không Ngờ	Thiên Trường
 Anh Không Như Bao Chàng Trai Khác	Triệu Hoàng
-Anh Không Níu Kéo 3	Lâm Chấn Huy
 Anh Không Thể Quên Em	Thiên Trường
 Anh Không Thể Sống Thiếu Em	Thiên Trường
 Anh Không Thể Tha Thứ Mình	Ưng Đại Vệ
@@ -20874,15 +20665,12 @@ Anh Sáu Về Quê Người Yêu	Hương Lan
 Anh Sẽ	Phạm Bảo Nam
 Anh Sẽ Chờ Em	Cao Trung
 Anh Sẽ Không Buồn	Nam Cường
-Anh Sẽ Không Níu Kéo	Cao Thái Sơn
 Anh Sẽ Là Người Đi Theo	Vân Quang Long
 Anh Sẽ Quên Tất Cả	Đinh Khải Anh
 Anh Sẽ Trở Về	Trương Thế Vinh
 Anh Sẽ Vui... Nếu	Tuấn Hưng
 Anh Sợ Yêu	Hoài Nam Bozo
 Anh Thề Anh Yêu Em	Du Thiên
-Anh Thích Đi Dưới Mưa	Nguyễn Triều Dâng
-Anh Thích Em Như Xưa	Châu Khải Phong
 Anh Tin Mình Đã Trao Nhau Một Kỷ Niệm	Thu Thuỷ 1
 Anh Tin Ngày Ấy Em Về	Vĩ Mj
 Anh Và Em Đêm Mưa	Nathan Lee
@@ -20998,7 +20786,6 @@ Bất Chợt Nhìn Nhau	Đàm Vĩnh Hưng
 Bất Chợt Tình Yêu	Dương Triều Anh
 Bất Đồng Quan Điểm	Đinh Kiến Phong
 Bật Dậy	Hà Thái Hoàng
-Bầu Và Bí	Tốp Ca
 Bậu Còn Thương Dậu Mùng Tơi	Quang Trường
 Bay Cùng Mùa Xuân	Yuki Huy Nam
 Bay Lên Nhé	Thảo Trang
@@ -21037,8 +20824,6 @@ Bến Đợi Đò Trông	Mạnh Quỳnh
 Bến Mộng	Kenny Thái
 Bến Vạn Tình Yêu	Mùi Hải
 Bến Xuân	Kiều Hưng
-Bí Mật Muốn Quên	Hồ Vĩnh Khoa
-Bí Mật Trái Tim	Hồ Quang Hiếu
 Biển	Tuấn Anh
 Biển Gọi	Mỹ Tâm
 Biển Hát Lời Anh Ca	Anh Thơ
@@ -21132,7 +20917,6 @@ Buông Tay Kỉ Niệm	Minh Trí
 Buông Xuôi Số Kiếp	Điền Thái Toàn
 Búp Bê Buồn	Thanh Thảo
 Búp Bê Chao Mi Ao 2	Vũ Hà
-Búp Bê Cổ Tích	Tốp Ca
 Búp Bê Con Trai	Thanh Thảo
 Ca Dao Đầu Đời	Quang Linh
 Ca Dao Tình Mẹ	Vũ Luân
@@ -21157,7 +20941,6 @@ Cảm Giác Bên Anh	Hải Băng
 Cảm Giác Khi Yêu	Kim Tiểu Phương
 Cảm Giác Lẫn Lộn	Minh Hẳng
 Cảm Giác Mùa Đông Về	Thành Lu
-Cảm Giác Này Chính Là Yêu	Yến Nhi
 Cảm Giác Trong Em	Thùy Trang
 Cảm Ơn Cuộc Đời	Artista Band
 Cảm Ơn Hà Nội	Xuân Hảo
@@ -21169,7 +20952,6 @@ Cảm Xúc Cuối	Tốp Ca
 Cảm Xúc Ngọt Ngào	Khánh Phương
 Cảm Xúc Tình Yêu	Phương Thanh
 Cảm Xúc Trường Thành	Lam Trường
-Cảm Xúc Từ Câu Hò Điệu Ví	Tố Nga
 Cám Ơn Bạn Tôi	Phạm Khánh Hưng
 Cám Ơn Tình Yêu Em	Cường Tom
 Căn Gác Lưu Đày	Lâm Nhật Tiến
@@ -21234,7 +21016,6 @@ Chân Trời Kỷ Niệm	Lâm Thúy Vân
 Chân Trời Mới	Châu Việt Cường
 Chàng Baby Milo	Đông Nhi
 Chàng Khờ	Lưu Chí Vỹ
-Chàng Trai Bí Mật	Việt My
 Chàng Trai Chung Tình	Lâm Vũ
 Chàng Trai Của Tôi	Hồ Quỳnh Hương
 Chàng Trai Kiêu Kỳ	Lý Hải
@@ -21308,7 +21089,6 @@ Chỉ Vì Giận Nhau	Tâm Minhon
 Chỉ Vì Quá Yêu	Lâm Chấn Khang
 Chỉ Yêu Một Mình Anh	Thúy Khanh
 Chỉ Yêu Một Người	Đinh Kiến Phong
-Chí Anh Hùng	Lâm Chí Khanh
 Chị Ong Nâu	Xuân Mai
 Chị Tư Fan Club	Cẩm Ly
 Chị Và Em	Quỳnh Dung
@@ -21373,11 +21153,8 @@ Chiều Trong Tuần
 Chiều Tưởng Nhớ	Trần Thái Hoà
 Chiều Xuân Xa Nhà	Quang Lê
 Chim Bay	Yến Nhi
-Chim Chích Chòe
 Chìm Vào Hư Vô	Thái Tài
 Chìm Vào Lãng Quên	Tô Chấn Phong
-Chín Con Số 1 Linh Hồn
-Chín Dòng Sông Hẹn Hò
 Cho Anh Cơ Hội	Nguyên Khôi
 Cho Anh Lời Cuối	Hồ Quang Hiếu
 Cho Anh Nói Một Lời	Lưu Bích
@@ -21446,7 +21223,6 @@ Chúng Con Canh Giấc Ngủ Cho Người	Trọng Tấn
 Chừng Nào Em Mới Về	Duy Mạnh
 Chuông Vang Vang
 Chuột Yêu Gạo	Lương Bích Hữu
-Chút Thơ Tình Người Lính
 Chút Tình Cho Biển	Thái Châu
 Chút Tình Ngây Thơ
 Chút Tình Phai	Đàm Vĩnh Hưng
@@ -21563,7 +21339,6 @@ Cô Lái Đò
 Cô Lái Đò Bến Hạ	Sơn Ca
 Cô Lái Đò Trên Bến Sông Xưa	Khả Tú
 Cô Nàng Đẹp Gái	Châu Gia Kiệt
-Cô Nàng Khó Tính	Lương Gia Huy
 Cô Nàng Thôn Quê	Hạ Vy
 Cô Nàng Xinh Đẹp	Thanh Duy
 Cô Nàng Xinh Tươi	Thi Thi
@@ -21573,13 +21348,9 @@ Cô Thợ Hàn	Thịnh Trường
 Cô Thợ Nề Thủ Đô	Lưu Bách Thụ
 Cô Tiên Nhỏ Xuống Trần	Quách Thành Danh
 Cô Tiên Thumbelina	Thanh Ngọc
-Cổ Tích Chuyện Tình Yêu	Đỗ Xuân Sơn
-Cổ Tích Hai Vì Sao	Lưu Gia Thắng
-Cổ Tích Sài Gòn	Đan Trường
 Cố Gắng Vui	Phương Ý
 Cố Lên Nào Anh Em Ơi	Tốp Ca
 Cố Nhớ Để Quên	Trương Khải Minh
-Cố Níu Lấy	Ưng Hoàng Phúc
 Cố Quên Đi Tình Yêu	Lý Hải
 Cố Quên Kỷ Niệm Xưa	Mai Sỹ Đằng
 Cố Quên Tình Yêu	Jonny Dũng
@@ -21625,7 +21396,6 @@ Con Tim Lẻ Loi	Tô Phương Trang
 Con Tim Mù Loà	Lý Hải
 Con Tim Ngây Thơ	Vũ Trâm Anh
 Con Tim Rướm Máu	Kỳ Anh
-Con Tim Và Lý Trí	Lưu Minh Tuấn
 Con Tim Vỡ Vụn	Hoàng Tùng Minh
 Con Tim Vụng Về	Đàm Vĩnh Hưng
 Con Trai Bây Giờ	Tuấn Khoa
@@ -21693,7 +21463,6 @@ Cơn Mưa Trong Đời	Ý Lan
 Cơn Mưa Ướt Nhem	Tống Gia Vỹ
 Công Cha Nghĩa Mẹ	Châu Thanh
 Công Chúa Loài Hoa	Lý Hải
-Công Chúa Xấu Xí	Hòa Mi
 Công Đức Khai Sơn	Thanh Kim Huệ
 Công Tử Bạc Liêu	Huy Vũ
 Công Và Quạ	Phương Thanh
@@ -21730,7 +21499,6 @@ Cũng Vậy Thôi	Trương Vĩnh Toàn
 Cuộc Đời Ba Thế Hệ	Tuấn Khương
 Cuộc Đời Éo Le	Lý Hải
 Cuộc Đời Là Những Chuyến Đi	Tạ Quang Thắng
-Cuộc Đời Phía Trước	Quang Hà
 Cuộc Đời Vui
 Cuộc Nói Chuyện Giữa Hai Người Đàn Đông	Lưu Chí Vỹ
 Cuộc Sống Tươi Đẹp	Triệu Hoàng
@@ -21779,7 +21547,7 @@ Dấu Chân Tình Nhân	Đan Trường
 Dấu Chân Trong Rừng	Anh Thơ
 Dấu Chôn Tình Sầu	Khánh Hà
 Dấu Tình	Minh Tuyết
-DẤU TÌNH SẦU &amp;AMP; LỆ ĐÁ	Khánh Ly
+Dấu Tình Sầu & Lệ Đá	Khánh Ly
 Dấu Vết Hát	Tuấn Hưng
 Dấu Yêu Đã Về	Tuấn Hưng
 Dấu Yêu Nơi Nào
@@ -21918,7 +21686,6 @@ Duyên Tình Sơn Nữ	Thanh Thúy
 Để Anh Cháy	Đoan Trang
 Để Anh Yêu Em	Hoài Anh Kiệt
 Để Đau Thương Cho Riêng Mình Anh	Trần Nguyên
-Để Đau Thương Lại Chính Mình	Lâm Hùng
 Để Được Tình Yêu Thứ Tha	Điền Thái Toàn
 Để Lại Đơn Côi	Minh Tuyết
 Để Mãi Bên Em	Hồng Dương M4U
@@ -22009,6 +21776,7 @@ Duyên Tình Sơn Nữ	Thanh Thúy
 Điều Ước Từ Trái Tim	Duy Khoa
 Điệu Buồn Ballad	Lý Hải
 Điệu Lý Con Bìm Bịp	Thiên Trường
+Điệu Vĩ Dặm Là Em	Anh Thơ
 Điệu Vũ Trong Bóng Đêm	Đan Huy
 Đỉnh Gió Hú	Lâm Nhật Tiến
 Đỉnh Sầu	Kim Anh
@@ -22026,7 +21794,6 @@ Duyên Tình Sơn Nữ	Thanh Thúy
 Đồ Hâm	Nyny Mama
 Đổ Lỗi	Trương Khải Minh
 Đoàn Ta Vươn Ra Biển Lớn	Tốp Ca Nam Nữ
-Đoàn Tàu Nhỏ Xíu	Thiếu Nhi
 Đoàn Vệ Quốc Quân
 Đoạn Cuối Cho Cuộc Tình	Thế Sơn
 Đoạn Cuối Giấc Mơ	Bảo Trâm
@@ -22046,7 +21813,6 @@ Duyên Tình Sơn Nữ	Thanh Thúy
 Đôi Ta	Mỹ Linh Hn
 Đôi Tay Mẹ	Trần Thu Hà
 Đôi Uyên Ương Thời @	Dương Tuấn Khanh
-Đồi Tím Hoa Sim	Phi Nhung
 Đổi Đời	Uyên Trang
 Đổi Thay Một Bóng Hình	Phạm Khánh Hưng
 Đội Em Làm Kế Hoạch Nhỏ	Bé Nguyệt Hằng
@@ -22108,7 +21874,7 @@ Duyên Tình Sơn Nữ	Thanh Thúy
 Đừng Giận Anh Nhé	Nhất Khang
 Đừng Giấu Đi Trầm Hương	Đan Trường
 Đừng Giữ Trong Lòng	Phan Duy Anh
-ĐỪNG GỌI PHONE &amp;AMP; NHẮN TIN	Thanh Thanh
+Đừng Gọi Phone & Nhắn Tin	Thanh Thanh
 Đừng Gọi Tên Anh	Chế Linh
 Đừng Hạnh Phúc Anh Nhé	Vĩnh Thuyên Kim
 Đừng Hứa Với Anh	Khánh Phương
@@ -22132,8 +21898,6 @@ Duyên Tình Sơn Nữ	Thanh Thúy
 Đừng Nhắn Tin Em	Phương Thanh
 Đừng Nhìn Anh Khóc	Hồ Việt Trung
 Đừng Nhìn Đời Xa Vời	Lâm Nhật Tiến
-Đừng Níu Kéo	Lý Hải
-Đừng Níu Kéo Giấc Mơ	Bảo Thy
 Đừng Nói Câu Giả Từ	Minh Tuyết
 Đừng Nói Lời Chia Tay	Lâm Huy Lĩnh
 Đừng Nói Mãi Mãi	Nhật Hoàng Tân
@@ -22230,7 +21994,6 @@ Em Gian Dối Để Được Gì	Lâm Vũ
 Em Gian Dối Sao Mong Tôi Thật Lòng	Lâm Chấn Huy
 Em Giấu Cô Đơn Vào Đâu	Đỗ Minh Quân
 Em Hát Cho Anh Nghe
-Em Hãy Xem Là Chính Mình	La Thăng
 Em Khoảng Trống Và Tôi	Quách Thành Danh
 Em Khóc Đi Em	Us
 Em Khóc Thì Tôi Đau	Akira Phan
@@ -22242,7 +22005,6 @@ Em Không Còn Nhớ	Vpop
 Em Không Làm Được	Song Thư
 Em Không Muốn Khóc Nữa	Uyên Trang
 Em Không Thể Sống Thiếu Anh	Giáng Ngọc
-Em Không Thích Ngủ Một Mình
 Em Không Tin	Miu Lê
 Em Không Yêu Anh	Triệu Hoàng
 Em Là Áng Mây
@@ -22286,11 +22048,9 @@ Em Tập Lái Ôtô	Thiếu Nhi
 Em Thay Đổi	Phạm Trưởng
 Em Thay Đổi Hay Anh Không Còn Yêu	Vĩnh Thuyên Kim
 Em Thì Khóc, Tôi Thì Đau	Akira Phan
-Em Thích Anh	Hat
 Em Thương Anh Tnxp	Tốp Ca Thiếu Nhi
 Em Tìm Anh	Tuyết Ngân
 Em Tinh Tú Đời Anh	Tống Gia Vỹ
-Em Tưởng Mình Vai Chính	Lương Khánh Vy
 Em Tưởng Tôi Là Ai	Thái Phong Vũ
 Em Vẫn Biết	Minh Tuyết
 Em Vẫn Cần Anh	Ngọc Lan
@@ -22359,7 +22119,6 @@ Giấc Mơ Riêng Anh	Đinh ???ng Phi Trường
 Giấc Mơ Sa Mạc	Quang Dũng
 Giấc Mơ Sớm Phai Tàn	Sơn Ca
 Giấc Mơ Tan	M.o.m Band
-Giấc Mơ Thầm Kín	Quang Linh
 Giấc Mơ Thời Gian	Ngọc Hương
 Giấc Mơ Trong Mưa	Hoàng Hải Đăng
 Giấc Mơ Về	Hoàng Tùng Minh
@@ -22449,7 +22208,6 @@ Giữ Mãi Tình Anh Trong Tim	Thu Minh
 Giữa Anh Và Người Ấy Em Chọn Ai	Gia Huy
 Giữa Hai Cuộc Tình	Ngọc Bích
 Giữa Hai Linh Hồn	Châu Anh Trường
-Giữa Mạc Tư Khoa Nghe Câu Hò Ví Dặm	Ngọc Sơn
 Giữa Tối Hôm Rằm	Quan Họ Bắc Ninh
 Giúp Em Trả Lời Những Câu Hỏi	Bích Phương
 Go Back	Nguyễn Hải Phong
@@ -22491,7 +22249,7 @@ Hà Nội Ngày Ấy	Trần Tiến
 Hà Nội Những Công Trình	Tốp Ca
 Hà Rầm Hà Rạc	Tốp Ca
 Hạ Đâu	Vũ Trâm Anh
-HẠ TRẮNG &amp;AMP; DIỄM XƯA	Hồng Ngọc
+Hạ Trắng & Diễm Xưa	Hồng Ngọc
 Hạ Trắng 2014	Vũ Thiên Phát
 Hai Bóng Hình	Dương Thái Long
 Hai Chàng Siêu Nhân	Bfb Band
@@ -22499,9 +22257,7 @@ Hai Chàng Trai Một Nỗi Đau	Huyềnthoại
 Hai Chiếc Bóng Cô Đơn	Tốp Ca
 Hai Con Đường	Phạm Trưởng
 Hai Giờ Sáng	Atm Band
-Hai Giới Tính Một Cuộc Đời	Lê Duy
 Hai Giọt Nước	Hà Anh Tuấn
-Hai Khía Cạnh Tình Yêu	Thiên Kim
 Hai Lời Xin Lỗi	Lương Gia Huy
 Hai Nửa Tình Yêu	Khổng Tú Quỳnh
 Hai Ông Lang
@@ -22550,7 +22306,6 @@ Hạnh Phúc Vẫn Còn Đây	Hương Lan
 Hạnh Phúc Với Em Là Gì	Kevin Triệu
 Hạnh Phúc Xa Bay	Vũ Hà
 Hanoi.Hanoi	Đinh Mạnh Ninh
-Hào Khí Dân Tộc Việt	Nhiều Ca Sĩ
 Happy Y2k	Tốp Ca
 Hát Ca Bềnh Bồng	Hiền Thục
 Hát Chèo Thuyền	Quang Linh
@@ -22650,7 +22405,6 @@ Hình Bóng Cha Già	Ngọc Sơn
 Hình Bóng Đợi Chờ	Việt Quang
 Hình Như… Tình Hờ	Lâm Chấn Huy
 Hình Xăm Trong Trái Tim	Ưng Hoàng Phúc
-Hò Ví Dặm	Vân Khánh
 Hồ Gươm Chiều Thu	Hồ Quỳnh Hương
 Hồ Thu	Sơn Ca
 Hoa Bằng Lăng	Jimmy Nguyễn
@@ -22838,7 +22592,6 @@ Khóc Cho Người Hôm Qua	Phan Hoàng Tâm
 Khóc Cho Tình Gian Dối	Châu Khải Phong
 Khóc Cho Tình Lỡ	Bằng Cường
 Khóc Cho Tình Yêu	Triệu Hoàng
-Khóc Cho Tình Yêu Câm Nín	Lâm Hùng
 Khóc Cho Vơi Lệ Nhòa	Ý Lan
 Khóc Dưới Những Vì Sao	Tem Boys Band
 Khóc Hay Vui	Lâm Chấn Huy
@@ -22870,7 +22623,6 @@ Không Có Em
 Không Có Lần Thứ 2	Thiên Trường Địa Hải
 Không Có Lần Thứ 3	Lâm Chấn Huy
 Không Có Sự Lựa Chọn	Ngô Kiến Huy
-Không Còn Ai Ôm Anh Từ Phía Sau	Nhật Tinh Anh
 Không Còn Anh Nữa	Trương Quỳnh Anh
 Không Còn Buồn	Nguyễn Phi Hùng
 Không Còn Là Mùa Đông	Việt Tú
@@ -22953,9 +22705,6 @@ Kỉ Niệm Bỏ Quên	Ưng Hoàng Phúc
 Kỉ Niệm Chiều Mưa	Như Hảo
 Kỉ Niệm Còn Mãi Trong Tim	Nam Nguyễn
 Kỉ Niệm Mùa Thu Hà Nội	Quang Hà
-Kí Ức Kachiusa	Nam Khánh
-Kí Ức Mong Manh	Lâm Chấn Hải
-Kí Ức Sân Trường	Music For Men
 Kìa Con Bướm Vàng	Thiếu Nhi
 Kiểm Ngư Việt Nam	Tốp Ca
 Kiếp Ăn Chơi	Duy Mạnh
@@ -23050,7 +22799,6 @@ Làng Lúa Làng Hoa	Thanh Hoa
 Lãng Quên Cuộc Tình	Quang Vinh
 Lãng Quên Từ Đây	Thiên Trường Địa Hải
 Lãng Tử Online	Dương Tuấn Khanh
-Lắng Nghe Kí Ức	Lưu Minh Tuấn
 Lắng Nghe Yêu Thương	Hòa Mi
 Lặng Lẽ Yêu Anh	Nipe
 Lặng Nhìn Em Hạnh Phúc	Hkt Band
@@ -23060,7 +22808,6 @@ Lào Cai Thành Phố Anh Hùng	Đình Phong
 Lào Cai Thành Phố Biên Cương Hữu Nghị	Tốp Ca
 Lào Cai Thành Phố Tin Yêu	Đình Phong
 Last Valentine	Miu Lê
-Lau Khô Kí Ức	Duy Khoa
 Lâu Đài Trên Cát	Lâm Chí Khanh
 Lẻ Bóng	Hương Lan
 Lẻ Đôi	Hoàng Tâm
@@ -23073,7 +22820,7 @@ Liêu Trai	Liêu Anh Tuấn
 Liều Thuốc Cho Trái Tim 2	Lâm Hùng
 Liều Thuốc Yêu	Châu Việt Cường
 Like A Fool	Vina Uyển My
-LIKE THE BIRDS &amp;AMP; THE BEES	Tú Quyên-Henry Chúc
+Like The Birds & The Bees	Tú Quyên-Henry Chúc
 Linda	Jimmy Nguyễn
 Linh Hồn Đã Mất	Bằng Kiều
 Lỡ Làng	Khả Tú
@@ -23107,7 +22854,6 @@ Lời Của Lá
 Lời Cuối Cho Cuộc Tình	Vân Quang Long
 Lời Cuối Cho Một Cuộc Tình	Ngọc Ánh
 Lời Dối Gian Chân Thành	Lâm Nhật Tiến
-Lời Giải Thích Muộn Màng	Thiên Trường
 Lời Gian Dối	Hồ Lệ Thu
 Lời Hẹn Ước Mùa Đông	Đào Trọng Thịnh
 Lời Hứa Bay Theo Gió	Bảo Nam
@@ -23241,8 +22987,6 @@ Mất Rồi Mới Tiếc	Lương Gia Huy
 Màu Áo Cưới	Lâm Chấn Huy
 Màu Nắng Quê Hương	Ngọc Vũ
 Màu Sắc Tình Yêu	Đỗ Quang
-Màu Tím Pensée	Ngọc Đài
-Màu Tím Pensse	Tâm Đoan
 Mây Bốn Phương Trời	Loan Châu
 Mây Hạ	Khánh Ly
 Mây Trong Đêm	Phương Thanh
@@ -23475,7 +23219,6 @@ Mưa Rơi Lạnh Căm Góc Phố Quen	Phạm Thanh Thảo
 Mưa Thủy Tinh	Ưng Hoàng Phúc
 Mưa Trên Cây Sấu Đông	Hương Lan
 Mưa Trên Giàn Bông Giấy	Tường Nguyên
-Mưa Trên Phím Đàn	Thành Thịnh
 Mưa Trên Phố Bay Xa	Thùy Chi
 Mưa Trong Lòng	Khả Tú
 Mưa Trong Tim Anh	Cao Tuấn Thiên
@@ -23486,7 +23229,6 @@ Mùi Hương Dạ Lý	Bảo Thơ
 Mừng Năm Mới	Hoài Nam Bozo
 Mừng Ngày Nên Duyên	Lương Bích Hữu
 Mười Lăm Năm Trước	Thúy Hằng
-Mười Năm Áo Tím	Thúy Hằng
 Mười Năm Chuyện Cũ	Hương Lan
 Mười Ngón Tay Tình Yêu	Như Quỳnh
 Muôn Kiếp Yêu Nhau
@@ -23522,7 +23264,6 @@ Nàng Tiên Xấu Xa	Thanh Thanh
 Nàng Tôi	Hoàng Rapper
 Nàng Trung Hoa	Ánh Minh
 Nàng Trung Hoa Xinh Đẹp	Linda Trang Đài
-Nàng Yêu Hoa Tím	Quang Lê
 Nắng Á Đông	Mbk
 Nắng Ấm Tình Này	Nguyễn Phi Hùng
 Nắng Đã Phai Màu	Vũ Quốc Nhật
@@ -23743,7 +23484,6 @@ Người Điên Biết Yêu	Lý Hải
 Người Điên Yêu	Minh Hằng
 Người Đó Tôi Đây Tình Đâu	Anh Huy
 Người Đợi Người	Tốp Ca
-Người Đồng Tính	Nguyên Khôi
 Người Đừng Lừa Dối	Cao Cẩm Tú
 Người Em Cùng Xóm
 Người Em Không Yêu	Quang Vinh
@@ -23765,7 +23505,6 @@ Người Luôn Hạnh Phúc	Lê Bảo Bình
 Người Mang Tâm Sự	Ngô Quốc Linh
 Người Mẹ Đào Hầm	Út Bạch Lan
 Người Mẹ Miền Nam	Ngân Quỳnh
-Người Mẹ Trong Trí Tưởng Tượng	The Men
 Người Nghệ Sĩ Mù	Thế Sơn
 Người Nhà Quê	Quốc Đại
 Người Như Thế Yêu Làm Gì	Khánh Đơn
@@ -23802,7 +23541,6 @@ Người Tình Trong Tim Tôi
 Người Tình Văn Khoa	Nguyễn Khang
 Người Tình Việt Nam	Duy Hạnh
 Người Tình Xa	Lê Uyên Nhy
-Người Tính Không Bằng Trời Tính	Phạm Trưởng
 Người Tôi Yêu Chưa Từng Yêu Tôi	Trương Đan Huy
 Người Về Nơi Đâu	Khắc Việt
 Người Viết Nhạc Buồn	Elvis Phương
@@ -23908,7 +23646,6 @@ Như Vậy Đi	Nhật Thu
 Như Yêu Lần Đầu	Phương Linh
 Nhung Nhớ Tình Anh	Hoàng Châu
 Những Anh Chàng Ngây Thơ	Huyềnthoại
-Những Anh Chàng Vui Tính	Huyềnthoại
 Những Cánh Hoa Tình	Tứ Ca Ngẫu Nhiên
 Những Chiều Cô Đơn	Minh Tuyết
 Những Con Mắt Trần
@@ -23951,7 +23688,6 @@ Niềm Tin Vào Tình Yêu	Bfb Band
 Niềm Tin Vững Bước	Nam Du
 Niềm Yêu Khác	Vũ Cát Tường
 Niệm Phật Nhiệm Mầu	Lệ Thủy
-Níu Kéo Thêm Đớn Đau	Ngô Mai Trang
 Nỡ Phụ Tình Nhau	Trần Tâm
 Nợ Anh	Mi Lan
 Noel Đầu Tiên	Tam Ca Áo Trắng
@@ -24126,9 +23862,6 @@ Phất Cờ Nam Tiến
 Phép Thử Tình Yêu	Hoàng Minh Hiệp
 Phi Trường Không Nước Mắt	Lương Gia Huy
 Phi Trường Phút Biệt Ly	Lâm Hùng
-Phía Cuối Nỗi Buồn	Hoàng Minh Chí
-Phía Sau Ánh Mắt Buồn	Nguyễn Kiên Cường
-Phía Sau Những Nụ Cười	Khoa Kumpa
 Phiên Khúc Chiều Mưa	Mạnh Quỳnh
 Phiên Khúc Mùa Đông	Us
 Phiến Đá Sầu	Don Hồ
@@ -24201,8 +23934,7 @@ Quên Tình Yêu Em Dành Cho Anh	Cao Trung
 Quy Luật Tình Yêu	Thiên Trường Địa Hải
 Quyền Được Yêu	Hoàng Oanh
 Quyết Định Vậy Đi	Lâm Chấn Khang
-R &amp;AMP; B BUỒN	Khổng Tú Quỳnh
-R &amp;AMP; B KHÔNG TÊN	Hồ Anh Dũng
+R & B Không Tên	Hồ Anh Dũng
 Ra Đi Trong Mơ	Blue Duy Linh
 Ra Mà Xem	Tốp Ca
 Ra Ngó Vào Trông
@@ -24286,7 +24018,7 @@ Sao Quá Mềm Lòng	Nguyễn Thắng
 Sao Tình Mãi Bay Xa
 Sao Vẫn Còn Mưa Rơi	Đức Huy
 Sao Vội Quên	Đặng Trọng Vũ
-Sapa Thành Phố Trong Sương	Dinh Phong
+Sapa Thành Phố Trong Sương	Đình Phong
 Sarah Người Tình Bé Nhỏ
 Sau Buổi Hẹn	Vân Du
 Sau Cơn Bay	Châu Việt Cường
@@ -24441,7 +24173,6 @@ Tập Múa
 Tát Nước Đêm Trăng	Vọng Cổ
 Tất Cả Chỉ Vì Em	Lương Gia Huy
 Tất Cả Là Vì Em	Akira Phan
-Tau Thích Mi	Lil Pig
 Tàu Về Quê Ngoại
 Tay Trong Tay	Us
 Telphone	Minh Thuận
@@ -24469,7 +24200,6 @@ Thầm Gọi Tên Em	Ngô Kiến Huy
 Thầm Mong Em Quay Về	Phong Đạt
 Thầm Thì	Khánh Ly
 Thầm Trách Tình Yêu	Nguyễn Hoàng Anh
-Thấm Thía	Tống Gia Vỹ
 Thân Anh Lo Chưa Xong	Hoàng Nhật Linh
 Thần Điêu Đại Hiệp	Hạ Vy
 Tháng 5 Nhớ Bác	Anh Bằng
@@ -24482,7 +24212,6 @@ Thằng Hề Khóc	Dương 565
 Thằng Tàu Lai	Jimmy Nguyễn
 Thanh Chocola Ghép Đôi	Quang Vinh
 Thanh Chương Mời Bạn Về Thăm	Ngọc Hà
-Thanh Niên Thành Phố Hồ Chí Minh	Mtv
 Thành Phố Của Em
 Thành Phố Cuồng Nhiệt	Vân Trường
 Thành Phố Hoa Ban	Tốp Ca
@@ -24527,7 +24256,6 @@ Thiên Đường Không Có Thật	Duy Mạnh
 Thiên Đường Không Tìm Thấy	Jimmy Nguyễn
 Thiên Đường Không Xa	Đan Trường
 Thiên Đường Thứ 2	Akira Phan
-Thiên Đường Tím	Mr.bo
 Thiên Đường Tình Ái	Như Mai
 Thiên Đường Tình Yêu	Tốp Ca
 Thiên Đường Tôi Mơ	Hải Yến
@@ -24541,7 +24269,6 @@ This Is Me	Vy
 Thỏ Con Nấu Bếp	Thiếu Nhi
 Thỏ Và Rùa	Tốp Ca Thiếu Nhi
 Thơ Ngây	Anh Quốc
-Thơ Tình Lính Biển	Trọng Tấn
 Thoáng Giấc Mơ Qua	Thế Sơn
 Thoáng Ngày Xưa	Tuấn Hưng
 Thoáng Qua	M4u
@@ -24592,9 +24319,7 @@ Thủy Thủ Và Biển Cả
 Thụy Lâm Quê Hương Tôi	Tốp Ca
 Thuyền Và Chiếc Lá	Huỳnh Nhật Đông
 Thuyền Xa Bến Đợi	Phan Đinh Tùng
-Tí Và Ti	Thiếu Nhi
 Tia Nắng Đêm	Hoàng Hải Đăng
-Tía Má Em	Xuân Mai
 Tic Tắc	Vương Khang
 Tiếc Làm Gì	Thiên Kim
 Tiếc Nuối Khi Tình Ta Ra Đi	Lê Dũng
@@ -24669,7 +24394,6 @@ Tìm Về Những Ân Tình	Andy Nguyễn
 Tìm Về Phố Xưa	Tốp Ca
 Tìm Về Tuổi Thơ	Đỗ Xuân Sơn
 Tìm Về Với Mẹ	Phan Đinh Tùng
-Tím Cả Chiều Hoang	Bảo Tuấn
 Tin Anh Đi	Lê Trung
 Tin Lời Đường Mật	Huyền Thoại
 Tin Người	Lương Gia Huy
@@ -24798,7 +24522,7 @@ Tình Sasco	Vũ Quốc Việt
 Tình Sẽ Lên Ngôi	Việt Tú
 Tình Si Ma Cai	Tốp Ca
 Tình Sơn La	An Thuyên
-TÌNH SỬ ROMEO &amp;AMP; JULIET
+Tình Sử Romeo & Juliet
 Tình Ta Chỉ Là Mơ	Ngô Kiến Huy
 Tình Ta Trả Người	Lê Dũng
 Tình Tan Nát	Lâm Chấn Huy
@@ -25002,7 +24726,6 @@ Trên Đồi Him Lam	Quốc Hưng
 Trên Đồi Vắng
 Trên Rừng Ba Sáu Thứ Chim
 Trèo Cao Té Đau	Tuấn Vỹ
-Trí Khôn Loài Người	Tốp Ca Thiếu Nhi
 Triệu Phú	Linh Phi
 Trĩu	Tuấn Anh
 Trò Chơi Cút Bắt	Hải Anh
@@ -25031,7 +24754,6 @@ Trong Cô Đơn	Hồ Quỳnh Hương
 Trong Miền Ký Ức	Đức Long
 Trong Nhà Kho	Hương Giang Idol
 Trong Tay Nhau	Lệ Thu
-Trong Tình Yêu Đừng Toan Tính	Tô Phương Trang
 Trống Rỗng	Click Click Boom
 Trót Tin	Vân Quang Long
 Trót Yêu Một Trái Tim	Phạm Huy Du
@@ -25264,7 +24986,6 @@ Vì Yêu Dấu Ngày Xưa	Tùng Quang
 Vì Yêu Đó Anh	Lâm Thúy Vân
 Vì Yêu Em Quá	Vũ Duy Khánh
 Vĩ Dạ Đò Trăng	Hương Lan
-Ví Dầu Qua Cầu Đạp Xe	Trường Hiệp
 Vị Kem Tình Yêu	Thùy Trang
 Vị Xuyên Đôi Bờ Yêu Thương
 Viên Kẹo	Đinh Đại Vũ
@@ -25301,7 +25022,7 @@ Vòng Tay Nào Cho Em
 Vòng Tay Người Yêu	Lam Trường
 Vòng Tay Yêu Thương	Quang Dũng
 Vòng Tròn Thân Ái	Thiếu Nhi
-VỌNG KIM LANG &amp;AMP; BẬU ĐI THEO NGƯỜI	Phi Nhung
+Vọng Kim Lang & Bậu Đi Theo Người	Phi Nhung
 Vọng Về Tim	Hồng Trúc
 Vu Lan Đi Chùa	Vũ Linh
 Vu Vơ 2	Yanbi
@@ -25444,7 +25165,6 @@ Yêu 1 Người Sống Bên 1 Người	Minh Tuyết
 Yêu 50%	Lương Gia Huy
 Yêu Âm Thầm	Vân Burin
 Yêu Anh! Em Dám Không	Đan Trường
-Yêu Anh Hơn Chính Em	Hương Tràm
 Yêu Anh Là Lỗi Của Em	Thiên Ngân
 Yêu Anh Nhất Trên Đời	Vĩnh Thuyên Kim
 Yêu Anh Trọn Đời	Minh Tuyết
@@ -25538,13 +25258,10 @@ Bài Ca Người Thẩm Phán
 Bài Ca Từ Biệt
 Bài Hát Mùa Thu
 Bàng Vuông Ở Trường Sa
-Bé Chút Chít	Bé Bảo An
 Bé Đi Tắm Biển
 Cạn Ly Này Nữa Thời Gian
-Chàng Trai Xấu Tính
 Chạnh Lòng Niềm Hoài Cổ	Dương Hồng Loan
 Chỉ Còn Riêng Anh	Đinh Mạnh Ninh
-Chí Làm Trai
 Cho Những Điều Đã Qua	Kyo York
 Chó Mực Kêu Oan 1
 Chó Mực Kêu Oan 2
@@ -25588,7 +25305,6 @@ Nổi Trống Lên Các Bạn Ơi	Tốp Ca Thiếu Nhi
 Nỗi Đau Nhẹ Nhàng	Minh Vương M4U
 Ở Trường Cô Dạy Em Thế	Bé Khánh Minh
 Phải Quên Anh Thôi	Giang Hồng Ngọc
-Phía Nhà Không Nắng	Phạm Hồng Phước
 Phiên Bản Khác
 Sao Nỡ Mình Ơi	Long Hồ
 Sau Những Ngày Hạnh Phúc	Thanh Ngọc
@@ -25756,7 +25472,6 @@ Magazine Madonna
 Make Believe
 Mas Alla
 Maximum Overdrive
-ME &amp;AMP;AMP; YOU
 Memphis Tennessee
 Meteor
 Meunier.Tu Dors
@@ -25769,7 +25484,7 @@ Mountail Music
 My Maria
 Mystery Train
 National Express
-NEEDLES &amp;AMP;AMP; PINS
+Needles & Pins
 Night Moves
 No News
 Obladi Oblada
@@ -25889,14 +25604,13 @@ Judy Judy Judy
 Junior's Farm
 Keep On Walking
 Kick A Little
-KISS &amp;AMP;AMP; SAY GOODBYE
+Kiss & Say Goodbye
 Lady In Black
 Larger Than Life
 Lesson In Leaving
 Like The Rain
 Lions Marching In
 Living In Danger
-LOAD OUT &amp;AMP;AMP; STAY
 Lonely Too Long
 Long Train Running
 Look At Us
@@ -25936,7 +25650,7 @@ Put It There
 Ready To Run
 Real Real Real
 Relight My Fire
-RENEGADES REBELS &amp;AMP;AMP; ROGUES
+Renegades Rebels & Rogues
 Ring My Bell
 Rock A Bye,Baby
 Rock The Boat
@@ -26229,7 +25943,6 @@ Let's Go To Vegas
 Libtan On A Jet Plane
 Lift Is Not At All
 Love Gets Me Every Time
-Love Hurts You Are Everething
 Love Is Stronger Than Pride
 Mary Had A Little Lamb
 Meet Me In St.Louis,Louis
@@ -26524,7 +26237,6 @@ Choir Girl
 Christ The Lord
 Chuckies In Love
 Cinderella Darling
-Cindy
 Clementine
 Close
 Cloud Number 9
@@ -26711,10 +26423,8 @@ Long Way 2 Go
 Losing You
 Love It When You Call
 Lovestoned I Think She Knows Interlude
-ME &amp;AMP;AMP; U
 New Shoes
 Paint Me Over
-&amp;AMP;QUOT;POP
 Real Girl
 Rule The World
 Same Jeans
@@ -26761,7 +26471,7 @@ Samba De Uma Nota S#
 Can You Fell The Love Tonight
 Voices That Care
 Please Fogive Me
-&amp;AMP;QUOT;OBLADI
+Obladi
 Young At Heart
 Torna A Sorrento
 A Hundred Pounds Of Clay
@@ -26788,7 +26498,7 @@ Hit Me With Your
 Won't You Come Home
 Ode To Billy Joe
 My Boy Friends Back
-THE BIRDS &amp;AMP;AMP; THE BEES
+The Birds & The Bees
 Why They Call It The Blues
 Take These Chains
 Hold On Im Coming
@@ -27003,14 +26713,14 @@ I'm Gonna Be A Wheel
 Wolly Bully
 I'm An Adult Now
 Caribbean Queen
-COME&amp;AMP;AMP;GET YOUR LOVE
+Come&Get Your Love
 Daddy's Hands
 Dreams Of Housewife
 Exprway To Your Heart
 I'm Gonna Make You Love
 Good Lovin'
 Want To Take U Higher
-I DIG R &amp;AMP;AMP; R MUSIC
+I Dig R & R Music
 I've Got Music In Me
 Juniors Farm
 Just Be Thankful
@@ -27032,7 +26742,7 @@ Sunday Morn Cm Down
 Superfly
 Symph Of Destruction
 Tighten Up
-VENUS &amp;AMP;AMP; MARS ROCK SHOW
+Venus & Mars Rock Show
 Vibology
 What Does It Take
 Wild Life
@@ -27054,8 +26764,8 @@ Love With All
 Raindrops Keep Fallin' On My Head
 Sunshine On My Shoulder
 Within You' 11 Remain
-&amp;AMP;QUOT;SAY YOU
-BEAUTY &amp;AMP;AMP; THE BEAST
+Say You
+Beauty & The Beast
 Boot Scootin' Boogie
 Gonna Make You Love Me
 Lost And Found
@@ -27076,7 +26786,7 @@ Jammin'
 Levon
 Madman Across The Water
 My Own Peculiar Way
-&amp;AMP;QUOT;NO WOMAN
+No Woman
 Ridin' On A Railroad
 Singin' In The Rain
 Something In The Way
@@ -27084,9 +26794,8 @@ Steam Roller
 Take Me To The Pilot
 Three Days
 Way You Look Tonight
-&amp;AMP;QUOT;WELL
+Well
 La Cage Aux Folles
-&amp;AMP;QUOT;CINDERELLA
 For Every Man A Woman
 Someone To Love
 Make It Happen
@@ -27157,7 +26866,7 @@ People In Neighbor
 Ocean Front
 Private Eyes
 100% Pure Love
-&amp;AMP;QUOT;PUSSYCAT
+Pussycat
 Pussywillows Cattails
 Caught Up In
 Always Something
@@ -27175,7 +26884,6 @@ Standing Right Next To M
 Stereo
 Sweet Child 0' Mine
 Boulevard Of Broken
-&amp;AMP;QUOT;COLD
 The Shadow Of Your Smi E
 That's Why You
 The Hurt
@@ -27226,10 +26934,9 @@ Devil With The
 Don't You Forget
 Down At The Twist
 El Paso
-&amp;AMP;QUOT;FUN
+Fun
 God Bless Texas
 He Ain't Heavy
-&amp;AMP;QUOT;HEY
 Hold Your Head Up
 If Loving You Is
 I Got A Name
@@ -27293,13 +27000,13 @@ The Sweetest Thing
 Take It Like A Man
 Take It To... Limit
 Takin' It To The
-&amp;AMP;QUOT;TEACH
+Teach
 Teen Angel
 Tell Her No
 Thank The... Time
 This Is It
 This Used To Be
-&amp;AMP;QUOT;TURN
+Turn
 Two Of A Kind
 Vacation
 When You Walk In
@@ -27321,7 +27028,6 @@ Any Place Is Paradise
 Baby Face
 Baby I Need Your
 Beginner's Luck
-&amp;AMP;QUOT;CINDY
 Desafinado
 Holding Back The
 Hopelessly Devoted
@@ -27372,13 +27078,11 @@ Baby It's You
 Been Around The
 Takin' Care Of Business
 Can't Take My Eyes
-Cinderella
-DAYS OF WINE &amp;AMP;AMP; ROSES
+Days Of Wine & Roses
 What Kind Of Fool Am I
 I've Done Everything For You
 Let It Ride
 Sometimes A Fantasy
-&amp;AMP;QUOT;HELLO
 How You Keep The
 I've Come To Expect It From You
 If I Ever Lose My Faith In You
@@ -27391,7 +27095,6 @@ Love Come Down
 Love Is Alright
 Love Isn't Always
 Love Without End
-&amp;AMP;QUOT;BABY
 Have You Ever Really
 The Lucky One
 Love Is A Battle Field
@@ -27400,7 +27103,6 @@ New York Mining Disaster 1941
 No More I Love You's
 Out Of Touch
 Partime Lover
-&amp;AMP;QUOT;QUANDO
 Another Sad Love
 Smokin' In The Boys Room
 The Song Remembers
@@ -27442,7 +27144,7 @@ Right Through You
 Salvation
 State Of The Heart
 I'm Still Remembering
-STILL ROCK &amp;AMP;AMP; ROLL TO ME
+Still Rock & Roll To Me
 You May Be Right
 War Child
 All I Want Is
@@ -27468,11 +27170,9 @@ We Were Meant To Be Lovers
 When You Love A Woman
 You Must Love Me
 Too Late Too Soon
-&amp;AMP;QUOT;FOR YOU
 After The Love Has
 Baby Now That I Found
-&amp;AMP;QUOT;BAD
-I BELIEVE IN YOU &amp;AMP;AMP; ME
+I Believe In You & Me
 My Confession
 Where Have Al1 The
 How Much Is That
@@ -27514,7 +27214,7 @@ Wait Till You See
 You Don' T Have To Say You Love Me Elvis Presley
 Waiting For Your Love
 Water Runs Dry
-&amp;AMP;QUOT;I WANT YOU
+I Want You
 Isn't It A Wonder
 You Make Lovin' Fun
 Og All The Things
@@ -27561,7 +27261,6 @@ Beautiful Body
 Don't Stop Til You Get Enough
 Drivin' My Life
 Eat It
-&amp;AMP;QUOT;EVERYBODY
 The Guitar Man
 Hey You
 Hotstepper
@@ -27581,7 +27280,6 @@ Wanna Be Startin' Somethin
 I Just Don't Know What To Do With My Self
 Wishin' And Hopin'
 What The World Needs Now Is Love J. De Shannon
-&amp;AMP;QUOT;TONIGHT
 3 A.M
 All That I Need
 I Love You Always Forever
@@ -27621,7 +27319,6 @@ Suffer The Children
 Sweet Painted Lady
 Temple Of The King
 Time Of Your Life
-&amp;AMP;QUOT;TRULY
 Twisted
 You Were Meant For Me
 Uninvited
@@ -27631,7 +27328,6 @@ You Changed My Life
 You're In Love
 Dancing On The Ceiling
 Blue Love
-&amp;AMP;QUOT;ALL NIGHT
 All The Pretty
 One Finger One Thumb
 Head And Shoulders
@@ -27989,7 +27685,6 @@ Vì Tạm Biệt Là Từ Buồn Nhất	Hamlet Trương
 Vỡ Nát Yêu Thương	Anh Phong
 Ai Bỏ Rơi Ai	Sĩ Thanh
 Anh Cứ Đi Đi	Hari Won
-Bài Ca Người Giáo Viên Thành Phố Hồ Chí Minh
 Bài Tango Ngày Ấy
 Bánh Trôi Nước	Hoàng Thùy Linh
 Bao Giờ Quên
@@ -28037,7 +27732,6 @@ Giọt Nắng
 Gọi Tên Việt Nam
 Gửi Về Sông Lục Núi Huyền	Lương Nguyệt Anh
 Hai Đứa Mình Yêu Nhau	Dương Hồng Loan
-Hành Khúc Người Lính Không Mang Quân Hàm
 Hạnh Phúc Trong Anh Là Em
 Hãy Để Anh Được Quan Tâm
 Hoa Dại Trang Nhật Ký	Kim Ny Ngọc
@@ -28086,7 +27780,6 @@ Tết Sang	Nam Em
 Tha Thứ Cho Anh Em Nhé	Nguyễn Đình Vũ
 Thần Tài Khoe Tết
 Thèm Yêu	Vicky Nhung
-Thế Giới Thứ Tư
 Thêm Một Tuổi Hồng
 Tình Mây Ngàn	Juun Đăng Dũng
 Tình Yêu Mê Say
@@ -28103,7 +27796,6 @@ Xuân Ơi Về Nhé	Lam Trường
 Yêu Anh Em Nhé	Hồ Việt Trung
 Yêu Em Đâu Cần Phải Nói
 Yêu Khi Mùa Xuân Tới
-Lối Về Cổ Tích
 Nhỏ Nhẹ Hội An
 Thương Nhớ Tình Đầu
 Về Nghe Anh
