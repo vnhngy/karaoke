@@ -507,14 +507,6 @@ body{background:#000}
 /* Vorschläge beim Tippen (nur Handy): liegen über der Liste, nichts verrutscht */
 .tips{position:absolute;left:0;right:0;top:calc(100% - 4px);background:#000;border:1px solid rgba(52,229,138,.45);border-radius:14px;overflow:hidden;box-shadow:0 14px 30px #000}
 .tips[hidden]{display:none}
-/* Sprachsuche (nur Gäste-Handy): Mikrofon im leeren Suchfeld, beim Zuhören ein kleines Feld darunter */
-.fw{position:relative;flex:1;min-width:0;display:flex}.fw .field{flex:1;min-width:0;width:100%}
-.mic{position:absolute;right:4px;top:0;bottom:0;margin:auto;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;border-radius:50%;color:var(--accent);cursor:pointer}
-.mic .i{width:22px;height:22px}
-.fw .field:not(:placeholder-shown)+.mic{display:none}
-.voice{position:absolute;left:0;right:0;top:calc(100% - 4px);background:#000;border:1px solid rgba(52,229,138,.45);border-radius:14px;padding:14px;text-align:center;box-shadow:0 14px 30px #000;z-index:1}
-.voice p{margin:0 0 12px;font-size:16px;line-height:1.4}
-.voice button{min-height:44px;padding:0 14px;background:#000;color:#fff;border:1px solid var(--hair);border-radius:22px;font:inherit;font-size:15px;cursor:pointer}
 .guest.typing #remote,.guest.typing .tabs{display:none}
 .tips button{display:block;width:100%;min-height:46px;padding:10px 16px;background:#000;color:#fff;border:0;border-top:1px solid var(--hair);font:inherit;font-size:16px;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tips button:first-child{border-top:0}
@@ -752,7 +744,6 @@ const ID_RE = /^[\w-]{11}$/;
 // Zwei Leute am selben Handy (verschiedene Namen) zählen als zwei Personen: Kennung = Handy + Name
 const nameTag = n => { let h = 2166136261; for (const c of String(n || '').trim().toLowerCase()) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return '~' + h.toString(36); };
 const I = {
-  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', heart:'<path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>',
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', skip:'<path d="M5 5l10 7-10 7zM19 5v14"/>',
   play:'<path d="M7 4l13 8-13 8z"/>', pause:'<path d="M7 5v14M17 5v14"/>', full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
@@ -774,7 +765,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-23-1540';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-23-1620';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -934,7 +925,7 @@ function loadTips() {
 }
 // Bis zu 4 Vorschläge zu jeder Eingabe. good = so viele davon passen zu allen Wörtern
 function pickTips(q, own, max = 4) {
-  const nq = searchNorm(q); if (!nq) return { list: [], good: 0, sure: 0 };
+  const nq = searchNorm(q); if (!nq) return { list: [], good: 0 };
   const phrase = ' ' + nq, words = nq.split(' ').map(w => ' ' + w), all = own.concat(TIPS), out = [], seen = new Set();
   const put = t => { const k = searchNorm(t); if (out.length < max && !seen.has(k)) { seen.add(k); out.push(t); } };
   const both = x => x.t + ' – ' + x.a, hit = [[], [], [], []];
@@ -954,7 +945,6 @@ function pickTips(q, own, max = 4) {
     if (t) tipBook.singers.filter(x => x.n.startsWith(rest)).slice(0, 2).forEach(x => put(t + ' – ' + x.t));
   }
   sorted(hit[3]).forEach(x => put(both(x)));
-  const sure = out.length;   // ohne Raten: alle Wörter kommen genau so vor
   // Zusammengeschrieben („phoxa“) und kleine Tippfehler („quoc thein“)
   if (out.length < max && nq.length >= 4) {
     const glued = nq.replace(/ /g, '');
@@ -974,7 +964,7 @@ function pickTips(q, own, max = 4) {
     for (const x of all) { const c = words.filter(w => x.n.includes(w)).length; if (c * 2 >= words.length) (near[c] = near[c] || []).push(x.t); }
     near.reverse().forEach(l => l.slice(0, 20).forEach(put));
   }
-  return { list: out, good, sure };
+  return { list: out, good };
 }
 const isKaraoke = t => /karaok|カラオケ/i.test(t);
 function cacheGet(k) {
@@ -1105,7 +1095,7 @@ function createController(api, { isHost, people = false }) {
     </nav>
     <div class="pane on" data-p="search">
       <form class="searchrow" autocomplete="off">
-        ${isHost ? '' : '<span class="fw">'}<input class="field" type="search" placeholder="Songtitel eingeben …" aria-label="Song suchen" enterkeyhint="search"${!smart ? '' : ' autocorrect="off" autocapitalize="off" spellcheck="false"'}>${isHost ? '' : `<button class="mic" type="button" aria-label="Per Sprache suchen">${ico('mic')}</button></span>`}
+        <input class="field" type="search" placeholder="Songtitel eingeben …" aria-label="Song suchen" enterkeyhint="search"${!smart ? '' : ' autocorrect="off" autocapitalize="off" spellcheck="false"'}>
         <button class="btn" type="submit" aria-label="Suchen">${ico('search')}</button>
       </form>
       <div class="notice" id="notice" hidden></div>
@@ -1367,75 +1357,6 @@ function createController(api, { isHost, people = false }) {
       form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
     });
     document.addEventListener('click', e => { if (!box.hidden && !form.contains(e.target)) { box.dataset.off = 1; hideTips(); } });
-  }
-  // Sprachsuche am Gäste-Handy. iPhone: geht nur in Safari/Chrome, nicht vom Home-Bildschirm, und bleibt in manchen iOS-Versionen stumm.
-  // Darum gibt es immer den Hinweis auf das Mikrofon der Tastatur, das überall funktioniert.
-  // Browser können die Sprache nicht selbst erkennen, sie brauchen eine feste. Darum entscheidet die Liederliste: Passt das Gehörte
-  // zu keinem Lied, hört KaraPro von selbst in der zweiten Sprache noch einmal zu.
-  if (!isHost) {
-    const form = $('form', root), inp = $('form input', root), Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    // Vietnamesisch und die Sprache des Handys (Deutsch versteht auch englische Titel). Zuerst die, die zuletzt gepasst hat
-    const second = () => (LANG === 'de' || (LANG !== 'en' && /^de/i.test(navigator.language)) ? 'de-DE' : 'en-US');
-    const langs = () => (Number(LS.get('kc_vscore', 1)) >= 0 ? ['vi-VN', second()] : [second(), 'vi-VN']);
-    let rec = null, panel = null, wait = 0;
-    const close = () => {
-      clearTimeout(wait); if (panel) { panel.remove(); panel = null; }
-      const old = rec; rec = null; if (old) try { old.abort(); } catch {}
-    };
-    const open = (msg, live) => {
-      if (panel) panel.remove();
-      panel = document.createElement('div'); panel.className = 'voice'; panel.setAttribute('role', 'status');
-      panel.innerHTML = `<p>${msg}</p><button type="button">${live ? 'Abbrechen' : 'OK'}</button>`;
-      form.appendChild(panel);
-    };
-    const byKeyboard = why => { close(); open(why + ' Tippe ins Suchfeld und dann auf das Mikrofon auf deiner Tastatur.', false); };
-    const search = t => { close(); inp.value = t.slice(0, 120); form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); };
-    // before = was in der ersten Sprache gehört wurde, aber zu keinem Lied passt
-    const listen = (before = '') => {
-      const me2 = rec = new Rec(), mine = () => rec === me2, order = langs(), lang = order[before ? 1 : 0]; let done = false, heard = '';
-      const fail = why => { if (before) search(before); else byKeyboard(why); };
-      me2.lang = lang; me2.interimResults = true; me2.continuous = false; me2.maxAlternatives = 3;
-      const alive = ms => { clearTimeout(wait); wait = setTimeout(() => { if (!mine()) return; if (heard) finish([heard]); else fail('Dein Handy hat nichts gehört.'); }, ms); };
-      const finish = list => {
-        if (done || !mine()) return; done = true;
-        const c = list.map(t => t.replace(/[.!?…]+$/, '').trim()).filter(Boolean); if (!c.length) return;
-        // Mehrere Möglichkeiten gehört: die nehmen, die es als Lied gibt
-        const same = t => (TIPS.find(x => x.t.toLowerCase() === t.toLowerCase()) || {}).t, near = t => t.includes(' ') && tipBook.titles.get(' ' + searchNorm(t));
-        const first = f => { for (const t of c) { const x = f(t); if (x) return x; } return ''; };
-        const known = first(same) || first(near) || c.find(t => pickTips(t, []).sure);
-        if (known) { LS.set('kc_vscore', Math.max(-2, Math.min(2, Number(LS.get('kc_vscore', 1)) + (lang === 'vi-VN' ? 1 : -1)))); search(known); return; }
-        if (before) { search(before); return; }
-        // Passt zu keinem Lied: wahrscheinlich eine andere Sprache. Kurz warten, bis das Mikrofon wieder frei ist
-        close(); open('Noch nicht erkannt. Sag es bitte noch einmal.', true);
-        const now = panel; setTimeout(() => { if (panel === now) listen(c[0]); }, 350);
-      };
-      me2.onresult = e => {
-        if (!mine()) return;
-        const all = [...e.results], last = all[all.length - 1]; heard = all.map(x => x[0].transcript).join(' ').trim();
-        const p = $('p', panel); p.textContent = '„' + heard + '“'; p.setAttribute('data-notr', '');
-        if (last.isFinal) finish(all.length === 1 ? [...last].map(a => a.transcript) : [heard]); else alive(4000);
-      };
-      me2.onerror = e => {
-        if (!mine()) return;
-        if (e.error === 'not-allowed') fail('Das Mikrofon ist für diese Seite nicht erlaubt.');
-        else if (e.error === 'no-speech') fail('Dein Handy hat nichts gehört.');
-        else fail('Die Spracheingabe geht hier gerade nicht.');
-      };
-      me2.onend = () => { if (!mine() || done) return; if (heard) finish([heard]); else fail('Dein Handy hat nichts gehört.'); };
-      try { me2.start(); alive(before ? 7000 : 9000); } catch { fail('Die Spracheingabe geht hier gerade nicht.'); }
-    };
-    const start = () => {
-      close(); loadTips(); inp.blur();
-      if (!Rec || (STANDALONE && /iPhone|iPad|iPod/.test(navigator.userAgent))) { byKeyboard('Die Spracheingabe geht hier über die Tastatur.'); return; }
-      open('Ich höre zu. Sag den Songtitel oder den Sänger.', true); listen();
-    };
-    $('.mic', form).addEventListener('click', start);
-    form.addEventListener('click', e => {
-      if (e.target.closest('.voice button')) close();
-    });
-    inp.addEventListener('input', close); inp.addEventListener('focus', close);
-    document.addEventListener('visibilitychange', () => { if (document.hidden && rec) close(); });
-    document.addEventListener('click', e => { if (panel && e.target.isConnected && !form.contains(e.target)) close(); });
   }
   $('form', root).addEventListener('submit', async e => {
     e.preventDefault();
@@ -2956,8 +2877,6 @@ const I18N_RX = [
 ];
 Object.assign(I18N.en, {"Lautstärke merken": "Remember volume", "Lautstärke für diesen Song merken": "Remember volume for this song", "Lautstärke für diesen Song gemerkt": "Volume saved for this song", "Dieser Song startet beim nächsten Mal mit dieser Lautstärke": "Next time this song starts at this volume"});
 Object.assign(I18N.vi, {"Lautstärke merken": "Nhớ âm lượng", "Lautstärke für diesen Song merken": "Nhớ âm lượng cho bài này", "Lautstärke für diesen Song gemerkt": "Đã lưu âm lượng cho bài này", "Dieser Song startet beim nächsten Mal mit dieser Lautstärke": "Lần sau bài này sẽ phát với âm lượng này"});
-Object.assign(I18N.en, {"Per Sprache suchen": "Search by voice", "Noch nicht erkannt. Sag es bitte noch einmal.": "Didn't catch that yet. Please say it again.", "Ich höre zu. Sag den Songtitel oder den Sänger.": "Listening. Say the song title or the singer.", "Dein Handy hat nichts gehört. Tippe ins Suchfeld und dann auf das Mikrofon auf deiner Tastatur.": "Your phone didn't hear anything. Tap the search field, then the microphone on your keyboard.", "Das Mikrofon ist für diese Seite nicht erlaubt. Tippe ins Suchfeld und dann auf das Mikrofon auf deiner Tastatur.": "The microphone isn't allowed for this page. Tap the search field, then the microphone on your keyboard.", "Die Spracheingabe geht hier gerade nicht. Tippe ins Suchfeld und dann auf das Mikrofon auf deiner Tastatur.": "Voice input isn't working here right now. Tap the search field, then the microphone on your keyboard.", "Die Spracheingabe geht hier über die Tastatur. Tippe ins Suchfeld und dann auf das Mikrofon auf deiner Tastatur.": "Voice input works through the keyboard here. Tap the search field, then the microphone on your keyboard."});
-Object.assign(I18N.vi, {"Per Sprache suchen": "Tìm bằng giọng nói", "Noch nicht erkannt. Sag es bitte noch einmal.": "Chưa nhận ra. Vui lòng nói lại lần nữa.", "Ich höre zu. Sag den Songtitel oder den Sänger.": "Đang nghe. Hãy nói tên bài hát hoặc ca sĩ.", "Dein Handy hat nichts gehört. Tippe ins Suchfeld und dann auf das Mikrofon auf deiner Tastatur.": "Điện thoại không nghe thấy gì. Chạm vào ô tìm kiếm rồi bấm micro trên bàn phím.", "Das Mikrofon ist für diese Seite nicht erlaubt. Tippe ins Suchfeld und dann auf das Mikrofon auf deiner Tastatur.": "Trang này chưa được phép dùng micro. Chạm vào ô tìm kiếm rồi bấm micro trên bàn phím.", "Die Spracheingabe geht hier gerade nicht. Tippe ins Suchfeld und dann auf das Mikrofon auf deiner Tastatur.": "Hiện không nhập được bằng giọng nói ở đây. Chạm vào ô tìm kiếm rồi bấm micro trên bàn phím.", "Die Spracheingabe geht hier über die Tastatur. Tippe ins Suchfeld und dann auf das Mikrofon auf deiner Tastatur.": "Ở đây hãy nhập giọng nói qua bàn phím. Chạm vào ô tìm kiếm rồi bấm micro trên bàn phím."});
 Object.assign(I18N.en, {"Vorschläge": "Suggestions"});
 Object.assign(I18N.vi, {"Vorschläge": "Gợi ý"});
 Object.assign(I18N.en, {"Bei euch beliebt": "Popular with you", "Beliebte Songs zeigen": "Show popular songs"});
