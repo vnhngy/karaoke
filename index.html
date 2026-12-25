@@ -775,7 +775,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-26-2100';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-26-2200';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1016,7 +1016,7 @@ async function dropShorts(items) {
   return items.filter(v => shortBook.get(v.id) !== 1);
 }
 // Nur Karaoke (Vinh-Wunsch): „Karaoke“ im Titel oder die üblichen vietnamesischen Bezeichnungen dafür. Shorts, Vlogs und Reaktionen nicht
-const isKaraoke = t => (/karaok|カラオケ/i.test(t) || /\b(tone (nam|nu)|beat (chuan|goc))\b/.test(searchNorm(t))) && !/#shorts?\b|\b(shorts|reaction|vlog|challenge)\b/i.test(t);
+const isKaraoke = t => (/karao+k|カラオケ/i.test(t) || /\b(tone (nam|nu)|beat (chuan|goc))\b/.test(searchNorm(t))) && !/#shorts?\b|\b(shorts|reaction|vlog|challenge)\b/i.test(t);
 // Shorts erkennt man bei YouTube nur indirekt: Hochformat oder kürzer als 90 Sekunden (x = Antwort von videos.list mit VID_PARTS)
 const VID_PARTS = { part: 'statistics,contentDetails,player', maxWidth: 1000, maxHeight: 1000 };
 const isShort = x => {
@@ -1147,6 +1147,7 @@ const CAT_SEED = 'wTRjvjVge51X-ILJ4i22ew bqcG1rdt9LMwOJN4PyGTKg WEYgC77_ZlbDxStQ
 // Wunschkanäle: werden vor allen anderen und immer komplett geladen, auch wenn die Liste sonst voll ist
 const CAT_FIRST = [
   'UCWEYgC77_ZlbDxStQyzOwfA',   // Hiếu Organ
+  'UCNLL7oTcn3dOG6J5d9nmCrg',   // ACV Karaoke
 ];
 const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null };
 const catUsed = () => { const q = LS.get('kc_catq3', null); return q && q.d === quotaDay() ? q.u : 0; };
