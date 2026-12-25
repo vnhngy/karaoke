@@ -775,7 +775,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-26-1300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-26-1400';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -992,7 +992,12 @@ function pickTips(q, own, max = 4) {
 // Shorts sicher erkennen: oembed mit der Shorts-Adresse nennt bei Shorts Hochformat, sonst Querformat. Kostet kein Kontingent.
 // 401/403 = Einbetten verboten, läuft hier nicht. Ergebnis wird gemerkt (1 = nicht zeigen, 0 = in Ordnung)
 const shortBook = new Map(Object.entries(LS.get('kc_short', {})));
-async function shortCheck(id) {
+const shortBusy = new Map();   // läuft die Prüfung schon (Vorausprüfung), darauf warten statt doppelt fragen
+function shortCheck(id) {
+  if (!shortBusy.has(id)) shortBusy.set(id, shortAsk(id).finally(() => shortBusy.delete(id)));
+  return shortBusy.get(id);
+}
+async function shortAsk(id) {
   try {
     const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/shorts/' + id));
     if (r.status === 401 || r.status === 403) { if (!DESKTOP) shortBook.set(id, 1); return; }
@@ -1004,7 +1009,7 @@ async function dropShorts(items) {
   const todo = items.map(v => v.id).filter(id => !shortBook.has(id));
   if (todo.length) {
     let i = 0; const run = async () => { while (i < todo.length) await shortCheck(todo[i++]); };
-    await Promise.race([Promise.all(Array.from({ length: 12 }, run)), new Promise(res => setTimeout(res, 5000))]);
+    await Promise.race([Promise.all(Array.from({ length: 24 }, run)), new Promise(res => setTimeout(res, 5000))]);
     while (shortBook.size > 5000) shortBook.delete(shortBook.keys().next().value);
     LS.set('kc_short', Object.fromEntries(shortBook));
   }
@@ -1122,7 +1127,7 @@ async function ytSearchRun(q, page = '', guest = false) {
     token = j.nextPageToken || ''; pages++;
     if (!token) break;
   }
-  if (items.length) items = await addViews(items, key);
+  if (items.length) { dropShorts(items); items = await addViews(items, key); }   // Shorts-Prüfung läuft gleichzeitig, findSongs wartet darauf
   const out = { items, next: token, seen: 1 };
   if (items.length) { cacheSet(ck, out); const hk = LS.get('kc_hostkey', ''); if (hk) rpc('karapro_cache_put', { k: hk, q: ck, data: out }).catch(() => {}); }
   return out;
@@ -1722,6 +1727,8 @@ function startHost() {
     const hits = at < 0 ? [] : okHits(catSearch(q));
     // Erst nächste Stelle merken, dann Shorts herausnehmen: sonst verschieben sich die Seiten
     const top = await dropShorts(hits.slice(Math.max(at, 0), Math.max(at, 0) + CAT_PAGE));
+    // Nächste Seite schon im Hintergrund prüfen: dann geht „Mehr laden“ sofort
+    if (at >= 0) dropShorts(hits.slice(at + CAT_PAGE, at + 2 * CAT_PAGE));
     if (at > 0 || top.length >= 8) return { items: top, next: at + CAT_PAGE < hits.length ? 'cat:' + (at + CAT_PAGE) : CAT_YT };
     try {
       const r = await ytSearch(q, page === CAT_YT ? '' : page, guest), have = new Set(top.map(v => v.id));
