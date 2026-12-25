@@ -775,7 +775,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-0000';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-0100';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1027,8 +1027,12 @@ function cacheGet(k) {
   const c = LS.get('kc_cache', {}), e = c[k];
   return e && Date.now() - e.t < 25 * 864e5 ? e.v : null;
 }
-function cacheSet(k, v) {
-  const c = LS.get('kc_cache', {}); c[k] = { t: Date.now(), v };
+// Aus dem gemeinsamen Speicher: nur im Arbeitsspeicher und höchstens einen Tag, dort gilt schon dessen 30-Tage-Frist
+const sharedMemo = new Map();
+const memoGet = k => { const e = sharedMemo.get(k); return e && Date.now() - e.t < 864e5 ? e.v : null; };
+// t = wann die Daten von YouTube kamen. Beim erneuten Lesen darf die Frist nicht neu beginnen
+function cacheSet(k, v, t = Date.now()) {
+  const c = LS.get('kc_cache', {}); c[k] = { t, v };
   const keys = Object.keys(c).sort((a, b) => c[a].t - c[b].t);
   while (keys.length > 400) delete c[keys.shift()];
   LS.set('kc_cache', c);
@@ -1084,8 +1088,10 @@ async function ytSearchRun(q, page = '', guest = false) {
   const old = (DESKTOP ? 'd|' : '') + 'k|' + (/karaok/.test(norm) ? norm : norm + ' karaoke') + '|' + page;
   const vi = isViSearch(q), ck = vi ? 'vi|' + old : old;
   // Gemeinsamer Speicher aller KaraPro-Geräte: was schon jemand gesucht hat, kostet kein YouTube-Kontingent
+  let from = 0;   // Alter des Eintrags; 0 = kommt aus dem gemeinsamen Speicher
   const saved = async k => {
-    const hit = cacheGet(k); if (hit) return hit;
+    const hit = cacheGet(k); if (hit) { from = LS.get('kc_cache', {})[k]?.t || 0; return hit; }
+    from = 0; const m = memoGet(k); if (m) return m;
     try {
       const shared = await Promise.race([rpc('karapro_cache_get', { q: k }), new Promise(r => setTimeout(() => r(null), 2500))]);
       const si = shared && Array.isArray(shared.items) ? shared.items.map(cleanHit).filter(Boolean) : [];
@@ -1096,7 +1102,7 @@ async function ytSearchRun(q, page = '', guest = false) {
   let had = await saved(ck);
   // Frühere Suche ohne Sprach-Hinweis nur weiterverwenden, wenn wirklich passende Lieder dabei sind
   if (!had && vi) { const o = await saved(old); if (o && (page || matchResults(q, o.items, 1).items.length >= 5)) had = o; }
-  if (had) { if (had.items.some(v => !v.n) && !had.seen) { had.items = await addViews(had.items, key); had.seen = 1; } cacheSet(ck, had); return had; }
+  if (had) { if (had.items.some(v => !v.n) && !had.seen) { had.items = await addViews(had.items, key); had.seen = 1; } if (from) cacheSet(ck, had, from); else sharedMemo.set(ck, { t: Date.now(), v: had }); return had; }
   if (guest && !ytGuestBudget()) {
     const alt = page ? [] : await ytFallback(q);
     if (alt.length) return { items: alt, next: '' };
