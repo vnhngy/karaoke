@@ -778,7 +778,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-26-1700';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-26-1800';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1794,8 +1794,9 @@ function startHost() {
   if (!SS.get('kc_room_s')) { H.stats = {}; LS.set('kc_stats', {}); }
   let code = SS.get('kc_room_s') || genCode(); SS.set('kc_room_s', code);
   // „code“ ist der feste Raum im Hintergrund, er steht nirgends auf dem Bildschirm. Angezeigt wird jc, der Beitritts-Code:
-  // Er wechselt alle 5 Minuten. Wer schon drin ist, hängt am Raum und merkt davon nichts.
-  const JC_MS = 5 * 60e3;
+  // Er bleibt den ganzen Abend gleich und wird nur alle 30 Minuten beim Server bestätigt (der löscht Codes nach 2 Tagen).
+  // Einen neuen gibt es nur mit einem neuen Raum oder wenn der Server ihn schon anders vergeben hat.
+  const JC_MS = 30 * 60e3;
   let J = {}; try { J = JSON.parse(SS.get('kc_jc') || '{}') || {}; } catch {}
   if (J.room !== code) J = { room: code };
   let jc = J.c || '', jcBusy = false, jcToast = false;
@@ -1804,15 +1805,16 @@ function startHost() {
     jcBusy = true;
     const room = code; if (J.room !== room) J = { room };
     // Vorgemerkten Code behalten, bis der Server antwortet: ging nur die Antwort verloren, gilt er dort schon
-    if (!J.p) { do { J.p = genCode(); } while (J.p === room); } SS.set('kc_jc', JSON.stringify(J));
+    if (!J.p) J.p = J.c; if (!J.p) { do { J.p = genCode(); } while (J.p === room); } SS.set('kc_jc', JSON.stringify(J));
     try {
       const r = await rpc('karapro_set_code', { k, dev: LS.get('kc_devid', ''), room, code: J.p });
       if (room !== code) return;
       if (r && r.ok) {
-        J = { room, c: J.p, at: Date.now() }; jc = J.c; SS.set('kc_jc', JSON.stringify(J));
+        J = { room, c: J.p, at: Date.now() }; SS.set('kc_jc', JSON.stringify(J));
+        if (jc === J.c) return; jc = J.c;
         drawQR(); ctl.codeChanged(); broadcast();
         if (jcToast) { jcToast = false; toast('Neuer Raumcode: ' + jc); }
-      } else if (r && r.reason === 'taken') delete J.p;
+      } else if (r && r.reason === 'taken') { delete J.p; delete J.c; J.at = 0; }
     } catch {} finally { jcBusy = false; }
   }
   setInterval(() => { if (!jc || J.p || Date.now() - (J.at || 0) >= JC_MS) newJc(); }, 3000);
@@ -2700,7 +2702,7 @@ function startHost() {
 }
 
 /* ---------- Beitreten ---------- */
-// Beitritts-Codes wechseln alle 5 Minuten. Dieses Handy merkt sich 12 Stunden, zu welchem Raum ein Code gehörte:
+// Ein neuer Raum bekommt einen neuen Beitritts-Code. Dieses Handy merkt sich 12 Stunden, zu welchem Raum ein Code gehörte:
 // Wer schon drin war, kommt nach Neuladen oder Handysperre auch mit dem alten Code wieder in denselben Raum.
 function rememberRoom(c, room) {
   const m = LS.get('kc_rooms', {}); delete m[c]; m[c] = { r: room, t: Date.now() };
@@ -3107,7 +3109,7 @@ function buildRemote(code, key, net, pending, seen) {
       SS.set('kc_solo', '1'); net.close(); location.reload();
     };
   }
-  // Beitritts-Code kommt vom Gerät, das abspielt, und wechselt dort alle 5 Minuten: so zeigen beide immer denselben
+  // Beitritts-Code kommt vom Gerät, das abspielt: so zeigen beide immer denselben
   let jc = '';
   const setJc = c => {
     if (!c || c === jc) return; jc = c;
