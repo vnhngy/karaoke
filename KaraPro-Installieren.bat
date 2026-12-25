@@ -15,7 +15,7 @@ set "KDIR=%LocalAppData%\Karaoke"
 if not exist "%KDIR%" mkdir "%KDIR%"
 echo Lade KaraPro-Symbol ...
 rem Neuer Dateiname, damit Windows nicht das alte, zwischengespeicherte Symbol zeigt
-del /q "%KDIR%\karaoke.ico" "%KDIR%\karapro-3.ico" >nul 2>&1
+del /q "%KDIR%\karaoke.ico" "%KDIR%\karapro-2.ico" "%KDIR%\karapro-3.ico" >nul 2>&1
 curl.exe -s -L -o "%KDIR%\karapro-3.ico" "https://vnhngy.github.io/karaoke/karapro-windows.ico?v=3"
 if not exist "%KDIR%\karapro-3.ico" powershell -NoProfile -Command "try { Invoke-WebRequest -UseBasicParsing 'https://vnhngy.github.io/karaoke/karapro-windows.ico?v=3' -OutFile $env:KDIR'\karapro-3.ico' } catch {}"
 set "KICON=%KDIR%\karapro-3.ico"
