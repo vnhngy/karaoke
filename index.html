@@ -775,7 +775,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-26-2300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-0000';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1161,6 +1161,12 @@ const CAT_FIRST = [
   'UCfLzipK0VqoC9DXO_3yTdQA',   // Karaoke Thanh Hải
   'UCd6w2JTn1T5dgh7-bhyMrPQ',   // Karaoke Tuấn Kiệt
   'UCXmAsrwLhR2io0YS6xcD54A',   // Karaoke Đăng Khôi
+  'UCDOq8h5HFEqjpBL_XU1vOcw',   // Karaoke Nhạc Sống Thanh Ngân
+  'UC6Nt57rGOXa6ItyrsdngVrw',   // Nam Việt Karaoke
+  'UC85SNN7geoIRJ4oXxKxLduA',   // Karaoke Phi Long
+  'UCjfGYOad6x35r7rRPBTRWkQ',   // Karaoke Phong Ba Đình
+  'UCA8B5wn5qCFDRsFtVMFUXLQ',   // Karaoke Công Trình
+  'UCJWs_83R-fFUMHpt95tYdRg',   // Minh Đức Karaoke
 ];
 const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null };
 const catUsed = () => { const q = LS.get('kc_catq3', null); return q && q.d === quotaDay() ? q.u : 0; };
