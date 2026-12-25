@@ -775,7 +775,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-26-2000';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-26-2100';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1144,6 +1144,10 @@ const CAT_DAY = 9000, CAT_MAX = TV ? 50000 : 100000, CAT_FRESH = 25 * 864e5, CAT
 const CAT_FIND = ['karaoke', 'karaoke tiếng việt', 'karaoke nhạc sống tone nam nữ', 'karaoke version english songs', 'karaoke deutsch'];
 // Startkanäle (ohne „UC“ davor), damit die Liste auch bei verbrauchtem Suchlimit losläuft. Wer kaum Karaoke hat oder Einbetten verbietet, fliegt beim Laden raus
 const CAT_SEED = 'wTRjvjVge51X-ILJ4i22ew bqcG1rdt9LMwOJN4PyGTKg WEYgC77_ZlbDxStQyzOwfA Ik6z4gxI5ADYK7HmNiJvNg Jw1qyMF4m3ZIBWdhogkcsw G6nTGFxbG_9WLvuYM6VtKw BW8X07cld5Np-B2zk4WppQ NbFgUCJj2Ls6LVzBbL8fqA AHBMfOYOBJb7zCbK1bd-QA jHmG2W8VcqVBK6xMWvw2dA S4Q7GGXKdZW9uZ6YySe34Q ix9RqsouoE9RXf90XYXX4A io3oxf8xkBnmdOhf7sp4sg utZyApGOjqhOS-pp7yAj4Q zEav_eOAmp23-s_cqBDpbA PxDmJBnF04qaN_Jt5Qew_g LJCy5X1XZVTqakxLdYUfEQ fLzipK0VqoC9DXO_3yTdQA nA_FUm_xRWb5vDOASaXehg sQEBUYZjxSFNqC7bc-VqBg i-2SWwS0zvyO8tzp3JAC8w YAvNXNX-oLKulubAHvfvhQ 7eyB0dkDZlsp5lsLX9eWog IMP9AS5MlyBae2C82wtV4A S0jhgsHks_15pL1CdAKy8Q _kWPehuDez75F4NfQ35Jdw j8MrQPTFj08bCg_G0WLFVg IHb5RnsZ25Ot1TMI_7SDSA xY0UMsuwNbL04z5VBo6G6g 5KvbmLC1CKbMCSc65SN8bw YhvRG-qJJZpczG4zSdRv9A 6Wd5dqbxx-7fREMd-yI96Q l02mhLD9J0d6gzQoisBkwA V-mGn1GMLMJDLWibF7K6rw 01mixR4rFeXB8aGItf9fZw 1CV16YOnKxoVNiu1mkmUyg HnjyHQP7IooPGurb_S5A6w LibmOHbJSf1EAke-seSp8A uqkv3fn-ZKb7b2HAusbv6Q INdawVK6amv9VQOIgvqxxA ckZhO5A3YI0IYPoMuxIg8w athSGF4dpmAsDtPlKMvMbA YSFPZjo0y5SEBVbLXDRIdQ XmAsrwLhR2io0YS6xcD54A zt13PL_LDvJzC3lJYM6gMA 54hQ1m3XLWYvL0TG-1J_gA NLL7oTcn3dOG6J5d9nmCrg E8YBGnZOi76GDKkuOiNfJw DMqd03DRtcRcKCZgV-L39Q WLqO9ztz16a_Ko4YB9PnFQ MQzYwPk64SY9tipROg52iQ g7P82Xf6nThg3fDGsExR_A lcNOoATfSfoE3vGMm1zSig YoyJMIAbcQtZCi04rRfknQ RoAoGqqLuOIWztkcxUiYoA r5r3oBo5h_Uw9oMozy9r-g SFodA1vaoCqa6DFDASQiaQ E7jXFfxOwt5D8oovEo5taw GWt-bo-U-6gzQDnCN8rkKg HgXbgZYn1yKrweu9UHsA-Q yqXe9LxGxB8pRsbRMpIqSA vGYpmXfVvBJYv456Q1RM4A xH28XShIkxVqtzNZCCt4Zw wApywj96dAdTCfbup0VWNw PfyvGiN_OiJRg-swv9sFHg gyLte-rZgLrT8bEUSJ-jAQ DNYlYbvdvpW7-McTyCDJLg IFpFD-WQaVFYEE1aRTcr1w OvDN-TRD9tnltPsqcH8mtA xFoINrmEZxOgWMofuWsQcg Qm7k6xTFXAzD5tqgflWAwg bmR6-b5GYdnffgdIhmzHUg RwecqBmJxyT9dm2S_36owg YEwuzTizSdgd-EE2uSGSxw hLqQAuVRDRJW99cPW6Q6-w 8U4Yoo3w-v9aTtU4Py2tuA mmZ9wPFUp-v7U_jQEKnp4g -3rhOpK0QUbHPm45GX_TLA swFqXPBn8_6AvBfULn7YUw JqT2D4WZ2Cf93RqX6mWnxA feYPkKuC5dW4qqxr4Vm6gw d6w2JTn1T5dgh7-bhyMrPQ 5cq0iCTSq8i_32COLNoeZQ L2dcc_OrhQhnHLCynoSDwg TdLSO5B8zYfeig4yO72wsg OadOBz3ZFiRdOu1uxbMNzg Pr94gEP09WeEHl6z8KMtQw TdJPyL25MB7hkFH25PXIjA MW99X-NLlc0vJKvm3gzjTw oISHZnrIOn4SunyqjrRt4w Ju5ym-YLU9nRyR1E6MJNUg lnIMJEY47IAIzXcYyUEcEg mfihV8N7Zbl_CRgN3N0XGA K-8euks959nRaq7LeIcsFA _-GwfEXlYz-sBLU4EfLRPQ RAQsj0ihM4UAOnNCkdf8KQ SBYO8NPJoLYsBUg8lGYuIA rUDwrh3IBNZ2d-v4_KvgkQ X9bAaBLOV2hgf0vTx4e1pw 57kh1559KMQcVZEabtKwkQ XjeCC7vWqGFt8f-tsx6WRw bATJ2TC8uvyWpzNiXL69fQ HjoV4VAZS4-wz1fuGJy_3g ABNVtsR9z0QxSTvxRa1weg ch86gqSKotcxNW_jXpYeiQ ZlGHpoXO7EAq9WLelfbf5Q i0p86beE23SLUxldGJDiyw 1pxqfH3jkKC1LfV2n3cUJw WeswAMc5SVqjuUKgsYNG5Q elnP2sMytTQDIqjhjGvj8Q JcFQKxd81MY4QNpZ-GTDKA aE_6m6ga4fV98O0-QKx35g czPNyl3I3h8N4wK8-56VIg Q-OalJ5Cad7z3GgkHYXP1w VM7soBtqXNoVUWoJwy4XsQ pXHzHTmHkT4MsWUCn9RUQQ GRJSr_3d8nxQpD8Xd-aLBQ vAvejSBZFg8SY7HJrY6Bzw FMjTpaOFAwSvLsnG7iyJmg 89u8T2JjgjAo1G37dXLLWw rEhcIfKTg3VqVZP59nfI1Q ameh8UjSOBXmj8axXat8bA J91O39BkY63a9Pc-csXfvg 5O5BS9VzVlP4cvmXyju8cA Cj-vKwDIX1TizN8Bev9B9A Y_0l0AngUurGCwAqF4NkzA -c9Dpe_M3rmdZ1CTuaCGFw VU2CkMmB-MLSxy9nlOlE1g jTy63SkaYTJ5I1tJbGdYsA 5OYTi-o5eJBzL9yk_u46tg TQHT1Gj_D_Bc7P1REuMoAg vtLVf1qXFe_hmxlaB4Gh8Q rk8mp-ugqtAbjif6JARjlw MwfVWNRCZcxvvQBXrHclyg hmCLhJF1hx_TBlflBCXtGQ KRAGrBPMw4Mo1KEbqhycPQ dS8DKHNsJ2dsj9h7jPs9iA 26Axlr692sa0kW9zyTuf1Q d2EeIFyvtuucQzvE5k1Gwg kXlOeVdPJmrlmkglHu-u8A YR9lBJF3im-93kvY5mC4GA nZRbeKxkL6A8RLT_1wB4Eg J00gubgxmUh5xBgYcK4xGw TzeUZJesRAvw-zCBk9bldg JAA4bJziAHLXMbJe80yKpA kQsPtsNg9H9YcKyMvh0wVg -ObXTY0AZfutv2PZ206Euw Q6Pl5cI_eRNQEICp3aeYqw npJeP2rgtaF0wBF6b5iRNA kQU8BUaM4hFbVaw9kEj3LQ obC1I2dpGGsRAWNrissXbg cFxcmEtQFj_i-_oAioNg1Q F9pNGvap-Aak-uDc-K0HIA j7S40KeV1AHEz9CEGNJ34w XT7Zmz6RedH0JdjxGk8d_g aPwSXblS8F0owlKHGc6huw qnld-RPsbuMfnEqhcG4ukQ PnkD-cbSr5xRkKWmcBmpsg NOXS08aboL5HDxV4fIbzXA LwYQDd84GSWGhPjZ34WSXA GOcMgaaiZdFhuMDpTFcguA 6ZtAMuPdA13F5F1HhUSI7g YLYF4FQkHDZ410i2me2maw SQI3X0LQrmsRPqqjxkylvA ZjJerU5cbJuOv9cdOlMvCQ PZyR4Js9-BAGnZBA5e1fvg UKuq6C3ZsGrND44ozFsGhg buxhZRjVPur6UOqTtpjVIA 1jXa54sLu58LI-pWsbSlFg tcDLOAHTkdB-SSUDun_ouA vrU_v4lY4sVMYOcCU7wkgA Kxx-g6DL_oHwhoqlgOCmpA TJnbhbShSImUpf43W2ZuTw RLadMtoDuhwe-KnavBYbGg wQm5OUDPueNGxEc9NOegHg'.split(' ').map(x => 'UC' + x);
+// Wunschkanäle: werden vor allen anderen und immer komplett geladen, auch wenn die Liste sonst voll ist
+const CAT_FIRST = [
+  'UCWEYgC77_ZlbDxStQyzOwfA',   // Hiếu Organ
+];
 const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null };
 const catUsed = () => { const q = LS.get('kc_catq3', null); return q && q.d === quotaDay() ? q.u : 0; };
 const catSpend = n => LS.set('kc_catq3', { d: quotaDay(), u: catUsed() + n });
@@ -1222,7 +1226,8 @@ function catLearn(chans) {
   LS.set('kc_catnew', [...l].slice(-300));
 }
 async function catFind() {
-  const add = async l => { for (let i = 0; i < l.length; i += 50) { catSpend(1); await catAddChannels((await catApi('channels', { part: 'snippet,contentDetails,statistics', maxResults: 50, id: l.slice(i, i + 50).join(',') })).items); } };
+  const add = async (l, own) => { for (let i = 0; i < l.length; i += 50) { catSpend(1); await catAddChannels((await catApi('channels', { part: 'snippet,contentDetails,statistics', maxResults: 50, id: l.slice(i, i + 50).join(',') })).items, own); } };
+  if (LS.get('kc_catfirst', '') !== CAT_FIRST.join()) { await add(CAT_FIRST, true); LS.set('kc_catfirst', CAT_FIRST.join()); }
   if (LS.get('kc_catseed', '') !== CAT_SEED.length + CAT_SEED[0]) { await add(CAT_SEED); LS.set('kc_catseed', CAT_SEED.length + CAT_SEED[0]); }
   const learned = LS.get('kc_catnew', []).filter(id => !CAT.recs.has(id));
   if (learned.length) { await add(learned); LS.set('kc_catnew', LS.get('kc_catnew', []).filter(id => !learned.includes(id))); }
@@ -1260,7 +1265,7 @@ async function catRun() {
     await catLoad(); await catFind();
     while (catUsed() < CAT_DAY) {
       const size = r => (r.draft || r).raw, old = r => r.done && Date.now() - r.t > CAT_FRESH;
-      const todo = [...CAT.recs.values()].filter(r => !r.skip && (r.draft || old(r) || (!r.done && CAT.list.length < CAT_MAX))).sort((a, b) => b.own - a.own || size(a) - size(b));
+      const todo = [...CAT.recs.values()].filter(r => !r.skip && (r.draft || old(r) || (!r.done && (r.own || CAT.list.length < CAT_MAX)))).sort((a, b) => b.own - a.own || size(a) - size(b));
       const r = todo[0]; if (!r) break;
       if (old(r) && !r.draft) r.draft = { t: Date.now(), v: [], raw: 0, kar: 0, next: '', done: false };
       try { await catChunk(r); } catch (e) { if (!e.gone) throw e; r.skip = true; await catPut(r); }
