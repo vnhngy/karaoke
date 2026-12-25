@@ -775,7 +775,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-26-1200';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-26-1300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -988,6 +988,27 @@ function pickTips(q, own, max = 4) {
     near.reverse().forEach(l => l.slice(0, 20).forEach(put));
   }
   return { list: out, good };
+}
+// Shorts sicher erkennen: oembed mit der Shorts-Adresse nennt bei Shorts Hochformat, sonst Querformat. Kostet kein Kontingent.
+// 401/403 = Einbetten verboten, läuft hier nicht. Ergebnis wird gemerkt (1 = nicht zeigen, 0 = in Ordnung)
+const shortBook = new Map(Object.entries(LS.get('kc_short', {})));
+async function shortCheck(id) {
+  try {
+    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/shorts/' + id));
+    if (r.status === 401 || r.status === 403) { if (!DESKTOP) shortBook.set(id, 1); return; }
+    if (!r.ok) return;
+    const j = await r.json(); if (j.width && j.height) shortBook.set(id, +j.height > +j.width ? 1 : 0);
+  } catch {}
+}
+async function dropShorts(items) {
+  const todo = items.map(v => v.id).filter(id => !shortBook.has(id));
+  if (todo.length) {
+    let i = 0; const run = async () => { while (i < todo.length) await shortCheck(todo[i++]); };
+    await Promise.race([Promise.all(Array.from({ length: 12 }, run)), new Promise(res => setTimeout(res, 5000))]);
+    while (shortBook.size > 5000) shortBook.delete(shortBook.keys().next().value);
+    LS.set('kc_short', Object.fromEntries(shortBook));
+  }
+  return items.filter(v => shortBook.get(v.id) !== 1);
 }
 // Nur Karaoke (Vinh-Wunsch): „Karaoke“ im Titel oder die üblichen vietnamesischen Bezeichnungen dafür. Shorts, Vlogs und Reaktionen nicht
 const isKaraoke = t => (/karaok|カラオケ/i.test(t) || /\b(tone (nam|nu)|beat (chuan|goc))\b/.test(searchNorm(t))) && !/#shorts?\b|\b(shorts|reaction|vlog|challenge)\b/i.test(t);
@@ -1692,19 +1713,22 @@ function startHost() {
     if (H.stats[item.singer] > 0) { H.stats[item.singer]--; if (!H.stats[item.singer]) delete H.stats[item.singer]; LS.set('kc_stats', H.stats); }
     if (H.pop[id]) { if (--H.pop[id].c < 1) delete H.pop[id]; LS.set('kc_pop', H.pop); }
   }
-  const okHits = l => l.filter(v => !isBad(v.id));
+  const okHits = l => l.filter(v => !isBad(v.id) && shortBook.get(v.id) !== 1);
   const findSongs = async (q, page = '', guest) => {
     if (parseId(q)) return ytSearch(q, page, guest);
     // Zuerst in der eigenen Liederliste suchen. YouTube nur fragen, wenn dort zu wenig ist oder jemand mehr laden will
     const at = page === '' ? 0 : /^cat:\d+$/.test(page) ? +page.slice(4) : -1;
     if (page.startsWith('raw:')) page = '';   // Handy mit älterer Seite
     const hits = at < 0 ? [] : okHits(catSearch(q));
-    if (at > 0 || hits.length >= 8) return { items: hits.slice(at, at + CAT_PAGE), next: at + CAT_PAGE < hits.length ? 'cat:' + (at + CAT_PAGE) : CAT_YT };
+    // Erst nächste Stelle merken, dann Shorts herausnehmen: sonst verschieben sich die Seiten
+    const top = await dropShorts(hits.slice(Math.max(at, 0), Math.max(at, 0) + CAT_PAGE));
+    if (at > 0 || top.length >= 8) return { items: top, next: at + CAT_PAGE < hits.length ? 'cat:' + (at + CAT_PAGE) : CAT_YT };
     try {
-      const r = await ytSearch(q, page === CAT_YT ? '' : page, guest), have = new Set(hits.map(v => v.id));
-      return { ...r, items: [...hits, ...okHits(r.items).filter(v => !have.has(v.id))] };
-    } catch (e) { if (hits.length) return { items: hits, next: '' }; throw e; }
+      const r = await ytSearch(q, page === CAT_YT ? '' : page, guest), have = new Set(top.map(v => v.id));
+      return { ...r, items: [...top, ...await dropShorts(okHits(r.items).filter(v => !have.has(v.id)))] };
+    } catch (e) { if (top.length) return { items: top, next: '' }; throw e; }
   };
+  setTimeout(() => dropShorts(Object.values(H.pop).map(x => x.v)), 3000);   // auch „Bei euch beliebt“ ohne Shorts
   catLoad(); setTimeout(catRun, 5000); setInterval(catRun, 10 * 60e3);
   if (TV) { tvListen(null); setTimeout(tvYtHint, 1500); }
   const met = new Set();   // wer in diesem Raum schon begrüßt wurde (Handy war nur gesperrt oder WLAN kurz weg: kein neuer Hinweis)
@@ -1996,7 +2020,7 @@ function startHost() {
   }
 
   function snapshot() {
-    return { jc, hb: HB, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, gpause: PAUSE, gseek: GUEST_SEEK, pos: playPos(), vs: canSaveVol(), stk: stuck(), many: 1, qv, pick: 1, cat: [...catCount(), CAT.busy ? 1 : 0], pop: Object.values(H.pop).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
+    return { jc, hb: HB, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, gpause: PAUSE, gseek: GUEST_SEEK, pos: playPos(), vs: canSaveVol(), stk: stuck(), many: 1, qv, pick: 1, cat: [...catCount(), CAT.busy ? 1 : 0], pop: Object.values(H.pop).filter(x => shortBook.get(x.v.id) !== 1).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
   }
   /* Tablet-Fernbedienung: meldet sich mit dem KaraPro-Schlüssel an, danach darf sie alles steuern */
   function adminHello(from) {
