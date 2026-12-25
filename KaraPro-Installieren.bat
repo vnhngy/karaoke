@@ -15,10 +15,10 @@ set "KDIR=%LocalAppData%\Karaoke"
 if not exist "%KDIR%" mkdir "%KDIR%"
 echo Lade KaraPro-Symbol ...
 rem Neuer Dateiname, damit Windows nicht das alte, zwischengespeicherte Symbol zeigt
-del /q "%KDIR%\karaoke.ico" >nul 2>&1
-curl.exe -s -L -o "%KDIR%\karapro-2.ico" "https://vnhngy.github.io/karaoke/karaoke.ico?v=2"
-if not exist "%KDIR%\karapro-2.ico" powershell -NoProfile -Command "try { Invoke-WebRequest -UseBasicParsing 'https://vnhngy.github.io/karaoke/karaoke.ico?v=2' -OutFile $env:KDIR'\karapro-2.ico' } catch {}"
-set "KICON=%KDIR%\karapro-2.ico"
+del /q "%KDIR%\karaoke.ico" "%KDIR%\karapro-3.ico" >nul 2>&1
+curl.exe -s -L -o "%KDIR%\karapro-3.ico" "https://vnhngy.github.io/karaoke/karapro-windows.ico?v=3"
+if not exist "%KDIR%\karapro-3.ico" powershell -NoProfile -Command "try { Invoke-WebRequest -UseBasicParsing 'https://vnhngy.github.io/karaoke/karapro-windows.ico?v=3' -OutFile $env:KDIR'\karapro-3.ico' } catch {}"
+set "KICON=%KDIR%\karapro-3.ico"
 if not exist "%KICON%" set "KICON=%CH%"
 set "KARGS=--app=https://vnhngy.github.io/karaoke/?app=1 --user-data-dir="%LocalAppData%\KaraokeChrome" --autoplay-policy=no-user-gesture-required --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --window-size=1440,880 --start-fullscreen"
 echo Lege Verknuepfungen an ...
