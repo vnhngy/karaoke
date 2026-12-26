@@ -278,7 +278,6 @@ body:has(.topbar) .langchip.fab,body:has(.ghead) .langchip.fab{display:none}
 @media (prefers-reduced-motion:reduce){.announce,.announce *{animation-duration:.01s!important;animation-delay:0s!important}}
 /* Ausblenden auch bei „Animationen aus“ in Windows weich lassen (reines Verblassen, keine Bewegung) */
 /* Niedriger Bildschirm ohne Vollbild (Mi Box 960×540): alles vom Countdown muss in die kleine Bühne passen */
-@media (max-height:640px){.stage:not(:fullscreen) #ov-count{padding:44px 12px 6px;gap:3px}.stage:not(:fullscreen) .cdwho{font-size:26px}.stage:not(:fullscreen) .cdsong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stage:not(:fullscreen) .cdring{width:64px;margin-top:2px;flex:none}.stage:not(:fullscreen) .cdnum{font-size:25px}}
 @media (prefers-reduced-motion:reduce){.stage.countdown #ov-count{animation:ov-in .5s ease-out both!important}.announce.out{animation:an-fade 1.2s ease-in-out both!important}.ov-fade{animation:ov-fade 1.2s ease-in-out 3s both!important}}
 @keyframes an-fade{to{opacity:0}}
 
@@ -763,6 +762,16 @@ dialog select.field{font-family:var(--body)}
 .searchrow .btn:hover,.dbrow .btn:hover{background:#22c55e;color:#000}
 .srcsw button[aria-pressed=true],.song.now,.guest #remote.nx,.pk-o.end{background:#11301c}
 .guest .tabs{background:#1d2420}
+/* ---------- Countdown (Vinh-Wunsch 26.12.): Name und Lied groß in der Mitte. --u = 1 % der Bühnenhöhe, Schriftgrößen setzt cdFit ---------- */
+#ov-count,.ov-fade{--u:7px;padding:calc(var(--u)*3) 0;gap:0;overflow:hidden;isolation:isolate}
+.cdkick{font:600 calc(var(--u)*4.4)/1.2 var(--body);color:var(--gt)}
+.cdwho{width:90%;max-width:none;line-height:1.12;letter-spacing:-.035em;margin:calc(var(--u)*1) 0 calc(var(--u)*1.5)}
+.cdsong{width:84%;max-width:none;line-height:1.25;font-weight:500;overflow-wrap:anywhere;text-wrap:balance}
+.cdring{width:calc(var(--u)*25);margin-top:calc(var(--u)*4.5);flex:none}
+.cdnum{font-size:calc(var(--u)*11.5);font-weight:700}
+.cdring circle{stroke-width:7}
+/* Raum-Schild im Countdown in der Ecke, damit es den Text auf kleinen Bildschirmen nicht berührt */
+.stage.countdown .codebar{left:10px;transform:none}
 </style>
 </head>
 <body>
@@ -2560,7 +2569,7 @@ function startHost() {
           <button class="btn startbtn" id="b-start" type="button">Session starten</button>
         </div>
         <div class="overlay" id="ov-count">
-          <div class="hintline">Mach dich bereit</div>
+          <div class="cdkick">Mach dich bereit</div>
           <div class="cdwho" id="cd-who"></div>
           <div class="cdsong" id="cd-title"></div>
           <div class="cdring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="cd-bg" cx="50" cy="50" r="46"/><circle class="cd-fg" id="cd-ring" cx="50" cy="50" r="46"/></svg><div class="cdnum" id="cd-num">10</div></div>
@@ -3066,7 +3075,7 @@ function startHost() {
     if (H.status === 'countdown') { const oc = $('#ov-count'), st = $('#stage');
       if (oc && st && !TV) { st.querySelectorAll('.ov-fade').forEach(x => x.remove());
         const f = oc.cloneNode(true); f.removeAttribute('id'); f.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); f.classList.add('ov-fade'); f.style.display = 'flex';
-        f.querySelector('.cdring')?.remove(); const k = f.querySelector('.hintline'); if (k) k.textContent = 'Jetzt singt';
+        f.querySelector('.cdring')?.remove(); const k = f.querySelector('.cdkick'); if (k) k.textContent = 'Jetzt singt';
         st.appendChild(f); setTimeout(() => f.remove(), 4400); } }
     songVol(H.current.video.id);
     H.status = 'playing'; H.countdown = 0; broadcast();
@@ -3156,6 +3165,19 @@ function startHost() {
     if (!ringRaf) ringRaf = requestAnimationFrame(ringFrame);
   }
   function ringStop() { if (ringRaf) cancelAnimationFrame(ringRaf); ringRaf = 0; const r = $('#cd-ring'); if (r) r.style.strokeDashoffset = '0'; }
+  // Countdown-Bild: alle Größen richten sich nach der Bühne. Der Name so groß wie möglich in einer Zeile, sehr lange Namen in zwei
+  let cdKey = '';
+  function cdFit(c) {
+    const st = $('#stage'), W = st.clientWidth, Hh = st.clientHeight, who = $('#cd-who'), song = $('#cd-title'), key = [c.qid, c.singer, W, Hh, document.fonts?.status].join();
+    if (key === cdKey || !W || !Hh) return; cdKey = key;
+    const u = Math.min(Hh, W * .5625) / 100;
+    $('#ov-count').style.setProperty('--u', u + 'px');
+    const fit = (el, max, min, lines, lh) => { for (let f = max; ; f -= .5) { el.style.fontSize = f * u + 'px'; if (f <= min || (el.scrollWidth <= el.clientWidth + 1 && el.offsetHeight <= f * u * lh * lines + 2)) return; } };
+    who.style.whiteSpace = 'nowrap'; fit(who, 25, 13, 1, 1.12);
+    if (who.scrollWidth > who.clientWidth + 1) { who.style.whiteSpace = ''; fit(who, 13, 8, 2, 1.12); }
+    fit(song, 8, 5, 2, 1.25);
+  }
+  new ResizeObserver(() => { if (H.status === 'countdown' && H.current) cdFit(H.current); }).observe($('#stage'));
   let awayArm = '', awayT = 0;
   function renderStage(s) {
     const st = $('#stage');
@@ -3164,10 +3186,10 @@ function startHost() {
     $('#users-chip').textContent = s.n + (s.n === 1 ? ' verbunden' : ' verbunden');
     const c = s.current;
     if (s.status !== 'countdown') ringStop();
-    if (s.status === 'countdown' && c) upcard(c, 'count', s.countdown, Math.max(H.cd, s.countdown, 1));
-    else if (!(s.status === 'playing' && upSoonGen === playGen && H.queue[0])) upHide();
+    // Im Countdown steht der Name nur einmal, groß auf der Bühne (keine Karte oben, kein Name im Raum-Schild)
+    if (!(s.status === 'playing' && upSoonGen === playGen && H.queue[0])) upHide();
     if (s.status === 'countdown' && c) {
-      $('#cd-who').textContent = c.singer; $('#cd-num').textContent = s.countdown; $('#cd-title').textContent = c.video.title;
+      $('#cd-who').textContent = c.singer; $('#cd-num').textContent = s.countdown; $('#cd-title').textContent = listTitle(c.video.title); cdFit(c);
       ringRun(s.countdown, Math.max(H.cd, s.countdown, 1));
     }
     $('#now-t').textContent = c ? c.video.title : !H.started && s.queue.length ? `${s.queue.length} ${s.queue.length === 1 ? 'Song wartet' : 'Songs warten'} auf den Start` : 'Noch nichts in der Warteschlange';
@@ -3176,7 +3198,7 @@ function startHost() {
     { const bb = $('#b-brk'), on = !!c && s.status !== 'idle'; bb.hidden = !(on && (H.started || H.brk)); bb.textContent = H.brk ? 'Pause aufheben' : 'Pause nach diesem Song'; bb.classList.toggle('on', H.brk); }
     { const no = s.status === 'idle' || !othersWait(c, s.queue); $('#b-away').hidden = no; $('.nowbar').parentElement.classList.toggle('two', !no); } $('#b-away').classList.toggle('armed', !!c && awayArm === c.qid);
     $('#b-vsave').hidden = !canSaveVol();
-    { const cs = $('#cb-singer'); cs.hidden = !(c && (s.status === 'playing' || s.status === 'countdown')); if (c) cs.textContent = '♪ ' + c.singer; }
+    { const cs = $('#cb-singer'); cs.hidden = !(c && s.status === 'playing'); if (c) cs.textContent = '♪ ' + c.singer; }
     $('#now-s').textContent = c ? `${c.singer} singt${s.queue.length ? ' · danach ' + s.queue[0].singer : ''}` : 'Scannt den QR-Code und sucht euch Songs aus.';
     { const no = !maySkip(), b = $('#b-skip'); b.disabled = no; b.classList.toggle('off', no); }
     { const pp = $('#b-pp'), lb = s.status === 'countdown' ? 'Jetzt starten' : s.status === 'paused' ? 'Weiter' : 'Pause';
