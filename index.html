@@ -733,6 +733,20 @@ dialog select.field{font-family:var(--body)}
 .jp-code,.qwhen{color:var(--gt)!important}
 .pk-o.end{border-color:#3c7a5b}
 .field:focus{border-color:#3f7d5e}
+/* ---------- Grün „Tief“ (Vinh-Wahl 26.12.): satt und dunkel, weiße Schrift, nichts leuchtet. Gilt vor den Farben im Block „App-Look“ ---------- */
+:root{--s1:#0c1210;--s2:#18221d;--s3:#22312a;--muted:rgba(255,255,255,.78);--accent:#0f9a61;--accent-ink:#fff;--grad:#0f9a61;--soft:#0b6b45;--softt:#fff;--gt:#3cc98a}
+.logo-t b,.g-who b{color:var(--gt)}
+.song .a [data-a=sing]:hover,.searchrow .btn:hover,.dbrow .btn:hover{background:#0d7d50;color:#fff}
+.srcsw button{color:#fff}.srcsw button[aria-pressed=true]{background:#0e3325;color:#fff}
+.song.now{background:#0e3325}
+.guest #remote{background:var(--s2)}.guest #remote.nx{background:#0e3325}
+.guest #remote .btn.sm:not(#r-pause){background:rgba(0,0,0,.38)}
+.guest .tabs{background:#1b2621}
+.guest .tab[aria-selected=true]{background:var(--soft);color:#fff}
+.guest .tabs .tab{color:rgba(255,255,255,.82)}
+.badge,.tab[aria-selected=true] .badge,.guest .tab[aria-selected=true] .badge{background:#fff;color:#07130d}
+.pk-o.end{background:#0e3325;border-color:var(--accent)}
+.field:focus{border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -952,7 +966,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-2000';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-2100';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
