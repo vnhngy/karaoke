@@ -721,6 +721,14 @@ dialog select.field{font-family:var(--body)}
   body:has(.guest) #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
   .guest.typing .ctl{padding-bottom:0}
 }
+/* Tablet: Knöpfe so groß, dass der Finger nicht den daneben trifft (z. B. Löschen statt Pfeil). Titel darüber über die volle Breite */
+@media (pointer:coarse){
+  .rctl .song.q .icon-btn.sm{width:42px;height:42px}.rctl .song.q .icon-btn.sm .i{width:18px;height:18px}
+  .rctl .song .a{gap:8px}.rctl .song .a .btn.sm,.rg .btn.sm,.rctl .person .btn.sm{min-height:42px}
+  .rctl .song.q:not(.now){grid-template-areas:"p i t t" "p i n a";row-gap:2px}
+  .rctl .song.q:not(.now) .m{display:contents}.rctl .song.q:not(.now) .pos{grid-area:p}.rctl .song.q:not(.now) img{grid-area:i}
+  .rctl .song.q:not(.now) .m b{grid-area:t;align-self:end}.rctl .song.q:not(.now) .m :is(.singer,.qwhen){grid-area:n;justify-self:start;align-self:center;margin-top:0}.rctl .song.q:not(.now) .a{grid-area:a}
+}
 @media (max-width:900px) and (max-height:480px){
   .guest .ctl{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
   .guest .tabs{height:48px;border-radius:18px;padding:4px;bottom:calc(6px + env(safe-area-inset-bottom))}
@@ -982,7 +990,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-0300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-0400';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
