@@ -643,11 +643,12 @@ dialog select.field{font-family:var(--body)}
 #r-brk:has(+ #r-away[hidden]){grid-column:1/-1}
 @media (pointer:coarse){.qhint{display:none}}
 /* ---------- App-Look (Vinh-Wahl 26.12.): gefüllte Flächen, kräftige grüne Knöpfe, große Songbilder, am Handy Reiter unten. Zum Zurückwechseln: diesen Block löschen ---------- */
-:root{--s1:#0b1410;--s2:#13211a;--s3:#1b3026}
+:root{--s1:#0a100d;--s2:#121b17;--s3:#1a2822;--accent:#57a880;--accent-ink:#04120b;--grad:#57a880;--soft:#1c3d2e;--softt:#d3e8dc;--gt:#7dbb9b}
+/* Vinh 26.12.: Grün gedämpft, nichts leuchtet. --accent = Hauptknopf, --soft = oft wiederholte Knöpfe, --gt = grüne Schrift */
 .stage{border:0;border-radius:24px}
 .overlay{background:var(--s1)}
 .bigcode{font-size:clamp(56px,6vw,116px);letter-spacing:.02em}
-.steps li::before{background:var(--accent);color:#03180c;border:0;font-weight:700}
+.steps li::before{background:var(--soft);color:var(--softt);border:0;font-weight:700}
 .g-names span,.chip{background:var(--s2);border:0}
 .cdwho{color:#fff;font-size:clamp(44px,7.4vw,110px);letter-spacing:-.04em}
 .cdring .cd-bg{stroke:var(--s3)}.cdring circle{stroke-width:8}
@@ -660,22 +661,21 @@ dialog select.field{font-family:var(--body)}
 /* Spieler unten: schwebende Leiste mit rundem grünen Knopf */
 .nowbar{background:var(--s1);border:0;border-radius:24px;padding:14px 18px}
 .nowbar .t b{font-size:18px;letter-spacing:-.01em}
-#b-pp:not(.off){background:var(--accent);color:#03180c;border:0;width:52px;height:52px}
+#b-pp:not(.off){background:var(--accent);color:var(--accent-ink);border:0;width:52px;height:52px}
 /* Knöpfe gefüllt statt umrandet */
 .btn:not(.ghost){background:var(--accent);box-shadow:none}
 .btn.ghost,.icon-btn,.remote .btn.sm:not(#r-pause){background:var(--s2);border:0}
 .btn.ghost:hover,.icon-btn:hover{background:var(--s3)}
 .field{background:var(--s2);border:2px solid transparent;border-radius:16px}
 .field:focus{background:var(--s2);border-color:var(--accent)}
-.searchrow .btn,.dbrow .btn{background:var(--accent);color:#03180c;border:0;border-radius:16px}
-.song .a [data-a=sing]{background:var(--accent);color:#03180c;border:0}
-.song .a [data-a=sing]:hover{background:#5cf2a6;color:#03180c}
+.searchrow .btn,.dbrow .btn{background:var(--soft);color:var(--softt);border:0;border-radius:16px}
+.song .a [data-a=sing]{background:var(--soft);color:var(--softt);border:0}
+.song .a [data-a=sing]:hover,.searchrow .btn:hover,.dbrow .btn:hover{background:#25503c;color:#fff}
 .tabs{background:var(--s2);border:0;border-radius:18px;padding:5px}
 .tabs .tab{border-radius:14px;min-height:42px}
-.tab[aria-selected=true]{background:var(--accent);color:#03180c}
-.tab[aria-selected=true] .badge{background:#03180c;color:#7dffb9}
+.tab[aria-selected=true]{background:var(--soft);color:#fff}
 .srcsw button{background:var(--s2);border:0;border-radius:12px;min-height:38px;color:rgba(255,255,255,.8)}
-.srcsw button[aria-pressed=true]{background:var(--s3);color:#7dffb9}
+.srcsw button[aria-pressed=true]{background:var(--s3);color:var(--gt)}
 /* große Songbilder, keine Trennlinien */
 .song{border:0;padding:9px 8px;border-radius:18px}
 .song img{border-radius:12px;box-shadow:none}
@@ -686,7 +686,7 @@ dialog select.field{font-family:var(--body)}
 }
 .song .m b{font-size:15.5px;letter-spacing:-.01em}
 .song.now{background:var(--s3);border:0;border-radius:22px;padding:12px;margin-bottom:12px}
-.song .m .singer{background:none;color:#5cf2a6;padding:0;font-weight:700}
+.song .m .singer{background:none;color:var(--gt);padding:0;font-weight:700}
 /* Handy: Reiter unten wie in bekannten Apps, mit Zeichen */
 @media (max-width:900px){
  .guest .ctl{position:relative;padding-bottom:calc(82px + env(safe-area-inset-bottom))}
@@ -696,11 +696,11 @@ dialog select.field{font-family:var(--body)}
  .guest .tab[data-t=search]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E")}
  .guest .tab[data-t=queue]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h9'/%3E%3C/svg%3E")}
  .guest .tab[data-t=join]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='8' r='4'/%3E%3Cpath d='M3 20c0-4 3-6 7-6 1.5 0 3 .3 4 1M18 13v7M14.5 16.5h7'/%3E%3C/svg%3E")}
- .guest .tab[aria-selected=true]{background:var(--s3);color:#5cf2a6}
- .guest .tab[aria-selected=true] .badge{background:var(--accent);color:#03180c}
+ .guest .tab[aria-selected=true]{background:var(--s3);color:var(--gt)}
+ .guest .tab[aria-selected=true] .badge{background:var(--accent);color:var(--accent-ink)}
  .guest .tabs .tab .badge{top:4px;right:calc(50% - 24px)}
  .guest #remote{background:var(--s3);border:0;border-radius:22px;padding:14px}
- .guest #remote.nx{background:#0f3a25}
+ .guest #remote.nx{background:#15291f}
  .guest #remote .btn.sm:not(#r-pause){background:rgba(0,0,0,.35)}
  .ghead{border:0}
 }
@@ -726,8 +726,13 @@ dialog select.field{font-family:var(--body)}
 .rg{background:var(--s2);border:0}.rg .btn.ghost{background:var(--s3)}
 .person{border:0}.person .pav{background:var(--s2);border:0}
 .pk-o{background:var(--s2);border:2px solid transparent}
-.pk-o.end{background:#0f3a25;border-color:var(--accent)}
+.pk-o.end{background:#15291f;border-color:var(--accent)}
 .tips,.tips button{background:var(--s2)}
+.dot.ok{box-shadow:none}
+#remote .rt b{color:var(--gt)}#remote .rt .gn{color:var(--text)}
+.jp-code,.qwhen{color:var(--gt)!important}
+.pk-o.end{border-color:#3c7a5b}
+.field:focus{border-color:#3f7d5e}
 </style>
 </head>
 <body>
@@ -947,7 +952,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-1900';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-2000';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
