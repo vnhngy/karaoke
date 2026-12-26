@@ -273,6 +273,8 @@ body:has(.topbar) .langchip.fab,body:has(.ghead) .langchip.fab{display:none}
 @keyframes an-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.announce,.announce *{animation-duration:.01s!important;animation-delay:0s!important}}
 /* Ausblenden auch bei „Animationen aus“ in Windows weich lassen (reines Verblassen, keine Bewegung) */
+/* Niedriger Bildschirm ohne Vollbild (Mi Box 960×540): alles vom Countdown muss in die kleine Bühne passen */
+@media (max-height:640px){.stage:not(:fullscreen) #ov-count{padding:44px 12px 6px;gap:3px}.stage:not(:fullscreen) .cdwho{font-size:26px}.stage:not(:fullscreen) .cdsong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stage:not(:fullscreen) .cdring{width:64px;margin-top:2px;flex:none}.stage:not(:fullscreen) .cdnum{font-size:25px}}
 @media (prefers-reduced-motion:reduce){.stage.countdown #ov-count{animation:ov-in .5s ease-out both!important}.announce.out{animation:an-fade 1.2s ease-in-out both!important}.ov-fade{animation:ov-fade 1.2s ease-in-out 3s both!important}}
 @keyframes an-fade{to{opacity:0}}
 
@@ -861,7 +863,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-1810';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-1900';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1369,15 +1371,15 @@ const CAT_MORE = [
 // Alle weiteren vietnamesischen, englischen und deutschen Karaoke-Kanäle, die wir gefunden haben (Kennung⇥Name). In dieser Reihenfolge wird geladen: Deutsch (wenige), dann die größten. Eigene Datei, damit die Handys sie nicht mitladen.
 // Nur für den Laptop, die TV-Box ist mit ihren 50.000 Liedern schon voll. Nach jeder Änderung an der Datei l= hochzählen
 const CAT_LIST = 'kanaele.txt?l=3';
-const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null, own: new Map(), kp: '0.0' };
+const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null, own: new Map(), kp: '0.0', ok: false, load: 0, wait: new Map() };   // ok = Liste vollständig eingelesen, load = 1 beim Einlesen, wait = Kanal macht Ärger, bis wann auslassen
 const catUsed = () => { const q = LS.get('kc_catq3', null); return q && q.d === quotaDay() ? q.u : 0; };
 const catSpend = n => LS.set('kc_catq3', { d: quotaDay(), u: catUsed() + n });
 const CAT_VER = 2;   // hochzählen, wenn alle Kanäle neu geprüft werden sollen
 let catDbP = null;
 const catDb = () => catDbP = catDbP || new Promise((res, rej) => {
   const r = indexedDB.open('kc_cat', 1); r.onupgradeneeded = () => r.result.createObjectStore('ch', { keyPath: 'id' });
-  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-});
+  r.onsuccess = () => { r.result.onclose = () => { catDbP = null; }; res(r.result); }; r.onerror = () => rej(r.error);
+}).catch(e => { catDbP = null; throw e; });   // Speicher war kurz nicht erreichbar: beim nächsten Mal neu öffnen
 const catStore = async (mode, fn) => { const tx = (await catDb()).transaction('ch', mode), rq = fn(tx.objectStore('ch'));
   return new Promise((res, rej) => { tx.oncomplete = () => res(rq.result); tx.onerror = tx.onabort = () => rej(tx.error); }); };
 const catPut = r => catStore('readwrite', s => s.put(r));
@@ -1468,6 +1470,7 @@ function catSwap(r, rows) {
 }
 function catLoad() {
   return CAT.ready = CAT.ready || (async () => {
+    CAT.load = 1;
     // In Päckchen lesen und gleich einsortieren: die ersten Lieder sind sofort findbar, und die Seite bleibt bedienbar
     const pause = () => new Promise(res => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); res(); }; c.port2.postMessage(0); });
     let last = '', t0 = performance.now(); const fresh = [];
@@ -1481,7 +1484,7 @@ function catLoad() {
         else CAT.own = new Map(r.s.map(x => [x[0], x]));
         kpMark(); continue;
       }
-      if (Date.now() - r.t > CAT_OLD) { Object.assign(r, { v: [], raw: 0, next: '', done: false, t: Date.now() }, r.draft || {}, { draft: null }); await catPut(r); }
+      if (Date.now() - r.t > CAT_OLD) { Object.assign(r, { v: [], raw: 0, next: '', done: false, t: Date.now() }, r.draft && Date.now() - r.draft.t < CAT_OLD ? r.draft : {}, { draft: null }); await catPut(r); }
       // Ältere Liste (noch mit Shorts): Titel sofort filtern, Videos im Hintergrund neu prüfen
       if (r.ver !== CAT_VER) { Object.assign(r, { ver: CAT_VER, skip: false, done: true, v: r.v.filter(x => isKaraoke(x[1])), draft: { t: Date.now(), v: [], raw: 0, kar: 0, next: '', done: false } }); await catPut(r); }
       CAT.recs.set(r.id, r);
@@ -1489,10 +1492,10 @@ function catLoad() {
       if (!r.skip) for (let i = 0; i < r.v.length; i += 1000) { catIndex(r, r.v.slice(i, i + 1000)); if (performance.now() - t0 > 25) { await pause(); t0 = performance.now(); } }
      }
     }
-    kpIndex(CAT.own.values());
+    kpIndex(CAT.own.values()); CAT.ok = true;
     // Neu berechnete Suchtexte in Ruhe speichern
     setTimeout(async () => { try { for (const r of fresh) { await catPut(r); await pause(); } } catch {} }, 3000);
-  })().catch(() => {});
+  })().catch(() => { CAT.ready = null; }).finally(() => { CAT.load = 0; });   // nicht lesbar: später nochmal versuchen
 }
 // Alle Wörter müssen im Titel oder Kanal vorkommen. Tippfehler und Unbekanntes übernimmt danach die normale YouTube-Suche
 function catSearch(q) {
@@ -1501,7 +1504,20 @@ function catSearch(q) {
   if (!words.length) return [];
   const keys = words.map(w => /^[a-z0-9]+$/.test(w) ? ' ' + w : w);
   const cand = CAT.list.filter(e => keys.every(w => e.k.includes(w))).sort((a, b) => b.n - a.n).slice(0, 2000).map(({ id, title, channel, n }) => ({ id, title, channel, n }));
-  const hits = matchResults(q, cand, 1).items;
+  let hits = matchResults(q, cand, 1).items;
+  // Nichts gefunden: auch zusammengeschrieben („mtp“ = „M-TP“) und mit kleinem Tippfehler suchen, höchstens ein Wort darf abweichen
+  if (!hits.length) {
+    const pick = (l, may, tier) => {
+      const near = CAT.list.filter(e => { let miss = 0; for (const x of l) if (!x.test(e.k) && ++miss > may) return false; return true; });
+      return matchResults(q, near.sort((a, b) => b.n - a.n).slice(0, 2000).map(({ id, title, channel, n }) => ({ id, title, channel, n })), tier).items;
+    };
+    const same = i => ({ test: k => k.includes(keys[i]) }), abc = w => /^[a-z]{3,20}$/.test(w), glue = w => [...w].join(' ?');
+    hits = pick(words.map((w, i) => abc(w) ? new RegExp(' ' + glue(w)) : same(i)), words.length > 1 ? 1 : 0, 2);
+    // Mehrere Wörter vertippt oder nur ein Wort eingegeben: ähnliche Wörter aus der großen Liederliste probieren
+    if (!hits.length && tipBook.words.length) hits = pick(words.map((w, i) => {
+      const l = abc(w) && w.length > 3 ? tipBook.words.filter(v => nearWord(w, v)).slice(0, 40) : []; return l.length ? new RegExp(' (?:' + [w, ...l].join('|') + ')') : same(i);
+    }), 0, 2);
+  }
   CAT.last = { q, hits }; return hits;
 }
 const soonOver = t => /rateLimit|per minute/i.test(t);
@@ -1510,7 +1526,7 @@ async function catApi(path, p) {
   if (r.ok) return j || {};
   const why = j?.error?.errors?.[0]?.reason || '', e = new Error(j?.error?.message || 'YouTube antwortet nicht.');
   // „zu viele pro Minute“ ist nur eine kurze Bremse und kein Tageslimit: beim nächsten Durchlauf geht es weiter
-  e.quota = /quota/i.test(why + e.message) && !soonOver(why + e.message); e.gone = r.status === 404; throw e;
+  e.quota = /quota/i.test(why + e.message) && !soonOver(why + e.message); e.gone = r.status === 404; e.soon = soonOver(why + e.message); e.status = r.status; throw e;
 }
 async function catAddChannels(items, own, rank) {
   let n = 0;
@@ -1539,6 +1555,8 @@ function catLearn(chans) {
   LS.set('kc_catnew', [...l].slice(-300));
 }
 async function catFind() {
+  // Browser hat die Liste gelöscht (Speicher voll), die Merker aber nicht: alle Kanäle neu eintragen
+  if (!CAT.recs.size) ['kc_catfirst', 'kc_catmore', 'kc_catlist', 'kc_catseed'].forEach(k => LS.set(k, ''));
   const add = async (l, own, rank) => { for (let i = 0; i < l.length; i += 50) { catSpend(1); await catAddChannels((await catApi('channels', { part: 'snippet,contentDetails,statistics', maxResults: 50, id: l.slice(i, i + 50).join(',') })).items, own, rank); } };
   if (LS.get('kc_catfirst', '') !== CAT_FIRST.join()) { await add(CAT_FIRST, true); LS.set('kc_catfirst', CAT_FIRST.join()); }
   if (LS.get('kc_catmore', '') !== CAT_MORE.join()) { await add(CAT_MORE, !TV); LS.set('kc_catmore', CAT_MORE.join()); }
@@ -1560,6 +1578,8 @@ async function catFind() {
 async function catChunk(r) {
   const d = r.draft || r, fresh = [];
   if (!d.raw && !d.next) d.t = Date.now();   // die 30 Tage zählen ab dem ersten Laden, nicht ab dem Eintragen: so werden nie alle Kanäle am selben Tag alt
+  let err = null;   // Fehler mittendrin (Limit voll, WLAN weg): das schon Geholte trotzdem behalten, sonst fehlen diese Lieder für immer
+  try {
   for (let p = 0; p < 10 && !d.done && catUsed() < CAT_DAY; p++) {
     catSpend(2);
     const j = await catApi('playlistItems', { part: 'snippet', maxResults: 50, playlistId: r.up, ...(d.next ? { pageToken: d.next } : {}) });
@@ -1573,21 +1593,31 @@ async function catChunk(r) {
     if (!r.own && d.raw >= 100 && (d.kar < d.raw * 0.3 || (d.ok || 0) < d.kar * 0.1)) { r.skip = true; catSwap(r, []); r.draft = null; await catPut(r); return; }   // kein Karaoke-Kanal oder fast alles gesperrt (z. B. Sing King)
     await new Promise(res => setTimeout(res, 100));
   }
+  } catch (e) { if (!fresh.length) throw e; err = e; }
   d.v.push(...fresh);
   if (r.draft && d.done) { catSwap(r, d.v); Object.assign(r, d, { draft: null }); }
   else if (!r.draft) { if (r.v.length === fresh.length) r.kv = CAT_KV; catIndex(r, fresh); }
-  await catPut(r);
+  await catPut(r); if (err) throw err;
 }
 async function catRun() {
   if (CAT.busy || !LS.get('kc_key', '') || !window.indexedDB) return; CAT.busy = true;
   const work = async () => {
-    await catLoad(); await kpRefresh().catch(e => { if (e.quota) throw e; }); await catFind();
+    await catLoad(); if (!CAT.ok) return;   // Liste nicht lesbar: nichts darüber schreiben
+    await kpRefresh().catch(e => { if (e.quota) throw e; }); await catFind().catch(e => { if (e.quota) throw e; });
+    navigator.storage?.persist?.().catch(() => {});   // Browser soll die Liste bei wenig Platz nicht löschen
+    let fails = 0;
     while (catUsed() < CAT_DAY) {
       const size = r => (r.draft || r).raw, old = r => r.done && Date.now() - r.t > CAT_FRESH;
-      const todo = [...CAT.recs.values()].filter(r => !r.skip && (r.draft || old(r) || (!r.done && (r.own || CAT.list.length < CAT_MAX)))).sort((a, b) => b.own - a.own || size(a) - size(b) || (a.p || 0) - (b.p || 0));
+      const todo = [...CAT.recs.values()].filter(r => !r.skip && !(CAT.wait.get(r.id) > Date.now()) && (r.draft || old(r) || (!r.done && (r.own || CAT.list.length < CAT_MAX)))).sort((a, b) => b.own - a.own || size(a) - size(b) || (a.p || 0) - (b.p || 0));
       const r = todo[0]; if (!r) break;
       if (old(r) && !r.draft) r.draft = { t: Date.now(), v: [], raw: 0, kar: 0, next: '', done: false };
-      try { await catChunk(r); } catch (e) { if (!e.gone) throw e; r.skip = true; await catPut(r); }
+      try { await catChunk(r); fails = 0; }
+      catch (e) {
+        if (e.gone) { r.skip = true; await catPut(r); continue; }
+        if (e.quota || e.soon || !e.status) throw e;
+        // Nur dieser Kanal geht nicht (gesperrt, Störung): eine Stunde auslassen, damit er nicht alle anderen aufhält
+        CAT.wait.set(r.id, Date.now() + 36e5); if (++fails >= 3) throw e;
+      }
     }
   };
   try { if (navigator.locks) await navigator.locks.request('kc_cat', { ifAvailable: true }, l => l ? work() : catLoad()); else await work(); }
@@ -1596,7 +1626,8 @@ async function catRun() {
 }
 const catCount = () => { let n = 0; for (const r of CAT.recs.values()) if (!r.skip && r.v.length) n++; return [CAT.list.length, n]; };
 const catText = ([n, c]) => `Eigene Liederliste: ${n} Lieder aus ${c} Kanälen. Suchen darin kosten nichts.`;
-const catInfo = () => catText(catCount());
+const catLoadText = 'Die Datenbank wird gerade geladen. Gleich sind alle Lieder da.';
+const catInfo = () => CAT.load ? catLoadText : catText(catCount());
 
 /* ---------- Liederliste als Excel-Datei ----------
    Eine .xlsx ist ein ZIP mit XML darin. Entsteht in kleinen Stücken und wird gleich gepackt: so bleibt der Laptop auch bei
@@ -1798,7 +1829,7 @@ function createController(api, { isHost, people = false }) {
   const db = { q: '', items: [], next: '', v: null, n: 0, on: true, pk: '', err: '' };
   const popKey = () => (state.pop || []).slice(0, 5).map(v => v.id).join();
   const dbInfo = () => {
-    const cat = Array.isArray(state.cat) ? Math.max(0, Math.round(+state.cat[0]) || 0) : 0, info = $('#db-info', root), t = state.kp && cat ? `${cat} Lieder. Suchen kostet hier nichts.` : '';
+    const cat = Array.isArray(state.cat) ? Math.max(0, Math.round(+state.cat[0]) || 0) : 0, info = $('#db-info', root), t = state.kp && state.cat?.[3] ? catLoadText : state.kp && cat ? `${cat} Lieder. Suchen kostet hier nichts.` : '';
     if (info.dataset.t !== t) { info.dataset.t = t; info.textContent = t; }
   };
   const renderDb = () => {
@@ -1825,8 +1856,10 @@ function createController(api, { isHost, people = false }) {
     renderDb();
   };
   // Neuer Stand vom Raum: nur nachladen, wenn wirklich ein Lied dazukam
+  let dbWait = false;
   const dbState = () => {
     if (!state.kp) { renderDb(); return; }
+    { const w = !!state.cat?.[3]; if (dbWait && !w && (db.err || db.q)) { dbWait = false; loadDb(); return; } dbWait = w; }   // fertig eingelesen: Suche von eben nachholen
     dbInfo(); if (db.v === null ? !db.err && !$('#db .skel', root) : !db.q && !db.err && db.v !== state.kp) openDb();
     else if (!db.q && db.v !== null && !db.err && db.pk !== popKey()) renderDb();
   };
@@ -2250,8 +2283,11 @@ function startHost() {
   const findSongs = async (q, page = '', guest) => {
     // Reiter „KaraPro Datenbank“: nur eigene Lieder, fragt nie YouTube
     if (/^kp:\d+$/.test(page)) {
-      await catLoad(); const at = +page.slice(3);
+      // Wird die Liste gerade eingelesen, nicht länger warten als das Handy (15 s): dann mit dem suchen, was schon da ist
+      await Promise.race([catLoad(), new Promise(res => setTimeout(res, 8000))]); const at = +page.slice(3);
+      if (q.trim() && !tipBook.words.length && !catSearch(q).length) { await Promise.race([loadTips(), new Promise(res => setTimeout(res, 4000))]); CAT.last = null; }   // für Tippfehler, lädt nur bei Bedarf
       const l = okHits(q.trim() ? catSearch(q) : kpRows().sort((a, b) => b[5] - a[5]).map(([id, title, n, channel]) => ({ id, title, channel, n })));
+      if (CAT.load && !l.length) throw new Error(catLoadText);
       return { items: q.trim() ? await dropShorts(l.slice(at, at + CAT_PAGE)) : l.slice(at, at + CAT_PAGE), next: at + CAT_PAGE < l.length ? 'kp:' + (at + CAT_PAGE) : '' };
     }
     if (parseId(q)) return ytSearch(q, page, guest);
@@ -2569,7 +2605,7 @@ function startHost() {
   }
 
   function snapshot() {
-    return { jc, hb: HB, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, gpause: PAUSE, gseek: GUEST_SEEK, pos: playPos(), vs: canSaveVol(), stk: stuck(), many: 1, away: 1, qv, pick: 1, cat: [...catCount(), CAT.busy ? 1 : 0], kp: CAT.kp, pop: Object.values(H.pop).filter(x => shortBook.get(x.v.id) !== 1).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
+    return { jc, hb: HB, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, gpause: PAUSE, gseek: GUEST_SEEK, pos: playPos(), vs: canSaveVol(), stk: stuck(), many: 1, away: 1, qv, pick: 1, cat: [...catCount(), CAT.busy ? 1 : 0, CAT.load], kp: CAT.kp, pop: Object.values(H.pop).filter(x => shortBook.get(x.v.id) !== 1).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
   }
   /* Tablet-Fernbedienung: meldet sich mit dem KaraPro-Schlüssel an, danach darf sie alles steuern */
   function adminHello(from) {
@@ -3067,7 +3103,8 @@ function startHost() {
     if (!H.started) return;
     H.brk = true; H.started = false; toast('Nach diesem Song ist Pause.'); broadcast();
   }
-  function startSession() { if (H.started) return; H.started = true; H.brk = false; unlockAudio(); startNext(); }
+  function startSession() { if (H.started) return; if (H.brk && H.current && H.status !== 'idle') { toggleBreak(); return; }   // Lied läuft noch: nur die geplante Pause aufheben, nichts abbrechen
+    H.started = true; H.brk = false; unlockAudio(); startNext(); }
   $('#b-brk').onclick = toggleBreak;
   // Fortschrittsleiste: zeigt, wie weit der Song ist; ziehen oder klicken springt an die Stelle
   const fmtT = x => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
@@ -3114,6 +3151,7 @@ function startHost() {
     $('#s-cat').textContent = catInfo(); $('#s-catmsg').textContent = '';
     dlg.showModal(); ytState();
   };
+  setInterval(() => { if (dlg.open) { const t = catInfo(), e = $('#s-cat'); if (e.dataset.t !== t) { e.dataset.t = t; e.textContent = t; } } }, 1000);
   $('#s-catadd').onclick = async () => {
     const i = $('#s-catch'), m = $('#s-catmsg'), b = $('#s-catadd'); if (!i.value.trim()) return;
     if (!LS.get('kc_key', '')) { m.textContent = 'Trag zuerst oben deinen YouTube-Schlüssel ein.'; return; }
@@ -3150,7 +3188,7 @@ function startHost() {
   dlg.addEventListener('close', () => {
     if (dlg.returnValue !== 'ok') return;
     me.name = $('#s-name').value.trim(); LS.set('kc_name', me.name);
-    LS.set('kc_key', $('#s-key').value.trim());
+    { const k = $('#s-key').value.trim(); if (k !== LS.get('kc_key', '')) { LS.set('kc_key', k); LS.set('kc_catq3', null); CAT.wait.clear(); catRun(); } }   // neuer Schlüssel: Liederliste gleich weiterladen
     H.fair = $('#s-fair').checked; LS.set('kc_fair', H.fair);
     H.cd = +$('#s-cd').value; LS.set('kc_cd', H.cd);
     { const pv = $('#s-pin').value.trim(); if (pv) sha(pv).then(h => LS.set('kc_pin', h)); }
@@ -3700,15 +3738,15 @@ function buildRemote(code, key, net, pending, seen) {
   const render = () => {
     const c = st.current, live = !!c && st.status !== 'idle';
     $('#r-stat').textContent = st.status === 'countdown' ? `Startet gleich (${st.countdown})` : st.status === 'paused' ? 'Pausiert' : live ? 'Läuft gerade' : st.brk ? 'Kurze Pause' : !st.started ? 'Session noch nicht gestartet' : 'Bereit';
-    $('#r-title').textContent = c ? c.video.title : 'Noch nichts in der Warteschlange';
+    $('#r-title').textContent = c ? c.video.title : !st.started && st.queue.length ? `${st.queue.length} ${st.queue.length === 1 ? 'Song wartet' : 'Songs warten'} auf den Start` : 'Noch nichts in der Warteschlange';
     // Liederliste des Geräts, das abspielt. Ohne Angabe läuft dort noch eine ältere Version
     if (st.hb) { const l = Array.isArray(st.cat) ? st.cat.map(x => Math.max(0, Math.round(+x) || 0)) : null;
-      $('#r-catbox').hidden = false; $('#r-cat').textContent = l ? catText(l) : 'Das Gerät, das abspielt, hat noch die alte Version. Öffne KaraPro dort neu.';
-      $('#r-cat2').textContent = !l ? '' : !st.ks ? 'Dort fehlt der YouTube-Schlüssel.' : l[2] ? 'Wird gerade geladen …' : ''; }
+      $('#r-catbox').hidden = false; $('#r-cat').textContent = l ? l[3] ? catLoadText : catText(l) : 'Das Gerät, das abspielt, hat noch die alte Version. Öffne KaraPro dort neu.';
+      $('#r-cat2').textContent = !l ? '' : !st.ks ? 'Dort fehlt der YouTube-Schlüssel.' : l[2] && !l[3] ? 'Wird gerade geladen …' : ''; }
     $('#r-singer').textContent = c ? '♪ ' + c.singer : '';
     $('#r-pp').textContent = st.status === 'paused' ? 'Weiter' : st.status === 'countdown' ? 'Jetzt starten' : 'Pause';
     { const no = live && PAUSE !== 'all' && c.uid !== me.nid; $('#r-pp').disabled = !live || no; $('#r-pp').classList.toggle('off', no); } { const no = c ? HOST_DEL !== 'all' && !st.stk && c.uid !== me.nid : !st.queue.length; $('#r-skip').disabled = no; $('#r-skip').classList.toggle('off', no); }
-    const sb = $('#r-start'); sb.hidden = !!st.started; sb.textContent = (st.brk ? 'Weiter singen' : 'Session starten') + (st.queue.length ? ` (${st.queue.length} ${st.queue.length === 1 ? 'Song' : 'Songs'})` : '');
+    const sb = $('#r-start'); sb.hidden = !!st.started || live; sb.textContent = (st.brk ? 'Weiter singen' : 'Session starten') + (st.queue.length ? ` (${st.queue.length} ${st.queue.length === 1 ? 'Song' : 'Songs'})` : '');
     const bb = $('#r-brk'); bb.hidden = !(live && (st.started || st.brk)); bb.textContent = st.brk ? 'Pause aufheben' : 'Pause nach diesem Song';
     $('#r-away').hidden = !(st.away && live && othersWait(c, st.queue)); $('#r-away').classList.toggle('armed', live && awayArm === c.qid);
     $('#r-seekrow').hidden = !(live && st.status !== 'countdown' && pos.d > 0);
@@ -3855,6 +3893,8 @@ Object.assign(I18N.vi, {"Die Warteschlange ist voll.": "Hàng chờ đã đầy.
 I18N_RX.push([/^Eigene Liederliste: (\d+) Lieder aus (\d+) Kanälen\. Suchen darin kosten nichts\.$/, { en: 'Own song list: $1 songs from $2 channels. Searching it is free.', vi: 'Danh sách riêng: $1 bài từ $2 kênh. Tìm trong đó không tốn lượt.' }]);
 Object.assign(I18N.en, {"Als Excel-Datei speichern": "Save as Excel file", "Die Datenbank ist noch leer.": "The database is still empty.", "Die Excel-Datei konnte nicht erstellt werden.": "The Excel file could not be created.", "Titel": "Title", "Kanal": "Channel", "Aufrufe": "Views", "Link": "Link", "Gäste": "Guests", "Wo suchen?": "Where to search?", "Auf YouTube suchen …": "Search YouTube …", "Dieses Lied auf YouTube suchen?": "Search for this song on YouTube?", "In der KaraPro Datenbank suchen": "Search the KaraPro database", "KaraPro Datenbank": "KaraPro database", "In der Datenbank suchen …": "Search the database …", "In der Datenbank suchen": "Search the database", "Von YouTube dazugekommen": "Added from YouTube", "Treffer": "Results", "Noch nicht verfügbar": "Not available yet", "Noch nicht in der Datenbank": "Not in the database yet", "Such das Lied auf YouTube. Sobald es abgespielt wird, kommt es automatisch hier hinein.": "Search for the song on YouTube. Once it is played, it is added here automatically.", "Auf YouTube suchen": "Search YouTube", "Noch nichts von YouTube dazugekommen": "Nothing added from YouTube yet", "Wird ein Lied aus der YouTube-Suche abgespielt, erscheint es hier automatisch. Oben kannst du die ganze Datenbank durchsuchen.": "When a song from the YouTube search is played, it appears here automatically. You can search the whole database above."});
 Object.assign(I18N.vi, {"Als Excel-Datei speichern": "Lưu thành file Excel", "Die Datenbank ist noch leer.": "Kho nhạc còn trống.", "Die Excel-Datei konnte nicht erstellt werden.": "Không tạo được file Excel.", "Titel": "Tên bài", "Kanal": "Kênh", "Aufrufe": "Lượt xem", "Link": "Liên kết", "Gäste": "Khách", "Wo suchen?": "Tìm ở đâu?", "Auf YouTube suchen …": "Tìm trên YouTube …", "Dieses Lied auf YouTube suchen?": "Tìm bài này trên YouTube?", "In der KaraPro Datenbank suchen": "Tìm trong kho nhạc KaraPro", "KaraPro Datenbank": "Kho nhạc KaraPro", "In der Datenbank suchen …": "Tìm trong kho nhạc …", "In der Datenbank suchen": "Tìm trong kho nhạc", "Von YouTube dazugekommen": "Mới thêm từ YouTube", "Treffer": "Kết quả", "Noch nicht verfügbar": "Chưa dùng được", "Noch nicht in der Datenbank": "Chưa có trong kho nhạc", "Such das Lied auf YouTube. Sobald es abgespielt wird, kommt es automatisch hier hinein.": "Hãy tìm bài hát trên YouTube. Khi bài được phát, nó sẽ tự động được thêm vào đây.", "Auf YouTube suchen": "Tìm trên YouTube", "Noch nichts von YouTube dazugekommen": "Chưa có bài nào từ YouTube", "Wird ein Lied aus der YouTube-Suche abgespielt, erscheint es hier automatisch. Oben kannst du die ganze Datenbank durchsuchen.": "Khi một bài từ YouTube được phát, nó sẽ tự động xuất hiện ở đây. Bạn có thể tìm trong toàn bộ kho nhạc ở trên."});
+Object.assign(I18N.en, {"Die Datenbank wird gerade geladen. Gleich sind alle Lieder da.": "The database is loading. All songs will be there in a moment."});
+Object.assign(I18N.vi, {"Die Datenbank wird gerade geladen. Gleich sind alle Lieder da.": "Đang tải kho nhạc. Lát nữa sẽ có đủ tất cả bài hát."});
 I18N_RX.push([/^(\d+) Lieder\. Suchen kostet hier nichts\.$/, { en: '$1 songs. Searching here is free.', vi: '$1 bài. Tìm ở đây không tốn lượt.' }]);
 I18N_RX.push([/^Excel-Datei mit (\d+) Liedern ist fertig\.$/, { en: 'Excel file with $1 songs is ready.', vi: 'File Excel với $1 bài đã xong.' }], [/^Excel-Datei wird erstellt … (\d+) %$/, { en: 'Creating Excel file … $1 %', vi: 'Đang tạo file Excel … $1 %' }], [/^Excel-Datei mit (\d+) Liedern gespeichert\. Sie liegt bei deinen Downloads\.$/, { en: 'Excel file with $1 songs saved. It is in your downloads.', vi: 'Đã lưu file Excel với $1 bài. File nằm trong mục Tải xuống.' }]);
 Object.assign(I18N.en, {"Welche Lieder zeigen?": "Which songs to show?", "Alle Lieder": "All songs", "Meine Lieder": "My songs", "Du bist als Nächstes dran": "You're up next", "Du hast noch kein Lied in der Warteschlange": "You have no song in the queue yet", "Such dir ein Lied aus und tippe auf „Singen“.": "Pick a song and tap “Sing”.", "Lied aussuchen": "Pick a song", "Neues Handy": "New phone", "Vom alten Handy holen": "Get from old phone", "Titel wird geladen …": "Loading title …", "Bei YouTube nicht gefunden": "Not found on YouTube", "Dieses Lied gibt es bei YouTube nicht mehr.": "This song is no longer on YouTube.", "Der Titel wird noch geladen. Versuch es gleich nochmal.": "The title is still loading. Try again in a moment.", "Diese Favoriten hast du schon alle.": "You already have all of these favorites.", "1 Favorit übernommen": "1 favorite added", "1 Favorit ist da. Er wartet im Raum unter „Meine Playlist“.": "1 favorite is here. You'll find it in the room under “My playlist”.", "Favoriten mitnehmen": "Take your favorites with you", "Scanne diesen Code mit der Kamera vom neuen Handy.": "Scan this code with the new phone's camera.", "QR-Code mit deinen Favoriten": "QR code with your favorites", "Nächster Code": "Next code", "Für die weiteren Codes am neuen Handy: „Meine Playlist“, „Neues Handy“, „Vom alten Handy holen“.": "For the other codes on the new phone: “My playlist”, “New phone”, “Get from old phone”.", "Lieber als Link schicken": "Send as a link instead", "Auf diesem Handy bleiben deine Favoriten auch.": "Your favorites also stay on this phone.", "Am alten Handy: „Meine Playlist“, dann „Neues Handy“. Halte die Kamera auf den Code dort.": "On the old phone: “My playlist”, then “New phone”. Point the camera at the code there.", "Das ist kein Favoriten-Code.": "This is not a favorites code.", "Kamera nicht verfügbar. Schick die Favoriten vom alten Handy als Link.": "Camera not available. Send the favorites from the old phone as a link.", "Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder schick die Favoriten als Link.": "Camera access not allowed. Allow the camera in the settings or send the favorites as a link."});
