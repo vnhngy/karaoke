@@ -602,7 +602,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 }
 /* niedrige Laptop-Bildschirme: nichts wird oben oder unten abgeschnitten, auch nicht mit vielen Gästen oder in der Pause */
 @media (min-width:901px) and (max-height:780px){
-  .qrwrap canvas{width:clamp(150px,29vh,220px)}
+  .qrwrap canvas{width:clamp(150px,calc(50vh - 125px),250px)}
   .qrcol{width:clamp(220px,34vh,260px);gap:8px}
   .overlay{padding:12px 24px;gap:8px}
   .startbtn{margin-top:clamp(4px,calc((100vh - 600px)*.15),20px);padding-block:11px}
