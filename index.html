@@ -770,7 +770,7 @@ dialog select.field{font-family:var(--body)}
 .searchrow .btn:hover,.dbrow .btn:hover{background:#22c55e;color:#000}
 .srcsw button[aria-pressed=true],.song.now,.guest #remote.nx,.pk-o.end{background:#11301c}
 .guest .tabs{background:#1d2420}
-/* ---------- Countdown (Vinh-Wunsch 26.12.): Name und Lied groß in der Mitte. --u = 1 % der Bühnenhöhe, Schriftgrößen setzt cdFit ---------- */
+/* ---------- Countdown (von Vinh freigegeben 26.12.): Name und Lied groß in der Mitte. --u = 1 % der Bühnenhöhe, Schriftgrößen setzt cdFit ---------- */
 #ov-count,.ov-fade{--u:7px;padding:calc(var(--u)*3) 0;gap:0;overflow:hidden;isolation:isolate}
 .cdkick{font:600 calc(var(--u)*4.4)/1.2 var(--body);color:var(--gt)}
 .cdwho{width:90%;max-width:none;line-height:1.12;letter-spacing:-.035em;margin:calc(var(--u)*1) 0 calc(var(--u)*1.5)}
@@ -999,7 +999,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-0400';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-0500';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
