@@ -999,7 +999,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-0500';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-0600';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1536,7 +1536,7 @@ const CAT_MORE = [
 ];
 // Alle weiteren vietnamesischen, englischen und deutschen Karaoke-Kanäle, die wir gefunden haben (Kennung⇥Name). In dieser Reihenfolge wird geladen: Deutsch (wenige), dann die größten. Eigene Datei, damit die Handys sie nicht mitladen.
 // Nur für den Laptop, die TV-Box ist mit ihren 50.000 Liedern schon voll. Nach jeder Änderung an der Datei l= hochzählen
-const CAT_LIST = 'kanaele.txt?l=3';
+const CAT_LIST = 'kanaele.txt?l=4';
 const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null, own: new Map(), kp: '0.0', ok: false, load: 0, wait: new Map() };   // ok = Liste vollständig eingelesen, load = 1 beim Einlesen, wait = Kanal macht Ärger, bis wann auslassen
 const catUsed = () => { const q = LS.get('kc_catq3', null); return q && q.d === quotaDay() ? q.u : 0; };
 const catSpend = n => LS.set('kc_catq3', { d: quotaDay(), u: catUsed() + n });
