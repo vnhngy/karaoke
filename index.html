@@ -1007,7 +1007,10 @@ function watchVersion(onNew, first = 3000) {
   const check = async () => { if (done || document.visibilityState !== 'visible') return;
     try {
       const u = location.pathname + '?v=' + Date.now();
-      if (tag && (await fetch(u, { method: 'HEAD', cache: 'no-store' })).headers.get('etag') === tag) return;
+      const hd = (await fetch(u, { method: 'HEAD', cache: 'no-store' })).headers;
+      if (tag && hd.get('etag') === tag) return;
+      // Beim ersten Mal: Diese Seite ist genauso alt wie die im Netz, also schon die neueste (sonst lädt jeder Start die Seite doppelt)
+      if (!tag && hd.get('etag') && Date.parse(hd.get('last-modified')) === Date.parse(document.lastModified)) { tag = hd.get('etag'); return; }
       const r = await fetch(u, { cache: 'no-store' }), m = (await r.text()).match(/const APP_V = '([^']+)'/);
       if (!m || done) return;
       tag = r.headers.get('etag') || '';
@@ -2971,7 +2974,7 @@ function startHost() {
     H.current = H.queue.shift();
     // Erster Song der Session startet sofort, ohne Countdown (TV-Box: mit Countdown, damit das Video vorladen kann)
     if (H.cd <= 0 || (!H.playedAny && !TV)) { H.playedAny = true; playCurrent(); return; }
-    H.playedAny = true; H.status = 'countdown'; H.countdown = H.cd; broadcast(); if (TV) preload(playGen);
+    H.playedAny = true; H.status = 'countdown'; H.countdown = H.cd; broadcast(); preload(playGen);
     cdTimer = setInterval(() => { H.countdown--; if (H.countdown <= 0) { clearInterval(cdTimer); playCurrent(); } else draw(); }, 1000);   // Handys und Tablet zählen selbst herunter
   }
   // Sänger ist nicht da: sein Song kommt ans Ende, dran ist der nächste Song von jemand anderem. Verloren geht nichts.
@@ -2987,11 +2990,14 @@ function startHost() {
     startNext();
   }
   let playGen = 0, posGen = -1;
-  // TV-Box: Video schon während des Countdowns stumm laden und am Anfang anhalten
+  // Video schon während des Countdowns stumm laden und am Anfang anhalten: danach geht es sofort los
   let pre = null;
+  // Stumm nur für das Vorladen. Gemerkt, damit der Ton auch nach einem Neuladen mittendrin sicher wiederkommt; wer selbst im Video stumm schaltet, bleibt stumm
+  const hush = () => { if (TV || !player.isMuted?.()) { SS.set('kc_hush', '1'); player.mute(); } };
+  const unhush = () => { if (TV || SS.get('kc_hush')) { SS.set('kc_hush', ''); player.unMute(); } };
   function preload(gen) {
     ytReady.then(() => { if (gen !== playGen || H.status !== 'countdown' || !H.current) return;
-      try { pre = H.current.video.id; player.mute(); player.loadVideoById(pre); } catch { pre = null; } });
+      try { pre = H.current.video.id; hush(); player.loadVideoById(pre); } catch { pre = null; } });
   }
   // Sänger-Ansage: groß „Jetzt singt: Name“ über der Bühne, blendet nach gut 3 Sekunden aus
   function announceSinger(item) {
@@ -3038,7 +3044,7 @@ function startHost() {
     if (from) H.resume = null;
     else { const v = H.current.video, sg = H.current.singer; H.stats[sg] = (H.stats[sg] || 0) + 1; LS.set('kc_stats', H.stats);
       H.pop[v.id] = { v, c: (H.pop[v.id]?.c || 0) + 1 }; const ks = Object.keys(H.pop); if (ks.length > 60) { ks.sort((a, b) => H.pop[a].c - H.pop[b].c).slice(0, ks.length - 60).forEach(k => delete H.pop[k]); } LS.set('kc_pop', H.pop); }
-    try { if (pre === H.current.video.id) { pre = null; player.unMute(); player.setVolume(H.vol); player.seekTo(from, true); player.playVideo(); } else if (from) player.loadVideoById({ videoId: H.current.video.id, startSeconds: from }); else player.loadVideoById(H.current.video.id); } catch { toast('Player nicht bereit'); }
+    try { if (pre === H.current.video.id) { pre = null; unhush(); player.setVolume(H.vol); player.seekTo(from, true); player.playVideo(); } else if (from) player.loadVideoById({ videoId: H.current.video.id, startSeconds: from }); else player.loadVideoById(H.current.video.id); } catch { toast('Player nicht bereit'); }
   }
   // YouTube-Untertitel (z. B. „[Music]“) immer ausblenden, auch wenn sie im YouTube-Konto eingeschaltet sind
   function noCaps() { try { player.unloadModule('captions'); } catch {} try { player.unloadModule('cc'); } catch {} }
@@ -3056,16 +3062,17 @@ function startHost() {
           events: {
             onReady: () => { up = true; clearTimeout(bootT); res(); },
             onStateChange: e => {
-              if (TV && H.status === 'countdown') { if (e.data === 1 && pre) { try { player.pauseVideo(); } catch {} noCaps(); } return; }
+              if (H.status === 'countdown') { if (e.data === 1 && pre) { try { player.pauseVideo(); } catch {} noCaps(); } return; }
               if (TV) { clearTimeout(slowT); if (e.data === 3) slowT = setTimeout(slowNet, 2500); }
-              if (e.data === 1) { badRun = []; failed = []; loadAt = 0; try { if (TV) player.unMute(); player.setVolume(H.vol); } catch {} noCaps(); setTimeout(noCaps, 1500); }
+              if (e.data === 1) { badRun = []; failed = []; loadAt = 0; try { unhush(); player.setVolume(H.vol); } catch {} noCaps(); setTimeout(noCaps, 1500); }
               if (e.data === 1 && posGen !== playGen) { posGen = playGen; setTimeout(broadcast, 800); kpPlayed(H.current?.video).catch(() => {}); }   // jetzt ist die Länge bekannt: Zeit-Regler an Handy und Tablet
               if (e.data === 0) { if (H.status === 'playing' || H.status === 'paused') startNext(); }   // verspätete Meldung: nicht den Nächsten überspringen
               else if (e.data === 1 && H.status === 'paused') { H.status = 'playing'; broadcast(); }
               else if (e.data === 2 && H.status === 'playing') { H.status = 'paused'; broadcast(); }
             },
             onError: e => {
-              if (!H.current || (H.status === 'countdown' && !TV)) return;   // doppelte Meldung zum alten Video
+              // Im Countdown kann es noch eine doppelte Meldung zum alten Video sein: am Laptop dann gleich normal laden, dort zeigt sich, ob es wirklich nicht geht
+              if (!H.current || (H.status === 'countdown' && !TV)) { pre = null; return; }
               if ([100, 101, 150].includes(e.data)) { markBad(H.current); failed = []; }
               else if (e.data !== 2) {
                 uncount(H.current); failed.push(H.current);
