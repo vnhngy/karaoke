@@ -750,6 +750,13 @@ dialog select.field{font-family:var(--body)}
 .badge,.tab[aria-selected=true] .badge,.guest .tab[aria-selected=true] .badge{background:#fff;color:#07130d}
 .pk-o.end{background:#0e3325;border-color:var(--accent)}
 .field:focus{border-color:var(--accent)}
+/* ---------- Grün wie bei Spotify, #1DB954 (Vinh-Wunsch 26.12.): Hauptknöpfe, Reiter und grüne Schrift; „Singen“ im selben Ton dunkler. Block löschen = zurück zu Grün „Tief“ ---------- */
+:root{--s1:#0d1110;--s2:#1a201d;--s3:#252d29;--accent:#1db954;--accent-ink:#000;--grad:#1db954;--soft:#157f3b;--gt:#1db954}
+.song .a [data-a=sing]:hover,.searchrow .btn:hover,.dbrow .btn:hover{background:#189247}
+.tab[aria-selected=true],.guest .tab[aria-selected=true],.searchrow .btn,.dbrow .btn{background:var(--accent);color:#000}
+.searchrow .btn:hover,.dbrow .btn:hover{background:#22c55e;color:#000}
+.srcsw button[aria-pressed=true],.song.now,.guest #remote.nx,.pk-o.end{background:#11301c}
+.guest .tabs{background:#1d2420}
 </style>
 </head>
 <body>
@@ -969,7 +976,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-2130';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-2230';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
