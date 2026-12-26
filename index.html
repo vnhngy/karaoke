@@ -105,6 +105,8 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .codebar .cb-s{font:700 13px/1 var(--display);color:var(--accent);padding-right:9px;border-right:1px solid #ffffff30;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
 .nowbar{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
 .nowbar .t{min-width:0;flex:1}
+/* Ausgeblendet heißt ausgeblendet: sonst bleiben Knöpfe sichtbar, die gerade nichts bewirken (z. B. „Lautstärke merken“ am Tablet) */
+[hidden]{display:none!important}
 .vload{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);z-index:6;width:max-content;max-width:86%;padding:10px 16px;border-radius:14px;background:#000c;color:#fff;font-size:clamp(14px,1.5vw,20px);text-align:center;pointer-events:none}
 .vload[hidden]{display:none}
 .seekrow{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:12px;padding:28px 18px 12px;background:linear-gradient(transparent,#000b);font:700 13px var(--code);color:#fff;font-variant-numeric:tabular-nums;opacity:0;pointer-events:none;transition:opacity .25s}
@@ -3872,7 +3874,7 @@ function buildRemote(code, key, net, pending, seen) {
       $('#r-cat2').textContent = !l ? '' : !st.ks ? 'Dort fehlt der YouTube-Schlüssel.' : l[2] && !l[3] ? 'Wird gerade geladen …' : ''; }
     $('#r-singer').textContent = c ? '♪ ' + c.singer : '';
     $('#r-pp').textContent = st.status === 'paused' ? 'Weiter' : st.status === 'countdown' ? 'Jetzt starten' : 'Pause';
-    { const no = live && PAUSE !== 'all' && c.uid !== me.nid; $('#r-pp').disabled = !live || no; $('#r-pp').classList.toggle('off', no); } { const no = c ? HOST_DEL !== 'all' && !st.stk && c.uid !== me.nid : !st.queue.length; $('#r-skip').disabled = no; $('#r-skip').classList.toggle('off', no); }
+    { const no = live && PAUSE !== 'all' && c.uid !== me.nid; $('#r-pp').disabled = !live || no; $('#r-pp').classList.toggle('off', !live || no); } { const no = c ? HOST_DEL !== 'all' && !st.stk && c.uid !== me.nid : !st.queue.length; $('#r-skip').disabled = no; $('#r-skip').classList.toggle('off', no); }
     const sb = $('#r-start'); sb.hidden = !!st.started || live; sb.textContent = (st.brk ? 'Weiter singen' : 'Session starten') + (st.queue.length ? ` (${st.queue.length} ${st.queue.length === 1 ? 'Song' : 'Songs'})` : '');
     const bb = $('#r-brk'); bb.hidden = !(live && (st.started || st.brk)); bb.textContent = st.brk ? 'Pause aufheben' : 'Pause nach diesem Song';
     $('#r-away').hidden = !(st.away && live && othersWait(c, st.queue)); $('#r-away').classList.toggle('armed', live && awayArm === c.qid);
