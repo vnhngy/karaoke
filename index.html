@@ -540,7 +540,8 @@ dialog.pick.old{display:block;position:fixed;z-index:201;top:50%;left:50%;right:
 .pk-s b{position:absolute;left:0;right:0;top:0;padding:12px 16px 22px;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;background:linear-gradient(rgba(0,0,0,.85) 55%,transparent)}
 .pk-b{padding:16px 16px 10px}
 .pk-o{display:flex;gap:14px;align-items:center;width:100%;min-height:58px;text-align:left;background:#000;color:#fff;border:1px solid var(--hair);border-radius:14px;padding:9px 16px;margin:0 0 10px;font:inherit;cursor:pointer}
-@media (hover:hover){.pk-o:hover{background:rgba(52,229,138,.12)}}
+@media (hover:hover){.pk-o:not(:disabled):hover{background:rgba(52,229,138,.12)}}
+.pk-o:disabled{opacity:.5;cursor:default}
 .pk-o .i{width:22px;height:22px;flex:none;color:rgba(255,255,255,.8)}
 .pk-o b{display:block;font-size:16px;font-weight:600}
 .pk-o span span{display:block;font-size:13px;line-height:1.35;color:var(--muted);margin-top:2px}
@@ -976,9 +977,11 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-2230';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-2300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
-// Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
+// Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
+// „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.). Pfeile zählen nicht dazu
+const hasNext = (cur, q, uid) => [cur, ...q].some(x => x && x.nx && x.uid === uid);
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
 const addedMsg = pos => pos === 'next' ? 'Song vorgezogen' : 'In der Warteschlange';
 const GUEST_MOVE = 'all';   // Gäste verschieben in der Warteschlange: 'own' = nur eigene Songs, 'all' = alle, '' = gar nicht
@@ -1865,22 +1868,22 @@ function createController(api, { isHost, people = false }) {
     const cur = state.status !== 'idle' ? state.current : null, q = state.queue || [];
     // Host oder ältere Bühne: sofort hinzufügen
     if (isHost || !state.pick) { addSong(v); return; }
-    const wait = jumpLead(q) > 0;
+    const used = hasNext(cur, q, me.nid), wait = jumpLead(q) > 0;
     const opts = [['end', 'Ans Ende der Warteschlange', 'Alle kommen der Reihe nach dran'],
-      ['next', 'Als Nächstes singen', wait ? 'Nach den Liedern, die schon vorgezogen sind' : !cur ? 'Kommt als Erstes dran' : 'Direkt nach dem laufenden Lied']];
+      ['next', 'Als Nächstes singen', used ? 'Geht wieder, wenn dein vorgezogenes Lied dran war' : wait ? 'Nach den Liedern, die schon vorgezogen sind' : !cur ? 'Kommt als Erstes dran' : 'Direkt nach dem laufenden Lied']];
     document.querySelectorAll('dialog.pick, .pk-dim').forEach(x => x.remove());
     const d = document.createElement('dialog'); d.className = 'pick'; d.setAttribute('aria-label', 'Wann singen?');
-    const btn = (cls, k, t, sub) => `<button type="button" class="pk-o ${cls}" data-p="${k}">${ico(k === 'fav' ? 'heart' : k)}<span><b>${t}</b><span>${sub}</span></span></button>`;
+    const btn = (cls, k, t, sub, off) => `<button type="button" class="pk-o ${cls}" data-p="${k}"${off ? ' disabled' : ''}>${ico(k === 'fav' ? 'heart' : k)}<span><b>${t}</b><span>${sub}</span></span></button>`;
     const favBtn = () => btn(inPl(v.id) ? 'fav on' : 'fav', 'fav', inPl(v.id) ? 'In deinen Favoriten' : 'Zu Favoriten', inPl(v.id) ? 'Zum Entfernen nochmal tippen' : 'Unter „Meine Playlist“ speichern');
     d.innerHTML = `<div class="pk-s"><img alt="" src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg"><b data-notr>${esc(listTitle(v.title))}</b></div><div class="pk-b">` +
-      opts.map(([k, t, sub]) => btn(k, k, t, sub)).join('') + favBtn() +
+      opts.map(([k, t, sub]) => btn(k, k, t, sub, k === 'next' && used)).join('') + favBtn() +
       '<button type="button" class="pk-x">Abbrechen</button></div>';
     // Ältere Handys (iPhone vor iOS 15.4, alte Android-Browser) kennen showModal nicht: gleiches Fenster selbst einblenden
     const native = typeof d.showModal === 'function', dim = document.createElement('div'); dim.className = 'pk-dim';
     const close = () => { if (native) d.close(); d.remove(); dim.remove(); };
     dim.addEventListener('click', close); d.addEventListener('close', () => d.remove());
     d.addEventListener('click', e => {
-      const o = e.target.closest('.pk-o'); if (!o && e.target !== d && !e.target.closest('.pk-x')) return;
+      const o = e.target.closest('.pk-o'); if (o ? o.disabled : e.target !== d && !e.target.closest('.pk-x')) return;
       if (o && o.dataset.p === 'fav') { togglePl(v); o.outerHTML = favBtn(); d.querySelector('.pk-o.fav').focus(); return; }   // Fenster bleibt offen
       close(); if (o) addSong(v, o.dataset.p);
     });
@@ -2662,7 +2665,8 @@ function startHost() {
       if (!String(d.name || '').trim()) { reply({ t: 'err', msg: 'Bitte gib zuerst deinen Namen ein.' }); return; }
       const v = cleanVideo(d.video); if (!v) return;
       const pos = d.pos === 'next' ? 'jump' : '';
-      const r = addToQueue(v, u.name, u.uid, pos);
+      if (pos && hasNext(H.status !== 'idle' ? H.current : null, H.queue, u.uid)) { reply({ t: 'err', msg: 'Du hast schon ein Lied vorgezogen. Das geht wieder, wenn es dran war.', rid: d.rid }); return; }
+      const r = addToQueue(v, u.name, u.uid, pos, false, !!pos);
       reply(r.ok ? { t: 'added', rid: d.rid } : { t: 'err', msg: r.msg, rid: d.rid });
     } else if (d.t === 'addm') {
       const r = addMany((Array.isArray(d.videos) ? d.videos : []).slice(0, 100).map(video => ({ video, name: u.name, uid: u.uid })));
@@ -2773,8 +2777,8 @@ function startHost() {
       else removeFromQueue(qid, HOST_DEL === 'all' ? null : uid);
     }
     else if (a === 'kick') kickGuest(String(d.uid || ''));
-    else if (a === 'add') { const v = cleanVideo(d.video); if (!v) return; const r = addToQueue(v, String(d.name || 'Host').slice(0, 20) || 'Host', String(d.uid || 'host').slice(0, 32), d.pos === 'jump' ? 'jump' : ''); reply(r.ok ? { t: 'ok', msg: 'In der Warteschlange' } : { t: 'err', msg: r.msg }); }
-    else if (a === 'addm') { const r = addMany((Array.isArray(d.list) ? d.list : []).slice(0, 100).map(x => ({ video: x?.video, name: String(x?.name || 'Host').slice(0, 20), uid: String(x?.uid || 'host').slice(0, 32), pos: x?.pos === 'jump' ? 'jump' : '' }))); reply(r.ok && !r.part ? { t: 'ok', msg: 'In der Warteschlange' } : { t: 'err', msg: r.msg }); }
+    else if (a === 'add') { const v = cleanVideo(d.video); if (!v) return; const r = addToQueue(v, String(d.name || 'Host').slice(0, 20) || 'Host', String(d.uid || 'host').slice(0, 32), d.pos === 'jump' ? 'jump' : '', false, !!d.nx); reply(r.ok ? { t: 'ok', msg: 'In der Warteschlange' } : { t: 'err', msg: r.msg }); }
+    else if (a === 'addm') { const r = addMany((Array.isArray(d.list) ? d.list : []).slice(0, 100).map(x => ({ video: x?.video, name: String(x?.name || 'Host').slice(0, 20), uid: String(x?.uid || 'host').slice(0, 32), pos: x?.pos === 'jump' ? 'jump' : '', nx: !!x?.nx }))); reply(r.ok && !r.part ? { t: 'ok', msg: 'In der Warteschlange' } : { t: 'err', msg: r.msg }); }
     else if (a === 'search') {
       try { const r = await findSongs(String(d.q || '').slice(0, 200), String(d.page || '').slice(0, 120)); reply({ t: 'results', rid: d.rid, items: r.items, next: r.next }); }
       catch (err) { reply({ t: 'results', rid: d.rid, error: err.message }); }
@@ -2819,14 +2823,14 @@ function startHost() {
 
   // pos: '' = hinten anstellen, 'jump' = Gast zieht vor (hinter schon vorgezogene)
   const qSize = () => new TextEncoder().encode(JSON.stringify(H.queue)).length;
-  function addToQueue(video, singer, uid, pos = '', quiet = false) {
+  function addToQueue(video, singer, uid, pos = '', quiet = false, nx = false) {
     if (isBad(video.id)) return { ok: false, msg: 'Dieses Video lässt sich nicht abspielen. Bitte such eine andere Version.' };
     // Keine Grenze pro Person (Vinh-Wunsch). Nur die ganze Liste muss noch in eine Nachricht an die Handys passen (rund 600 Songs)
     if (qSize() > 160000) return { ok: false, msg: 'Die Warteschlange ist voll.' };
     const item = { qid: rid(), video, singer, uid };
     let at = H.queue.length;
     const lead = jumpLead(H.queue);
-    if (pos) { item.jump = true; at = lead; }
+    if (pos) { item.jump = true; if (nx) item.nx = true; at = lead; }
     else if (H.fair) {
       // Fairer Wechsel: jeder Sänger kommt pro Runde einmal dran, dann ist der Nächste dran
       const cnt = new Map(); if (H.current) cnt.set(H.current.uid, 1);
@@ -2846,7 +2850,7 @@ function startHost() {
   // Mehrere Songs in einer Nachricht (ganze Playlist, Umzug auf die TV-Box). list = [{ video, name, uid, pos }]
   function addMany(list) {
     let n = 0, msg = '';
-    for (const x of list) { const v = cleanVideo(x.video); if (!v) continue; const r = addToQueue(v, x.name, x.uid, x.pos, n > 0); if (r.ok) n++; else msg = r.msg; }
+    for (const x of list) { const v = cleanVideo(x.video); if (!v) continue; const r = addToQueue(v, x.name, x.uid, x.pos, n > 0, x.nx); if (r.ok) n++; else msg = r.msg; }
     if (n) draw();
     return { ok: n > 0, msg: msg || 'Dieses Video lässt sich nicht abspielen. Bitte such eine andere Version.', part: n > 0 && !!msg };
   }
@@ -3753,8 +3757,8 @@ function handOver(net, many) {
   let q = []; try { q = JSON.parse(SS.get('kc_q_s') || 'null')?.q || []; } catch {}
   SS.set('kc_q_s', '');
   q = q.filter(x => x && cleanVideo(x.video)); const lj = q.findLastIndex ? q.findLastIndex(x => x.jump) : -1;   // Vorgezogene bleiben vorne
-  if (many) { for (let i = 0; i < q.length; i += 100) net.send({ t: 'adm', i2: 1, q2: 1, a: 'addm', list: q.slice(i, i + 100).map((x, n) => ({ video: x.video, name: x.singer, uid: x.uid, pos: i + n <= lj ? 'jump' : '' })), from: clientId, to: 'host' }); return; }
-  q.forEach((x, i) => net.send({ t: 'adm', a: 'add', video: x.video, pos: i <= lj ? 'jump' : '', name: x.singer, uid: x.uid, from: clientId, to: 'host' }));
+  if (many) { for (let i = 0; i < q.length; i += 100) net.send({ t: 'adm', i2: 1, q2: 1, a: 'addm', list: q.slice(i, i + 100).map((x, n) => ({ video: x.video, name: x.singer, uid: x.uid, pos: i + n <= lj ? 'jump' : '', nx: x.nx })), from: clientId, to: 'host' }); return; }
+  q.forEach((x, i) => net.send({ t: 'adm', a: 'add', video: x.video, pos: i <= lj ? 'jump' : '', nx: x.nx, name: x.singer, uid: x.uid, from: clientId, to: 'host' }));
 }
 function remoteConnect(code, key) {
   // Der Schlüssel selbst wird nie in den Raum geschickt, nur Unterschriften mit einem Geheimnis daraus
@@ -3990,6 +3994,8 @@ Object.assign(I18N.en, {"Wann singen?": "When to sing?", "Zu Favoriten": "Add to
 Object.assign(I18N.vi, {"Wann singen?": "Hát khi nào?", "Zu Favoriten": "Thích", "In deinen Favoriten": "Đã thích", "Zum Entfernen nochmal tippen": "Chạm lần nữa để bỏ", "Unter „Meine Playlist“ speichern": "Lưu vào danh sách của tôi", "Ans Ende der Warteschlange": "Chọn", "Alle kommen der Reihe nach dran": "Vào cuối hàng chờ, mọi người lần lượt hát", "Als Nächstes singen": "Ưu tiên", "Nach den Liedern, die schon vorgezogen sind": "Sau các bài đã được ưu tiên trước", "Kommt als Erstes dran": "Sẽ là bài đầu tiên", "Direkt nach dem laufenden Lied": "Ngay sau bài đang hát", "Song vorgezogen": "Đã ưu tiên bài hát", "Das Lied vor dir wurde schon vorgezogen.": "Bài trước bạn đã được ưu tiên rồi."});
 Object.assign(I18N.en, {"Du bist als Nächstes dran:": "You're up next:", "singt:": "is singing:", "Du kannst nur deine eigenen Songs löschen.": "You can only delete your own songs.", "Du kannst nur deinen eigenen Song überspringen.": "You can only skip your own song.", "Den Zeit-Regler kannst du nur bei deinem eigenen Song benutzen.": "You can only use the time slider for your own song.", "Mehr": "More", "Weniger": "Less", "Nochmal tippen zum Löschen": "Tap again to delete"});
 Object.assign(I18N.vi, {"Du bist als Nächstes dran:": "Tiếp theo là bạn:", "singt:": "đang hát:", "Du kannst nur deine eigenen Songs löschen.": "Bạn chỉ có thể xóa bài của mình.", "Du kannst nur deinen eigenen Song überspringen.": "Bạn chỉ có thể bỏ qua bài của mình.", "Den Zeit-Regler kannst du nur bei deinem eigenen Song benutzen.": "Bạn chỉ có thể tua bài của mình.", "Mehr": "Thêm", "Weniger": "Thu gọn", "Nochmal tippen zum Löschen": "Nhấn lần nữa để xóa"});
+Object.assign(I18N.en, {"Geht wieder, wenn dein vorgezogenes Lied dran war": "Available again after the song you moved up", "Du hast schon ein Lied vorgezogen. Das geht wieder, wenn es dran war.": "You've already moved a song up. You can do it again after that song."});
+Object.assign(I18N.vi, {"Geht wieder, wenn dein vorgezogenes Lied dran war": "Dùng lại được sau khi hát xong bài đã ưu tiên", "Du hast schon ein Lied vorgezogen. Das geht wieder, wenn es dran war.": "Bạn đã ưu tiên một bài rồi. Hát xong bài đó bạn mới dùng lại được."});
 I18N_RX.push([/^Dein nächster Song ist an Position (\d+), in etwa (\d+) Minuten\.$/, { en: 'Your next song is at position $1, in about $2 minutes.', vi: 'Bài tiếp theo của bạn ở vị trí $1, khoảng $2 phút nữa.' }]);
 Object.assign(I18N.en, {"Abend beenden": "End the evening", "Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus": "Click again: the queue is cleared and all guests leave", "Abend beendet. Danke fürs Singen!": "Evening ended. Thanks for singing!", "Danke fürs Mitsingen!": "Thanks for singing along!", "Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.": "The karaoke evening is over. Your favorites stay saved on this phone.", "Neuem Raum beitreten": "Join a new room"});
 Object.assign(I18N.vi, {"Abend beenden": "Kết thúc buổi hát", "Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus": "Nhấn lần nữa: xóa hàng chờ và tất cả khách rời phòng", "Abend beendet. Danke fürs Singen!": "Buổi hát đã kết thúc. Cảm ơn mọi người!", "Danke fürs Mitsingen!": "Cảm ơn bạn đã hát cùng!", "Der Karaoke-Abend ist beendet. Deine Favoriten bleiben auf diesem Handy gespeichert.": "Buổi karaoke đã kết thúc. Các bài yêu thích vẫn được lưu trên điện thoại này.", "Neuem Raum beitreten": "Vào phòng mới"});
