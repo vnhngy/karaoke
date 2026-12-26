@@ -781,7 +781,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-0601';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-0700';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1284,6 +1284,9 @@ const CAT_MORE = [
   'UCUHIB8wpVubFbnXMVLDqqnA',   // Mê Nhạc Sống
   'UCD7WgMAqeU8sCAVDG4se3-Q',   // Karaoke Tấn Sanh
 ];
+// Alle weiteren vietnamesischen Karaoke-Kanäle, die wir gefunden haben (Kennung⇥Name, größte zuerst). Eigene Datei, damit die Handys sie nicht mitladen.
+// Nur für den Laptop, die TV-Box ist mit ihren 50.000 Liedern schon voll. Nach jeder Änderung an der Datei l= hochzählen
+const CAT_LIST = 'kanaele.txt?l=1';
 const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null, own: new Map(), kp: '0.0' };
 const catUsed = () => { const q = LS.get('kc_catq3', null); return q && q.d === quotaDay() ? q.u : 0; };
 const catSpend = n => LS.set('kc_catq3', { d: quotaDay(), u: catUsed() + n });
@@ -1413,6 +1416,10 @@ async function catFind() {
   const add = async (l, own) => { for (let i = 0; i < l.length; i += 50) { catSpend(1); await catAddChannels((await catApi('channels', { part: 'snippet,contentDetails,statistics', maxResults: 50, id: l.slice(i, i + 50).join(',') })).items, own); } };
   if (LS.get('kc_catfirst', '') !== CAT_FIRST.join()) { await add(CAT_FIRST, true); LS.set('kc_catfirst', CAT_FIRST.join()); }
   if (LS.get('kc_catmore', '') !== CAT_MORE.join()) { await add(CAT_MORE, !TV); LS.set('kc_catmore', CAT_MORE.join()); }
+  if (!TV && LS.get('kc_catlist', '') !== CAT_LIST) {
+    const r = await fetch(CAT_LIST).catch(() => null), ids = r?.ok ? (await r.text()).match(/^UC[\w-]{22}(?=\t)/gm) : null;   // Datei gerade nicht erreichbar: beim nächsten Durchlauf
+    if (ids) { await add(ids, true); LS.set('kc_catlist', CAT_LIST); }
+  }
   if (LS.get('kc_catseed', '') !== CAT_SEED.length + CAT_SEED[0]) { await add(CAT_SEED); LS.set('kc_catseed', CAT_SEED.length + CAT_SEED[0]); }
   const learned = LS.get('kc_catnew', []).filter(id => !CAT.recs.has(id));
   if (learned.length) { await add(learned); LS.set('kc_catnew', LS.get('kc_catnew', []).filter(id => !learned.includes(id))); }
