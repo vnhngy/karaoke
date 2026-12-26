@@ -784,7 +784,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-1100';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-1200';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1341,19 +1341,41 @@ async function kpPlayed(v) {
   if (CAT.own.get(v.id)?.[1] || (CAT.ids.has(v.id) && !KP_YT.has(v.id))) return;
   // Titel kann aus einer älteren Suche stammen: gilt darum gleich als „alt“ und wird sofort frisch geholt
   const row = [v.id, v.title, v.n || 0, v.channel, Date.now() - CAT_FRESH - 1000, Date.now()];
+  if (kpGone().includes(v.id)) LS.set('kc_kpgone', kpGone().filter(x => x !== v.id));
   await kpEdit(m => m.set(v.id, row)); kpIndex([row]);
-  kpRefresh().catch(() => {});
+  kpRefresh().catch(() => {}); kpSync();
+}
+/* Laptop und TV-Box haben dieselben YouTube-Lieder: der Server merkt sich je Schlüssel-Gruppe nur Video-Kennung und Zeitpunkt.
+   Fehlt hier eins, holt sich das Gerät Titel und Aufrufe selbst bei YouTube (kpRefresh). Die große Kanalliste gehört nicht dazu. */
+const kpGone = () => { const l = LS.get('kc_kpgone', []); return Array.isArray(l) ? l : []; };   // bei YouTube gelöscht: nicht wieder holen
+let kpSyncing = null, kpAgain = false;
+function kpSync() {
+  if (kpSyncing) { kpAgain = true; return kpSyncing; }
+  return kpSyncing = (async () => {
+    const k = LS.get('kc_hostkey', ''); if (!k || !window.indexedDB) return;
+    await catLoad();
+    const call = (add, del) => rpc('karapro_songs_sync', { k, dev: LS.get('kc_devid', ''), add, del });
+    const r = await call([], []); if (!r || !r.ok || !Array.isArray(r.songs)) return;
+    const gone = new Set(kpGone()), there = new Map(r.songs.filter(x => Array.isArray(x) && ID_RE.test(x[0] || '')).map(x => [x[0], Math.min(Date.now(), +x[1] || 0)]));
+    const miss = [...CAT.own.values()].filter(x => !there.has(x[0])).map(x => [x[0], x[5]]), del = [...there.keys()].filter(id => gone.has(id) && !CAT.own.has(id));
+    for (let i = 0; i < Math.max(miss.length, del.length); i += 500) await call(miss.slice(i, i + 500), del.slice(i, i + 500));
+    const neu = [...there].filter(([id]) => !CAT.own.has(id) && !gone.has(id));
+    if (neu.length) await kpEdit(m => neu.forEach(([id, at]) => { if (!m.has(id)) m.set(id, [id, '', 0, '', 0, at]); }));
+    if ([...CAT.own.values()].some(x => !x[1])) await kpRefresh();
+  })().catch(() => {}).finally(() => { kpSyncing = null; if (kpAgain) { kpAgain = false; kpSync(); } });
 }
 let kpBusy = false;
 async function kpRefresh() {
   if (kpBusy || !LS.get('kc_key', '')) return; kpBusy = true;
   try {
     const old = [...CAT.own.values()].filter(x => Date.now() - x[4] > CAT_FRESH).map(x => x[0]);
-    for (let i = 0; i < old.length && catUsed() < CAT_DAY; i += 50) {
+    for (let i = 0; i < old.length && catUsed() < CAT_DAY + 300; i += 50) {   // kleine Reserve: auch wenn die Kanalliste das Tageskontingent aufbraucht
       const ids = old.slice(i, i + 50); catSpend(1);
       const j = await catApi('videos', { part: 'snippet,status,statistics', maxResults: 50, id: ids.join(',') });
       const now = new Map((j.items || []).filter(x => x.status?.embeddable !== false).map(x => [x.id, x]));
+      if (!now.size && ids.length > 5) return;   // leere Antwort ist eher eine Störung
       // Bei YouTube gelöscht oder gesperrt: fliegt raus
+      const weg = ids.filter(id => !now.has(id)); if (weg.length) LS.set('kc_kpgone', [...kpGone(), ...weg].slice(-1000));
       await kpEdit(m => ids.forEach(id => { const x = now.get(id), o = m.get(id); if (!x || !o) m.delete(id); else m.set(id, [id, String(x.snippet?.title || '').slice(0, 140), +x.statistics?.viewCount || 0, String(x.snippet?.channelTitle || '').slice(0, 80), Date.now(), o[5]]); }));
       ids.forEach(id => { const x = CAT.own.get(id); if (x) kpIndex([x]); else if (CAT.ids.has(id)) { CAT.list = CAT.list.filter(e => e.id !== id); CAT.ids.delete(id); CAT.last = null; } });
     }
@@ -2132,6 +2154,7 @@ function startHost() {
   };
   setTimeout(() => dropShorts(Object.values(H.pop).map(x => x.v)), 3000);   // auch „Bei euch beliebt“ ohne Shorts
   catLoad(); setTimeout(catRun, 5000); setInterval(catRun, 10 * 60e3);
+  setTimeout(kpSync, 3000); setInterval(kpSync, 5 * 60e3);
   if (TV) { tvListen(null); setTimeout(tvYtHint, 1500); }
   const met = new Set();   // wer in diesem Raum schon begrüßt wurde (Handy war nur gesperrt oder WLAN kurz weg: kein neuer Hinweis)
   const admins = new Map();   // Tablet-Fernbedienungen (mit gültigem Schlüssel)
