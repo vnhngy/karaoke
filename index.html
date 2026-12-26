@@ -555,6 +555,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .srcsw{display:flex;gap:6px;margin:12px 12px 0}
 .srcsw[hidden],.guest.typing .srcsw{display:none}
 .srcsw button{flex:1;min-width:0;padding:8px 6px;border:1px solid var(--hair);border-radius:16px;color:#fff;font-weight:700;font-size:13px;line-height:1.15}
+.qsw{margin:0 0 4px}#favnote{background:rgba(52,229,138,.12);border-color:rgba(52,229,138,.45);color:#fff}.qwhen{color:var(--accent)!important}
 .srcsw button[aria-pressed=true]{background:rgba(52,229,138,.16);border-color:rgba(52,229,138,.45)}
 /* Zahl klein oben in der Ecke: kostet keinen Platz neben dem Wort */
 .ctl .tabs .tab .badge[hidden]{display:none}
@@ -788,7 +789,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-1500';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-1700';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1609,7 +1610,7 @@ function createController(api, { isHost, people = false }) {
       <div class="notice" id="notice" hidden></div>
       <div class="list" id="results"></div>
     </div>
-    <div class="pane" data-p="queue"><div class="list" id="queue"></div></div>
+    <div class="pane" data-p="queue">${isHost ? '' : '<div class="srcsw qsw" role="group" aria-label="Welche Lieder zeigen?"><button type="button" data-a="qv" data-v="all" aria-pressed="true">Alle Lieder</button><button type="button" data-a="qv" data-v="mine" aria-pressed="false">Meine Lieder</button></div>'}<div class="list" id="queue"></div></div>
     <div class="pane" data-p="pl"><div class="list" id="pl"></div></div>
     <div class="pane on" data-p="db">
       <form class="dbrow" id="db-form" autocomplete="off">
@@ -1632,7 +1633,7 @@ function createController(api, { isHost, people = false }) {
     playlist = Array.isArray(old) ? old : [];
     if (playlist.length) LS.set(favKey, playlist);
   }
-  const savePl = () => { LS.set(favKey, playlist); try { navigator.storage?.persist?.(); } catch {} };
+  const savePl = () => { LS.set(favKey, playlist.map(({ gone, ...v }) => v)); try { navigator.storage?.persist?.(); } catch {} };
   let hist = LS.get('kc_hist_' + me.uid, []);
   const pushHist = v => { hist = [v, ...hist.filter(x => x.id !== v.id)].slice(0, 30); LS.set('kc_hist_' + me.uid, hist); renderPl(); };
   const inPl = id => playlist.some(v => v.id === id);
@@ -1672,7 +1673,7 @@ function createController(api, { isHost, people = false }) {
   };
   const songRow = v => {
     vmap.set(v.id, v);
-    return `<div class="song"><img loading="lazy" alt="" src="${thumb(v.id)}"><div class="m"><b title="${esc(v.title)}">${esc(listTitle(v.title))}</b><span>${esc(v.channel)}</span></div>
+    return `<div class="song"><img loading="lazy" alt="" src="${thumb(v.id)}"><div class="m"><b title="${esc(v.title)}">${v.title ? esc(listTitle(v.title)) : esc(tr(v.gone ? 'Bei YouTube nicht gefunden' : 'Titel wird geladen …'))}</b><span>${esc(v.channel)}</span></div>
       <div class="a"><button class="btn sm" data-a="sing" data-id="${v.id}" aria-label="In die Warteschlange">${ico('plus')}Singen</button>
       <button class="icon-btn ${inPl(v.id) ? 'on' : ''}" data-a="pl" data-id="${v.id}" aria-label="Playlist" aria-pressed="${inPl(v.id)}">${ico('heart')}</button></div></div>`;
   };
@@ -1793,10 +1794,10 @@ function createController(api, { isHost, people = false }) {
   $('#db-form input', root).addEventListener('input', e => { if (!e.target.value && db.q) { db.q = ''; loadDb(); } });
 
   const renderPl = () => {
-    const el = $('#pl', root);
+    const el = $('#pl', root), getBtn = '<button class="btn sm ghost" type="button" data-a="favget">Vom alten Handy holen</button>';
     let h = playlist.length
-      ? `<div class="sect">Favoriten</div><div class="rowbtns"><button class="btn sm" data-a="plall">Alle in die Warteschlange</button></div>` + playlist.map(songRow).join('')
-      : `<div class="empty"><b>Noch keine Favoriten</b>Tippe bei einem Song auf das Herz, um ihn hier zu speichern. Die Playlist gehört nur dir.</div>`;
+      ? `<div class="sect">Favoriten</div><div class="rowbtns"><button class="btn sm" data-a="plall">Alle in die Warteschlange</button>${isHost ? '' : '<button class="btn sm ghost" type="button" data-a="favout">Neues Handy</button>'}</div>` + playlist.map(songRow).join('')
+      : `<div class="empty"><b>Noch keine Favoriten</b>Tippe bei einem Song auf das Herz, um ihn hier zu speichern. Die Playlist gehört nur dir.</div>` + (isHost ? '' : `<div class="rowbtns" style="justify-content:center">${getBtn}</div>`);
     if (hist.length) h += `<div class="sect">Zuletzt gesungen</div>` + hist.map(songRow).join('');
     el.innerHTML = h;
   };
@@ -1810,7 +1811,7 @@ function createController(api, { isHost, people = false }) {
     const pp = state.status === 'paused' ? 'Weiter' : state.status === 'countdown' ? 'Jetzt starten' : 'Pause', arm = rmArm === cur.qid;
     return `<div class="a">${state.gctl ? `<button class="btn sm ghost${mayPause(cur) ? '' : ' off'}" ${mayPause(cur) ? '' : 'disabled'} type="button" data-a="r-pause">${pp}</button>` : ''}<button class="btn sm ${arm ? 'armed' : 'ghost'}${mayDel(cur) ? '' : ' off'}" ${mayDel(cur) ? '' : 'disabled'} type="button" data-a="rmnow" data-qid="${cur.qid}">${arm ? 'Wirklich?' : 'Löschen'}</button></div>`;
   };
-  let queueH = null;
+  let queueH = null, qMine = false;   // qMine: Gäste-Handy zeigt nur die eigenen Lieder
   // Liegt gerade ein Finger auf einem Knopf, kommt Neues vom Raum erst danach auf den Bildschirm (höchstens 1,5 s):
   // sonst rutscht der Knopf unter dem Finger weg und der Tipp geht verloren
   let holdT = 0, holdS = null;
@@ -1821,16 +1822,22 @@ function createController(api, { isHost, people = false }) {
     const el = $('#queue', root), q = state.queue, cur = state.current;
     const canMove = x => isHost ? HOST_MOVE : state.gmove === 'all' || (state.gmove === 'own' && x.uid === me.nid);   // GUEST_MOVE der Bühne
     let h = '', label = '';
-    if (cur) {
+    const only = !isHost && qMine, own = x => x.uid === me.nid;
+    if (!isHost) {
+      const n = q.filter(own).length + (cur && own(cur) ? 1 : 0), t = n ? `Meine Lieder (${n})` : 'Meine Lieder', b = $('[data-a=qv][data-v=mine]', root);
+      if (b.dataset.t !== t) { b.dataset.t = t; b.textContent = t; }
+    }
+    if (cur && (!only || own(cur))) {
       label = state.status === 'countdown' ? `Gleich: ${state.countdown}s` : state.status === 'paused' ? 'Pausiert' : 'Auf der Bühne';
       h += `<div class="song q now"><span class="pos">♪</span><img alt="" src="${thumb(cur.video.id)}"><div class="m"><b title="${esc(cur.video.title)}">${esc(listTitle(cur.video.title))}</b><span class="nowl"></span><span class="singer">${esc(cur.singer)}</span></div>${guestNow(cur)}</div>`;
     }
-    const mine = q.findIndex(x => x.uid === me.nid);
-    if (!isHost && mine >= 0) h += `<p class="status">Dein nächster Song ist an Position ${mine + 1}${mine && state.started ? ', in etwa ' + (mine * 4 + (cur ? 2 : 0)) + ' Minuten' : ''}.</p>`;
-    h += q.map((x, i) => `<div class="song q${isHost && HOST_MOVE ? ' drag' : ''}"${isHost && HOST_MOVE ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos"${isHost && HOST_MOVE ? ' title="Zum Verschieben ziehen"' : ''}>${i + 1}</span><img loading="lazy" alt="" draggable="false" src="${thumb(x.video.id)}"><div class="m"><b title="${esc(x.video.title)}">${esc(listTitle(x.video.title))}</b><span class="singer">${esc(x.singer)}</span></div>
+    const mine = q.findIndex(own), mins = i => i * 4 + (cur ? 2 : 0);
+    if (!isHost && !only && mine >= 0) h += `<p class="status">Dein nächster Song ist an Position ${mine + 1}${mine && state.started ? ', in etwa ' + mins(mine) + ' Minuten' : ''}.</p>`;
+    h += q.map((x, i) => only && !own(x) ? '' : `<div class="song q${isHost && HOST_MOVE ? ' drag' : ''}"${isHost && HOST_MOVE ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos"${isHost && HOST_MOVE ? ' title="Zum Verschieben ziehen"' : ''}>${i + 1}</span><img loading="lazy" alt="" draggable="false" src="${thumb(x.video.id)}"><div class="m"><b title="${esc(x.video.title)}">${esc(listTitle(x.video.title))}</b>${only ? `<span class="qwhen">${!i ? 'Du bist als Nächstes dran' : `Platz ${i + 1}` + (state.started ? `, in etwa ${mins(i)} Minuten` : '')}</span>` : `<span class="singer">${esc(x.singer)}</span>`}</div>
       <div class="a">${canMove(x) && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button><button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${canMove(x) && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${mayDel(x) ? rmArm === x.qid ? `<button class="btn sm armed" type="button" data-a="rm" data-qid="${x.qid}">Wirklich?</button>` : `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : `<button class="icon-btn sm off" type="button" disabled data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>`}</div></div>`).join('');
     if (isHost && HOST_MOVE && q.length > 1) h += `<p class="qhint">Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.</p>`;
-    if (!cur && !q.length) h = `<div class="empty"><b>Noch niemand dran</b>Such dir einen Song aus, du kannst gleich loslegen.</div>`;
+    if (only && !h) h = '<div class="empty"><b>Du hast noch kein Lied in der Warteschlange</b>Such dir ein Lied aus und tippe auf „Singen“.</div><button class="btn ghost" type="button" data-a="tab" data-t="search" style="margin:0 auto">Lied aussuchen</button>';
+    else if (!cur && !q.length) h = `<div class="empty"><b>Noch niemand dran</b>Such dir einen Song aus, du kannst gleich loslegen.</div>`;
     // Nur bei Änderungen neu aufbauen: sonst verschwindet ein Knopf genau unter dem Finger (Countdown, Herzschlag) und der Tipp geht verloren
     if (h !== queueH) { queueH = h; el.innerHTML = h; }
     const nl = $('.nowl', el); if (nl && nl.dataset.t !== label) { nl.dataset.t = label; nl.textContent = label; }
@@ -1887,7 +1894,11 @@ function createController(api, { isHost, people = false }) {
     const a = b.dataset.a, v = vmap.get(b.dataset.id);
     if (a === 'tab') showTab(b.dataset.t === 'search' ? src : b.dataset.t);
     else if (a === 'src') showTab(b.dataset.s);
+    else if (a === 'qv') { qMine = b.dataset.v === 'mine'; root.querySelectorAll('[data-a=qv]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderQueue(); }
+    else if (a === 'favout') favSend(playlist, api.roomCode?.() || '');
+    else if (a === 'favget') scanQR(() => {}, true);
     else if (a === 'badok') { badSong = ''; updateRemote(); }
+    else if (a === 'sing' && v && !v.title) { toast(v.gone ? 'Dieses Lied gibt es bei YouTube nicht mehr.' : 'Der Titel wird noch geladen. Versuch es gleich nochmal.'); loadFavTitles(); }
     else if (a === 'sing' && v) pickAdd(v);
     else if (a === 'pl' && v) {
       togglePl(v);
@@ -1895,8 +1906,9 @@ function createController(api, { isHost, people = false }) {
     }
     else if (a === 'plall') {
       const done = ok => l => { if (ok !== false) l.forEach(pushHist); };
-      for (let i = 0; i < playlist.length; i += 100) {
-        const l = playlist.slice(i, i + 100), r = api.addMany?.(l.map(v => cleanVideo(v) || v));
+      const all = playlist.filter(v => v.title);   // vom alten Handy geholt und Titel noch nicht da: auslassen
+      for (let i = 0; i < all.length; i += 100) {
+        const l = all.slice(i, i + 100), r = api.addMany?.(l.map(v => cleanVideo(v) || v));
         if (r === undefined) l.forEach(v => Promise.resolve(api.add(v, true)).then(ok => done(ok)([v]))); else Promise.resolve(r).then(ok => done(ok)(l));
       }
       showTab('queue');
@@ -2061,7 +2073,37 @@ function createController(api, { isHost, people = false }) {
     sk.onchange = () => { gDragS = false; if (state.pos) { state.pos.t = +sk.value; gAt = Date.now(); } gsend('seek', +sk.value); };
     setInterval(() => { if (gOpen && !$('#remote', root).hidden) gTick(); }, 500);
   }
+  // Favoriten vom alten Handy: in der Liste stehen erst nur die Video-Kennungen, die Titel kommen direkt von YouTube (kostet keine Suche)
+  let favBusy = false;
+  async function loadFavTitles() {
+    if (favBusy) return; const todo = playlist.filter(v => !v.title); if (!todo.length) return; favBusy = true;
+    const next = async () => {
+      for (let v; (v = todo.shift());) {
+        try {
+          const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + v.id), { signal: window.AbortSignal?.timeout?.(12000) });
+          if (r.ok) { const j = await r.json(); Object.assign(v, cleanVideo({ id: v.id, title: j.title, channel: j.author_name })); delete v.gone; }
+          else if ([400, 401, 403, 404].includes(r.status)) v.gone = true;   // bleibt in der Liste, damit nie etwas von selbst verschwindet
+        } catch {}
+      }
+    };
+    const draw = () => { savePl(); renderPl(); }, t = setInterval(draw, 700);
+    await Promise.all([next(), next(), next(), next()]); clearInterval(t); favBusy = false; draw();
+  }
+  if (!isHost) {
+    onFav = p => {
+      LS.set('kc_favin', null);
+      const have = new Set(playlist.map(v => v.id)), neu = p.ids.filter(id => !have.has(id));
+      playlist.push(...neu.map(id => ({ id, title: '', channel: '' }))); if (neu.length) savePl();
+      renderPl(); renderResults(); showTab('pl'); loadFavTitles();
+      const n = neu.length;
+      toast(p.i < p.n ? `Code ${p.i} von ${p.n} ist da. Für den Rest: „Neues Handy“, dann „Vom alten Handy holen“.` : !n ? 'Diese Favoriten hast du schon alle.' : n === 1 ? '1 Favorit übernommen' : `${n} Favoriten übernommen`, 5000);
+    };
+    // Dieselbe Seite ist in einem zweiten Tab offen: Änderungen von dort übernehmen, sonst überschreibt dieser Tab sie später
+    addEventListener('storage', e => { if (e.key !== favKey) return; const l = LS.get(favKey, []); if (Array.isArray(l)) { playlist = l; renderPl(); renderResults(); } });
+    addEventListener('online', loadFavTitles);
+  }
   renderPl(); renderQueue();
+  if (!isHost) { const p = LS.get('kc_favin', null); if (p && Array.isArray(p.ids)) setTimeout(() => onFav(p)); else loadFavTitles(); }
   // Tab „Teilnehmer“: alle, die gerade im Raum sind, mit Songs in der Warteschlange und gesungenen Songs
   let ppl = [], pplKick = '', pplKickT = 0;
   const renderPeople = () => {
@@ -3098,7 +3140,7 @@ function renderJoin(prefill, msg) {
   if (prefill) return proceedJoin(prefill);
   $('#app').innerHTML = `<div class="center"><form class="card" id="jf" autocomplete="off">
     <span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
-    <h1 class="display">Raum beitreten</h1>
+    <h1 class="display">Raum beitreten</h1>${favNote()}
     ${LS.get('kc_last_room') ? `<a class="btn" id="jback" style="text-decoration:none" href="?r=${esc(LS.get('kc_last_room'))}">Wieder in Raum ${esc(LS.get('kc_last_room'))}</a><p class="muted" style="font-size:13px">oder einen anderen Code eingeben:</p>` : ''}
     <input class="field codeinput" id="jc" maxlength="6" placeholder="······" aria-label="6-stelliger Raumcode" autocapitalize="characters" spellcheck="false">
     <p class="muted" id="jmsg" role="alert" style="color:var(--danger)">${esc(msg || '')}</p>
@@ -3149,7 +3191,7 @@ async function proceedJoin(code) {
 function renderName(room, jc) {
   $('#app').innerHTML = `<div class="center"><form class="card" id="nf" autocomplete="off">
     <span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
-    <h1 class="display">Wie heißt du?</h1>
+    <h1 class="display">Wie heißt du?</h1>${favNote()}
     <p class="muted">Raum <b style="letter-spacing:.06em;font-family:var(--code);font-weight:800;color:var(--text)">${esc(jc)}</b></p>
     <input class="field" id="jn" maxlength="20" placeholder="Dein Name" aria-label="Dein Name" autocomplete="off" value="${esc(me.name)}">
     ${me.name ? '<p class="muted" style="font-size:13px">Nicht du? Tipp einfach deinen eigenen Namen ein.</p>' : ''}
@@ -3166,18 +3208,73 @@ function renderName(room, jc) {
   $('#jn').focus(); $('#jn').select();
 }
 
+/* ---------- Favoriten auf ein neues Handy mitnehmen ----------
+   Die Liste geht direkt von Handy zu Handy: als QR-Code oder als Link. Die Kennungen stehen hinter dem # der Adresse,
+   dieser Teil wird nie an einen Server geschickt. Online gespeichert wird nichts (Vinh-Wunsch). */
+const FAV_PER = 25;   // Lieder je QR-Code: mehr wird so fein, dass Kameras ihn schlecht lesen
+let onFav = null;   // offene Songwahl eines Gastes nimmt Favoriten entgegen
+const favHash = (ids, i, n) => `#fav=${i}.${n}.${ids.join('')}`;
+function favParse(t) {
+  const m = /#fav=(\d{1,3})\.(\d{1,3})\.((?:[\w-]{11})+)(?![\w-])/.exec(t || ''); if (!m) return null;
+  const i = +m[1], n = +m[2]; if (!i || i > n) return null;
+  return { i, n, ids: [...new Set(m[3].match(/.{11}/g))].slice(0, 2000) };
+}
+// Noch in keinem Raum: merken, bis der Name eingegeben ist (Favoriten gehören zum Namen)
+function favIn(p) {
+  if (onFav) return onFav(p);
+  const o = LS.get('kc_favin', null);
+  LS.set('kc_favin', { ...p, ids: [...new Set([...(Array.isArray(o?.ids) ? o.ids : []), ...p.ids])].slice(0, 2000) });
+}
+function favFromUrl() {
+  const p = favParse(location.hash); if (!p) return false;
+  history.replaceState(null, '', location.pathname + location.search); favIn(p); return true;
+}
+addEventListener('hashchange', () => { if (favFromUrl() && !onFav) location.reload(); });
+const favNote = () => { const n = LS.get('kc_favin', null)?.ids?.length; return n ? `<p class="notice" id="favnote">${n === 1 ? '1 Favorit ist da. Er wartet im Raum unter „Meine Playlist“.' : `${n} Favoriten sind da. Sie warten im Raum unter „Meine Playlist“.`}</p>` : ''; };
+function favSend(list, jc) {
+  const ids = list.map(v => v.id), n = Math.ceil(ids.length / FAV_PER); let i = 1;
+  document.getElementById('fav-ov')?.remove();
+  const ov = document.createElement('div'); ov.id = 'fav-ov';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.8);display:flex;overflow-y:auto;padding:20px';
+  ov.innerHTML = `<div class="card" style="text-align:center;gap:14px;max-width:360px;width:100%;margin:auto"><h1 class="display" style="font-size:24px">Favoriten mitnehmen</h1>
+    <p class="muted">Scanne diesen Code mit der Kamera vom neuen Handy.</p>
+    <img alt="QR-Code mit deinen Favoriten" style="width:100%;max-width:300px;aspect-ratio:1;margin:auto;background:#fff;padding:8px;border-radius:12px;image-rendering:pixelated">
+    ${n > 1 ? '<b id="fav-n"></b><button class="btn" type="button" id="fav-next">Nächster Code</button><p class="muted" style="font-size:13px">Für die weiteren Codes am neuen Handy: „Meine Playlist“, „Neues Handy“, „Vom alten Handy holen“.</p>' : ''}
+    <button class="btn ghost" type="button" id="fav-link">Lieber als Link schicken</button>
+    <p class="muted" style="font-size:13px">Auf diesem Handy bleiben deine Favoriten auch.</p>
+    <button class="btn ghost" type="button" id="fav-get">Vom alten Handy holen</button>
+    <button class="btn ghost" type="button" id="fav-x">Schließen</button></div>`;
+  const base = joinUrl(''), url = (l, a, b, room) => (room ? base + room : base.replace(/\?r=$/, '?j=1')) + favHash(l, a, b);
+  const draw = () => {
+    const qr = qrcode(0, 'L'); qr.addData(url(ids.slice((i - 1) * FAV_PER, i * FAV_PER), i, n, jc)); qr.make(); ov.querySelector('img').src = qr.createDataURL(6, 12);
+    if (n > 1) ov.querySelector('#fav-n').textContent = `Code ${i} von ${n}`;
+  };
+  draw(); document.body.appendChild(ov);
+  if (n > 1) ov.querySelector('#fav-next').onclick = () => { i = i % n + 1; draw(); };
+  ov.querySelector('#fav-x').onclick = () => ov.remove();
+  ov.querySelector('#fav-get').onclick = () => { ov.remove(); scanQR(() => {}, true); };
+  ov.onclick = e => { if (e.target === ov) ov.remove(); };
+  ov.querySelector('#fav-link').onclick = () => {
+    const u = url(ids, 1, 1, '');
+    if (navigator.share) navigator.share({ title: 'KaraPro', url: u }).catch(() => {});
+    else (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast('Link kopiert.'), () => toast('Kopieren nicht möglich.'));
+  };
+}
+
 /* QR-Scanner (Kamera) – liest ?r=CODE oder einen 6-stelligen Code */
-function scanQR(onCode) {
+// fav = Favoriten vom alten Handy lesen (auch mehrere Codes nacheinander) statt einem Raum beizutreten
+function scanQR(onCode, fav = false) {
   const ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px';
-  ov.innerHTML = '<video playsinline muted style="width:100%;max-width:420px;border-radius:16px;background:#111"></video><p class="muted" id="sq-m">Halte die Kamera auf den QR-Code am Bildschirm.</p><button class="btn ghost" id="sq-x">Abbrechen</button>';
+  ov.innerHTML = `<video playsinline muted style="width:100%;max-width:420px;border-radius:16px;background:#111"></video><p class="muted" id="sq-m" style="text-align:center">${fav ? 'Am alten Handy: „Meine Playlist“, dann „Neues Handy“. Halte die Kamera auf den Code dort.' : 'Halte die Kamera auf den QR-Code am Bildschirm.'}</p><button class="btn ghost" id="sq-x">Abbrechen</button>`;
   document.body.appendChild(ov);
+  const got = new Map();   // schon gelesene Favoriten-Codes
   const v = ov.querySelector('video'), msg = ov.querySelector('#sq-m');
   let stream, stop = false;
   const close = () => { stop = true; if (stream) stream.getTracks().forEach(t => t.stop()); ov.remove(); };
   ov.querySelector('#sq-x').onclick = close;
   const parse = t => { let m = /[?&]r=([A-Za-z0-9]{6})(?![A-Za-z0-9])/.exec(t); if (!m && /^[A-Za-z0-9]{6}$/.test(t.trim())) m = [0, t.trim()]; return m ? m[1].toUpperCase() : null; };
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof jsQR === 'undefined') { msg.textContent = 'Kamera nicht verfügbar. Gib den Code per Hand ein.'; return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof jsQR === 'undefined') { msg.textContent = fav ? 'Kamera nicht verfügbar. Schick die Favoriten vom alten Handy als Link.' : 'Kamera nicht verfügbar. Gib den Code per Hand ein.'; return; }
   navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(s => {
     if (stop) { s.getTracks().forEach(t => t.stop()); return; }
     stream = s; v.srcObject = s; v.play().catch(() => {});
@@ -3188,12 +3285,21 @@ function scanQR(onCode) {
         const w = Math.min(640, v.videoWidth), h = Math.round(w * v.videoHeight / v.videoWidth);
         cv.width = w; cv.height = h; cx.drawImage(v, 0, 0, w, h);
         const r = jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'attemptBoth' });
-        if (r) { const c = parse(r.data); if (c) { close(); onCode(c); return; } msg.textContent = 'Das ist kein KaraPro-QR-Code.'; }
+        const f = r && favParse(r.data);
+        if (r && fav) {
+          if (!f) msg.textContent = 'Das ist kein Favoriten-Code.';
+          else {
+            if ([...got.values()].some(x => x.n !== f.n)) got.clear();
+            got.set(f.i, f);
+            if (got.size === f.n) { close(); onFav?.({ i: 1, n: 1, ids: [...new Set([...got.keys()].sort((a, b) => a - b).flatMap(k => got.get(k).ids))] }); onCode(); return; }
+            msg.textContent = `${got.size} von ${f.n} Codes gelesen. Tippe am alten Handy auf „Nächster Code“.`;
+          }
+        } else if (r) { const c = parse(r.data); if (f && c) favIn(f); if (c) { close(); onCode(c); return; } msg.textContent = 'Das ist kein KaraPro-QR-Code.'; }
       }
       setTimeout(tick, 120);
     };
     tick();
-  }).catch(() => { msg.textContent = 'Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder gib den Code per Hand ein.'; });
+  }).catch(() => { msg.textContent = fav ? 'Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder schick die Favoriten als Link.' : 'Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder gib den Code per Hand ein.'; });
 }
 
 // Handy und Tablet: die Bühne schickt die Warteschlange nur bei Änderungen, sonst nur ihre Nummer. Fehlt der passende Stand, nachfragen (ask)
@@ -3679,6 +3785,9 @@ Object.assign(I18N.en, {"Als Excel-Datei speichern": "Save as Excel file", "Die 
 Object.assign(I18N.vi, {"Als Excel-Datei speichern": "Lưu thành file Excel", "Die Datenbank ist noch leer.": "Kho nhạc còn trống.", "Die Excel-Datei konnte nicht erstellt werden.": "Không tạo được file Excel.", "Titel": "Tên bài", "Kanal": "Kênh", "Aufrufe": "Lượt xem", "Link": "Liên kết", "Gäste": "Khách", "Wo suchen?": "Tìm ở đâu?", "Auf YouTube suchen …": "Tìm trên YouTube …", "Dieses Lied auf YouTube suchen?": "Tìm bài này trên YouTube?", "In der KaraPro Datenbank suchen": "Tìm trong kho nhạc KaraPro", "KaraPro Datenbank": "Kho nhạc KaraPro", "In der Datenbank suchen …": "Tìm trong kho nhạc …", "In der Datenbank suchen": "Tìm trong kho nhạc", "Von YouTube dazugekommen": "Mới thêm từ YouTube", "Treffer": "Kết quả", "Noch nicht verfügbar": "Chưa dùng được", "Noch nicht in der Datenbank": "Chưa có trong kho nhạc", "Such das Lied auf YouTube. Sobald es abgespielt wird, kommt es automatisch hier hinein.": "Hãy tìm bài hát trên YouTube. Khi bài được phát, nó sẽ tự động được thêm vào đây.", "Auf YouTube suchen": "Tìm trên YouTube", "Noch nichts von YouTube dazugekommen": "Chưa có bài nào từ YouTube", "Wird ein Lied aus der YouTube-Suche abgespielt, erscheint es hier automatisch. Oben kannst du die ganze Datenbank durchsuchen.": "Khi một bài từ YouTube được phát, nó sẽ tự động xuất hiện ở đây. Bạn có thể tìm trong toàn bộ kho nhạc ở trên."});
 I18N_RX.push([/^(\d+) Lieder\. Suchen kostet hier nichts\.$/, { en: '$1 songs. Searching here is free.', vi: '$1 bài. Tìm ở đây không tốn lượt.' }]);
 I18N_RX.push([/^Excel-Datei mit (\d+) Liedern ist fertig\.$/, { en: 'Excel file with $1 songs is ready.', vi: 'File Excel với $1 bài đã xong.' }], [/^Excel-Datei wird erstellt … (\d+) %$/, { en: 'Creating Excel file … $1 %', vi: 'Đang tạo file Excel … $1 %' }], [/^Excel-Datei mit (\d+) Liedern gespeichert\. Sie liegt bei deinen Downloads\.$/, { en: 'Excel file with $1 songs saved. It is in your downloads.', vi: 'Đã lưu file Excel với $1 bài. File nằm trong mục Tải xuống.' }]);
+Object.assign(I18N.en, {"Welche Lieder zeigen?": "Which songs to show?", "Alle Lieder": "All songs", "Meine Lieder": "My songs", "Du bist als Nächstes dran": "You're up next", "Du hast noch kein Lied in der Warteschlange": "You have no song in the queue yet", "Such dir ein Lied aus und tippe auf „Singen“.": "Pick a song and tap “Sing”.", "Lied aussuchen": "Pick a song", "Neues Handy": "New phone", "Vom alten Handy holen": "Get from old phone", "Titel wird geladen …": "Loading title …", "Bei YouTube nicht gefunden": "Not found on YouTube", "Dieses Lied gibt es bei YouTube nicht mehr.": "This song is no longer on YouTube.", "Der Titel wird noch geladen. Versuch es gleich nochmal.": "The title is still loading. Try again in a moment.", "Diese Favoriten hast du schon alle.": "You already have all of these favorites.", "1 Favorit übernommen": "1 favorite added", "1 Favorit ist da. Er wartet im Raum unter „Meine Playlist“.": "1 favorite is here. You'll find it in the room under “My playlist”.", "Favoriten mitnehmen": "Take your favorites with you", "Scanne diesen Code mit der Kamera vom neuen Handy.": "Scan this code with the new phone's camera.", "QR-Code mit deinen Favoriten": "QR code with your favorites", "Nächster Code": "Next code", "Für die weiteren Codes am neuen Handy: „Meine Playlist“, „Neues Handy“, „Vom alten Handy holen“.": "For the other codes on the new phone: “My playlist”, “New phone”, “Get from old phone”.", "Lieber als Link schicken": "Send as a link instead", "Auf diesem Handy bleiben deine Favoriten auch.": "Your favorites also stay on this phone.", "Am alten Handy: „Meine Playlist“, dann „Neues Handy“. Halte die Kamera auf den Code dort.": "On the old phone: “My playlist”, then “New phone”. Point the camera at the code there.", "Das ist kein Favoriten-Code.": "This is not a favorites code.", "Kamera nicht verfügbar. Schick die Favoriten vom alten Handy als Link.": "Camera not available. Send the favorites from the old phone as a link.", "Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder schick die Favoriten als Link.": "Camera access not allowed. Allow the camera in the settings or send the favorites as a link."});
+Object.assign(I18N.vi, {"Welche Lieder zeigen?": "Hiện bài nào?", "Alle Lieder": "Tất cả bài", "Meine Lieder": "Bài của tôi", "Du bist als Nächstes dran": "Tiếp theo là bạn", "Du hast noch kein Lied in der Warteschlange": "Bạn chưa có bài nào trong hàng chờ", "Such dir ein Lied aus und tippe auf „Singen“.": "Chọn một bài rồi nhấn “Hát”.", "Lied aussuchen": "Chọn bài", "Neues Handy": "Điện thoại mới", "Vom alten Handy holen": "Lấy từ điện thoại cũ", "Titel wird geladen …": "Đang tải tên bài …", "Bei YouTube nicht gefunden": "Không tìm thấy trên YouTube", "Dieses Lied gibt es bei YouTube nicht mehr.": "Bài này không còn trên YouTube.", "Der Titel wird noch geladen. Versuch es gleich nochmal.": "Tên bài đang tải. Hãy thử lại sau giây lát.", "Diese Favoriten hast du schon alle.": "Bạn đã có tất cả các bài yêu thích này.", "1 Favorit übernommen": "Đã thêm 1 bài yêu thích", "1 Favorit ist da. Er wartet im Raum unter „Meine Playlist“.": "Có 1 bài yêu thích. Bài nằm trong phòng, ở mục “Danh sách của tôi”.", "Favoriten mitnehmen": "Mang theo bài yêu thích", "Scanne diesen Code mit der Kamera vom neuen Handy.": "Quét mã này bằng camera của điện thoại mới.", "QR-Code mit deinen Favoriten": "Mã QR chứa bài yêu thích của bạn", "Nächster Code": "Mã tiếp theo", "Für die weiteren Codes am neuen Handy: „Meine Playlist“, „Neues Handy“, „Vom alten Handy holen“.": "Với các mã còn lại, trên điện thoại mới: “Danh sách của tôi”, “Điện thoại mới”, “Lấy từ điện thoại cũ”.", "Lieber als Link schicken": "Gửi bằng liên kết", "Auf diesem Handy bleiben deine Favoriten auch.": "Bài yêu thích vẫn còn trên điện thoại này.", "Am alten Handy: „Meine Playlist“, dann „Neues Handy“. Halte die Kamera auf den Code dort.": "Trên điện thoại cũ: mở “Danh sách của tôi”, nhấn “Điện thoại mới”. Hướng camera vào mã ở đó.", "Das ist kein Favoriten-Code.": "Đây không phải mã bài yêu thích.", "Kamera nicht verfügbar. Schick die Favoriten vom alten Handy als Link.": "Không dùng được camera. Hãy gửi bài yêu thích từ điện thoại cũ bằng liên kết.", "Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder schick die Favoriten als Link.": "Chưa cho phép dùng camera. Hãy cho phép trong cài đặt hoặc gửi bài yêu thích bằng liên kết."});
+I18N_RX.push([/^Meine Lieder \((\d+)\)$/, { en: "My songs ($1)", vi: "Bài của tôi ($1)" }], [/^Platz (\d+)$/, { en: "Position $1", vi: "Vị trí $1" }], [/^Platz (\d+), in etwa (\d+) Minuten$/, { en: "Position $1, in about $2 minutes", vi: "Vị trí $1, khoảng $2 phút nữa" }], [/^(\d+) Favoriten übernommen$/, { en: "$1 favorites added", vi: "Đã thêm $1 bài yêu thích" }], [/^(\d+) Favoriten sind da\. Sie warten im Raum unter „Meine Playlist“\.$/, { en: "$1 favorites are here. You will find them in the room under “My playlist”.", vi: "Có $1 bài yêu thích. Các bài nằm trong phòng, ở mục “Danh sách của tôi”." }], [/^Code (\d+) von (\d+)$/, { en: "Code $1 of $2", vi: "Mã $1 / $2" }], [/^Code (\d+) von (\d+) ist da\. Für den Rest: „Neues Handy“, dann „Vom alten Handy holen“\.$/, { en: "Code $1 of $2 is here. For the rest: “New phone”, then “Get from old phone”.", vi: "Đã nhận mã $1 / $2. Phần còn lại: “Điện thoại mới”, rồi “Lấy từ điện thoại cũ”." }], [/^(\d+) von (\d+) Codes gelesen\. Tippe am alten Handy auf „Nächster Code“\.$/, { en: "$1 of $2 codes read. On the old phone, tap “Next code”.", vi: "Đã đọc $1 / $2 mã. Trên điện thoại cũ, nhấn “Mã tiếp theo”." }]);
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
   const m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2]; if (!core) return t;
@@ -3845,8 +3954,8 @@ function route() {
   if (params.has('admin')) renderAdmin();
   else if (SETUP_RE.test((params.get('setup') || '').toUpperCase().replace(/-/g, ''))) renderSetup(params.get('setup').toUpperCase().replace(/-/g, ''));
   else if (params.has('remote') || SCREEN) { renderRemote(); watchVersion(() => { const u = new URL(location.href); u.searchParams.set('v', Date.now()); location.replace(u); }); }   // Tablet holt neue Versionen von selbst
-  else if (/^[A-Za-z0-9]{6}$/.test(params.get('r') || '')) { renderJoin(params.get('r').toUpperCase()); watchVersion(freshReload, 300); }
-  else if (params.has('j') || params.has('r')) { renderJoin(''); watchVersion(freshReload, 300); }
+  else if (/^[A-Za-z0-9]{6}$/.test(params.get('r') || '')) { favFromUrl(); renderJoin(params.get('r').toUpperCase()); watchVersion(freshReload, 300); }
+  else if (params.has('j') || params.has('r')) { favFromUrl(); renderJoin(''); watchVersion(freshReload, 300); }
   else hostGate(startStage);
   // Sprachknopf: in der Kopfzeile, sonst unten rechts
   const fab = langButton(); fab.classList.add('fab'); document.body.appendChild(fab);
