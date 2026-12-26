@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, Menu, shell, ipcMain, session, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, session, powerSaveBlocker } = require('electron');
 const path = require('path');
 // Alte Einstellungen (Raumcode usw.) behalten: Datenordner heißt weiter "Karaoke"
 app.setPath('userData', path.join(app.getPath('appData'), 'Karaoke'));
@@ -12,82 +12,8 @@ const APP_URL = 'https://vnhngy.github.io/karaoke/?desktop=1';
 // Muss vor dem ersten Fenster gesetzt sein, sonst gilt es für dieses nicht.
 app.userAgentFallback = app.userAgentFallback.replace(/ Electron\/\S+/, '').replace(/ (karaoke-desktop|KaraPro)\/\S+/i, '');
 
-let mainWin = null, extView = null, extTimer = null;
-let extVol = 100;
-let extBounds = { x: 0, y: 0, width: 640, height: 360 };
+let mainWin = null;
 
-/* ---------- Videos ohne Einbettung: laufen IM Hauptfenster über der Bühne ---------- */
-function extSend(ev) { if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('ext:event', ev); }
-// Lautstärke vom PC oder Tablet auch für Videos ohne Einbettung übernehmen
-function applyVol() {
-  if (extView && !extView.webContents.isDestroyed()) extView.webContents.executeJavaScript(`(()=>{const p=document.querySelector('#movie_player'),v=document.querySelector('video');if(p&&p.setVolume){p.unMute&&p.unMute();p.setVolume(${extVol})}else if(v)v.volume=${extVol / 100}})()`).catch(() => {});
-}
-function applyBounds() { if (extView && !extView.webContents.isDestroyed()) extView.setBounds(extBounds); }
-function extStop() {
-  clearTimeout(extTimer);
-  if (extView && !extView.webContents.isDestroyed()) { extView.webContents.loadURL('about:blank'); extView.setVisible(false); }
-}
-function ensureView() {
-  if (extView && !extView.webContents.isDestroyed()) return;
-  extView = new WebContentsView({ webPreferences: { contextIsolation: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required' } });
-  extView.setBackgroundColor('#000000');
-  mainWin.contentView.addChildView(extView);
-  extView.webContents.on('console-message', (e, level, message) => {
-    const msg = typeof message === 'string' ? message : e.message;
-    if (msg === 'KC:ended') { clearTimeout(extTimer); extStop(); extSend('ended'); }
-    else if (msg === 'KC:started') { clearTimeout(extTimer); applyVol(); }
-  });
-  // Tasten der App (Leertaste, F, Q) auch dann, wenn zuletzt ins Video geklickt wurde
-  extView.webContents.on('before-input-event', (e, input) => {
-    if (input.type !== 'keyDown' || input.control || input.alt || input.meta || input.isAutoRepeat) return;
-    const keyCode = { ' ': 'Space', f: 'F', q: 'Q', escape: 'Escape' }[input.key.toLowerCase()];
-    if (!keyCode || !mainWin || mainWin.isDestroyed()) return;
-    e.preventDefault();
-    mainWin.webContents.focus();
-    mainWin.webContents.sendInputEvent({ type: 'keyDown', keyCode });
-    mainWin.webContents.sendInputEvent({ type: 'keyUp', keyCode });
-  });
-  extView.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-}
-// Nur der Player bleibt sichtbar, ausgefüllt in der Bühne (kein YouTube-Drumherum)
-const PLAYER_CSS = `
-  ytd-masthead, #masthead-container, #secondary, #below, #related, #comments, ytd-miniplayer, tp-yt-app-drawer,
-  ytd-consent-bump-v2-lightbox, tp-yt-iron-overlay-backdrop, ytd-popup-container, #guide, #guide-wrapper {display:none !important}
-  html, body {overflow:hidden !important; background:#000 !important}
-  #movie_player {position:fixed !important; inset:0 !important; width:100vw !important; height:100vh !important; z-index:2147483000 !important}
-  #movie_player .html5-video-container, #movie_player video {width:100% !important; height:100% !important; left:0 !important; top:0 !important; object-fit:contain !important}
-  .ytp-caption-window-container, .caption-window {display:none !important}
-  #movie_player .ytp-chrome-bottom {width:calc(100% - 24px) !important; left:12px !important}`;
-ipcMain.on('ext:bounds', (_e, r) => {
-  if (!r) return;
-  extBounds = { x: Math.round(r.x), y: Math.round(r.y), width: Math.max(1, Math.round(r.width)), height: Math.max(1, Math.round(r.height)) };
-  applyBounds();
-});
-ipcMain.on('ext:volume', (_e, v) => {
-  if (!Number.isFinite(v)) return;
-  extVol = Math.max(0, Math.min(100, Math.round(v)));
-  applyVol();
-});
-ipcMain.on('ext:stop', extStop);
-ipcMain.on('ext:toggle', () => {
-  if (extView && !extView.webContents.isDestroyed()) extView.webContents.executeJavaScript("(()=>{const v=document.querySelector('video');if(v){v.paused?v.play():v.pause()}})()").catch(() => {});
-});
-ipcMain.on('ext:play', (_e, id) => {
-  if (!/^[\w-]{11}$/.test(id) || !mainWin) return;
-  ensureView();
-  clearTimeout(extTimer);
-  const wc = extView.webContents;
-  applyBounds();
-  extView.setVisible(true);
-  wc.loadURL('https://www.youtube.com/watch?v=' + id);
-  const prepare = () => {
-    wc.insertCSS(PLAYER_CSS).catch(() => {});
-    wc.executeJavaScript(`(()=>{if(window.__kc)return;window.__kc=1;const iv=setInterval(()=>{const v=document.querySelector('video');if(!v)return;clearInterval(iv);v.addEventListener('ended',()=>console.log('KC:ended'));v.addEventListener('playing',()=>console.log('KC:started'),{once:true});v.play().catch(()=>{});window.dispatchEvent(new Event('resize'));},500)})()`).catch(() => {});
-  };
-  wc.once('did-finish-load', prepare);
-  // Läuft nach 30 Sekunden nichts, gilt das Video als nicht abspielbar
-  extTimer = setTimeout(() => { extStop(); extSend('failed'); }, 30000);
-});
 app.on('before-quit', () => { app.isQuitting = true; });
 
 /* ---------- YouTube-Anmeldung: einmal anmelden, danach bleibt sie gespeichert ---------- */

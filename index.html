@@ -103,7 +103,6 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .codebar .cb-h{display:none}
 .codebar img{width:32px;height:32px;border-radius:5px;background:#fff;display:block}
 .codebar .cb-s{font:700 13px/1 var(--display);color:var(--accent);padding-right:9px;border-right:1px solid #ffffff30;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
-.stage.ext .codebar{top:0;border-radius:0 0 12px 12px;border-top:0}
 .nowbar{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
 .nowbar .t{min-width:0;flex:1}
 .seekrow{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:12px;padding:28px 18px 12px;background:linear-gradient(transparent,#000b);font:700 13px var(--code);color:#fff;font-variant-numeric:tabular-nums;opacity:0;pointer-events:none;transition:opacity .25s}
@@ -775,7 +774,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-0100';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-0200';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1000,7 +999,7 @@ function shortCheck(id) {
 async function shortAsk(id) {
   try {
     const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/shorts/' + id));
-    if (r.status === 401 || r.status === 403) { if (!DESKTOP) shortBook.set(id, 1); return; }
+    if (r.status === 401 || r.status === 403) { shortBook.set(id, 1); return; }
     if (!r.ok) return;
     const j = await r.json(); if (j.width && j.height) shortBook.set(id, +j.height > +j.width ? 1 : 0);
   } catch {}
@@ -1085,7 +1084,7 @@ async function ytSearchRun(q, page = '', guest = false) {
   const norm = searchNorm(q);
   const term = /karaok/i.test(q) ? q.trim() : q.trim() + ' karaoke';
   // „k|“ = Einträge ohne Shorts; ältere ohne „k|“ sind noch ungeprüft
-  const old = (DESKTOP ? 'd|' : '') + 'k|' + (/karaok/.test(norm) ? norm : norm + ' karaoke') + '|' + page;
+  const old = 'k|' + (/karaok/.test(norm) ? norm : norm + ' karaoke') + '|' + page;
   const vi = isViSearch(q), ck = vi ? 'vi|' + old : old;
   // Gemeinsamer Speicher aller KaraPro-Geräte: was schon jemand gesucht hat, kostet kein YouTube-Kontingent
   let from = 0;   // Alter des Eintrags; 0 = kommt aus dem gemeinsamen Speicher
@@ -1113,7 +1112,7 @@ async function ytSearchRun(q, page = '', guest = false) {
   // Eine Seite (50 Treffer) reicht fast immer; eine zweite nur, wenn kaum Karaoke-Videos dabei sind
   const chans = new Set();
   while (pages < (page ? 1 : 2) && items.length < 8) {
-    const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video' + (DESKTOP ? '' : '&videoEmbeddable=true&videoSyndicated=true') + (vi ? '&relevanceLanguage=vi' : '') + '&maxResults=50&q='
+    const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoSyndicated=true' + (vi ? '&relevanceLanguage=vi' : '') + '&maxResults=50&q='
       + encodeURIComponent(term) + (token ? '&pageToken=' + encodeURIComponent(token) : '') + '&key=' + encodeURIComponent(key);
     if (quotaAdd(100) >= 9000) toast('Achtung: Das Tageslimit der YouTube-Suche ist fast erreicht (' + quotaUsed() + ' von 10.000).');
     let r, j;
@@ -1273,7 +1272,7 @@ async function catChunk(r) {
     const vids = (j.items || []).map(x => [x.snippet?.resourceId?.videoId, String(x.snippet?.title || '').slice(0, 140)]).filter(x => ID_RE.test(x[0] || '')), good = vids.filter(x => isKaraoke(x[1]));
     if (good.length) {
       const s = await catApi('videos', { ...VID_PARTS, part: 'status,' + VID_PARTS.part, maxResults: 50, id: good.map(x => x[0]).join(',') });
-      const ok = new Map((s.items || []).filter(x => (DESKTOP || x.status?.embeddable !== false) && !isShort(x)).map(x => [x.id, +x.statistics?.viewCount || 0]));
+      const ok = new Map((s.items || []).filter(x => x.status?.embeddable !== false && !isShort(x)).map(x => [x.id, +x.statistics?.viewCount || 0]));
       good.forEach(([id, t]) => { if (ok.has(id)) { fresh.push([id, t, ok.get(id)]); d.ok = (d.ok || 0) + 1; } });
     }
     d.raw += vids.length; d.kar = (d.kar || 0) + good.length; d.next = j.nextPageToken || ''; d.done = !d.next;
@@ -1962,7 +1961,7 @@ function startHost() {
     if (tvGone || !tvAllowed()) return;
     tvFind(LS.get('kc_hostkey', '')).then(r => {
       const was = tvNext; tvNext = r && r.ok ? r.room : ''; if (!tvNext) return;
-      if (H.ext || (H.current && H.status !== 'countdown' && H.status !== 'idle')) { if (!was) toast('TV-Box ist an. Nach diesem Song geht es dort weiter.'); }
+      if (H.current && H.status !== 'countdown' && H.status !== 'idle') { if (!was) toast('TV-Box ist an. Nach diesem Song geht es dort weiter.'); }
       else goTv(tvNext);
     }).catch(() => {});
   }, 10000);
@@ -2077,7 +2076,7 @@ function startHost() {
     setTimeout(broadcast, 300);
   }
   function playPos() {
-    let t = 0, d = 0; try { if (!H.ext && (H.status === 'playing' || H.status === 'paused')) { d = player.getDuration() || 0; t = player.getCurrentTime() || 0; } } catch {}
+    let t = 0, d = 0; try { if (H.status === 'playing' || H.status === 'paused') { d = player.getDuration() || 0; t = player.getCurrentTime() || 0; } } catch {}
     return { t, d };
   }
 
@@ -2272,7 +2271,7 @@ function startHost() {
   }
   setInterval(() => {
     if (H.status !== 'playing' || !H.current) return;
-    const next = H.queue[0]; if (!next || upSoonGen === playGen || H.ext) return;
+    const next = H.queue[0]; if (!next || upSoonGen === playGen) return;
     try {
       const d = player?.getDuration?.() || 0, t = player?.getCurrentTime?.() || 0;
       if (d > 30 && d - t <= 15 && d - t > 1) { upSoonGen = playGen; upcard(next, 'soon'); }
@@ -2310,7 +2309,6 @@ function startHost() {
   function startNext() {
     clearInterval(cdTimer); playGen++; pre = null; songVol(null);
     try { player?.stopVideo(); } catch {}   // alter Song sofort aus, auch beim Überspringen
-    if (H.ext) { H.ext = false; $('#stage').classList.remove('ext'); window.karaokeDesktop?.stopExternal(); }
     if (tvGone) return;
     if (tvNext) { H.current = null; H.status = 'idle'; H.countdown = 0; broadcast(); goTv(tvNext); return; }
     if (!H.queue.length || !H.started) { H.current = null; H.status = 'idle'; H.countdown = 0; try { player?.stopVideo(); } catch {} broadcast(); return; }
@@ -2339,7 +2337,7 @@ function startHost() {
   // Startet ein Video 20 s lang gar nicht (Internet weg, YouTube klemmt), dürfen Laptop, Tablet und TV-Box es überspringen,
   // auch wenn es nicht ihr eigenes ist: sonst käme man ohne den Sänger nicht mehr weiter
   let loadAt = 0;   // 0 = Video läuft
-  function stuck() { return !!loadAt && H.status === 'playing' && !H.ext && Date.now() - loadAt > 20000; }
+  function stuck() { return !!loadAt && H.status === 'playing' && Date.now() - loadAt > 20000; }
   // YouTube ist gestört, nicht das Lied: Songs wieder nach vorne legen und anhalten, statt die ganze Warteschlange zu verbrauchen
   function holdSession(items, msg) {
     clearInterval(cdTimer); playGen++; pre = null; loadAt = 0; songVol(null); try { player?.stopVideo(); } catch {}
@@ -2400,10 +2398,6 @@ function startHost() {
             },
             onError: e => {
               if (!H.current || (H.status === 'countdown' && !TV)) return;   // doppelte Meldung zum alten Video
-              // Einbetten verboten: in der Desktop-App direkt auf youtube.com abspielen
-              if (window.karaokeDesktop && [100, 101, 150, 153].includes(e.data) && H.current) {
-                H.ext = true; H.status = 'playing'; broadcast(); $('#stage').classList.add('ext'); sendBounds(); window.karaokeDesktop.playExternal(H.current.video.id); return;
-              }
               if ([100, 101, 150].includes(e.data)) { markBad(H.current); failed = []; }
               else if (e.data !== 2) {
                 uncount(H.current); failed.push(H.current);
@@ -2483,8 +2477,7 @@ function startHost() {
     ov.style.cssText = 'position:fixed;inset:0;z-index:100;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;text-align:center;cursor:pointer';
     ov.innerHTML = `<div style="background:#fff;padding:22px;border-radius:24px"><img alt="QR-Code zum Beitreten" src="${$('#qr').toDataURL()}" style="display:block;width:min(70vh,70vw);height:min(70vh,70vw);image-rendering:pixelated"></div><div class="bq-code" data-notr style="font:800 clamp(30px,6.4vw,70px)/1 var(--code);letter-spacing:.06em;color:#fff">${esc(jc)}</div><div class="hintline">Mit der Kamera scannen · zum Schließen klicken oder Esc</div>`;
     (document.fullscreenElement || document.body).appendChild(ov);
-    KD?.setExternalBounds?.({ x: 0, y: 0, width: 1, height: 1 });
-    const close = () => { ov.remove(); document.removeEventListener('keydown', onkey, true); if (H.ext) sendBounds(); };
+    const close = () => { ov.remove(); document.removeEventListener('keydown', onkey, true); };
     const onkey = e => { if (e.key === 'Escape' || e.key === 'q' || e.key === 'Q') { e.preventDefault(); close(); } };
     ov.onclick = close; document.addEventListener('keydown', onkey, true);
   }
@@ -2528,7 +2521,6 @@ function startHost() {
   $('#b-vol').value = H.vol; $('#b-vol').oninput = e => setVol(+e.target.value);
   function doPause() {
     if (H.status === 'countdown') { H.countdown = 1; return; }
-    if (H.ext) { window.karaokeDesktop.toggleExternal(); return; }
     try { H.status === 'paused' ? player.playVideo() : player.pauseVideo(); } catch {}
   }
   function mayPause() { return PAUSE === 'all' || !H.current || H.current.uid === me.nid; }
@@ -2572,7 +2564,7 @@ function startHost() {
   const seekEl = $('#b-seek');
   function seekTick() {
     let d = 0, t = 0;
-    const on = !H.ext && (H.status === 'playing' || H.status === 'paused') && H.current;
+    const on = (H.status === 'playing' || H.status === 'paused') && H.current;
     if (on) { try { d = player.getDuration() || 0; t = player.getCurrentTime() || 0; } catch {} }
     $('#seekrow').hidden = !(on && d > 0);
     if (!(on && d > 0) || seekDrag) return;
@@ -2638,21 +2630,11 @@ function startHost() {
     ov.querySelector('#st-reset').onclick = () => { H.stats = {}; LS.set('kc_stats', {}); ov.remove(); toast('Statistik zurückgesetzt'); };
   };
   /* Desktop-App: YouTube-Anmeldung (bleibt gespeichert) */
-  const KD = window.karaokeDesktop;
   async function ytState() { return null; }
   if (CHROMEAPP) {
     $('#s-yt').hidden = false;
     $('#s-yt-state').textContent = 'Premium: einmal bei YouTube anmelden, danach bleibt es in diesem Fenster gespeichert.';
     $('#s-yt-btn').onclick = () => { dlg.close('cancel'); window.open('https://accounts.google.com/ServiceLogin?service=youtube&continue=' + encodeURIComponent('https://www.youtube.com/'), '_blank', 'popup,width=520,height=760'); };
-  }
-  /* Videos ohne Einbettung laufen in der Bühne: App meldet dem Fenster, wo die Bühne liegt */
-  function extRect() { const r = $('#stage').getBoundingClientRect(), band = $('#stage').classList.contains('awake') ? 42 : 0; return { x: r.x, y: r.y + band, width: r.width, height: Math.max(50, r.height - band) }; }
-  function sendBounds() { KD?.setExternalBounds?.(extRect()); }
-  window.__kcOnAwake = () => { if (H.ext) sendBounds(); };
-  if (KD?.setExternalBounds) {
-    new ResizeObserver(() => { if (H.ext) sendBounds(); }).observe($('#stage'));
-    addEventListener('resize', () => { if (H.ext) sendBounds(); });
-    document.addEventListener('fullscreenchange', () => { if (H.ext) setTimeout(sendBounds, 80); });
   }
   dlg.addEventListener('close', () => {
     if (dlg.returnValue !== 'ok') return;
@@ -2685,11 +2667,6 @@ function startHost() {
     jcToast = true; openRoom(); dlg.close();
   };
 
-  window.karaokeDesktop?.onExternal(ev => {
-    if (!H.ext) return;
-    if (ev === 'failed') toast('Dieses Video lässt sich nicht abspielen. Nächster Song.');
-    H.ext = false; $('#stage').classList.remove('ext'); startNext();
-  });
   // Nach Neuladen: gemerkte Songs zurückholen. Der Song, der lief, steht wieder vorne.
   // Weiter geht es mit „Session starten“ (Browser spielen ohne Klick oft keinen Ton ab).
   try { const sq = JSON.parse(sessionStorage.getItem('kc_q_s') || 'null');
@@ -3210,7 +3187,7 @@ function buildRemote(code, key, net, pending, seen) {
 }
 
 /* ---------- Start ---------- */
-{ let awakeT; const wake = () => { const s = document.getElementById('stage'); if (!s) return; s.classList.add('awake'); window.__kcOnAwake?.(); clearTimeout(awakeT); awakeT = setTimeout(() => { s.classList.remove('awake'); window.__kcOnAwake?.(); }, 4000); };
+{ let awakeT; const wake = () => { const s = document.getElementById('stage'); if (!s) return; s.classList.add('awake'); clearTimeout(awakeT); awakeT = setTimeout(() => { s.classList.remove('awake'); }, 4000); };
   addEventListener('mousemove', wake); addEventListener('keydown', wake); addEventListener('touchstart', wake, { passive: true }); }
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !DESKTOP) navigator.serviceWorker.register('sw.js').catch(() => {});
 /* ---------- Sprachen: Deutsch (Original), Englisch, Vietnamesisch ----------
