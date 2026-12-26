@@ -982,14 +982,14 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-0100';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-0130';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
-// „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.). Pfeile zählen nicht dazu
+// „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
 const hasNext = (cur, q, uid) => [cur, ...q].some(x => x && x.nx && x.uid === uid);
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
 const addedMsg = pos => pos === 'next' ? 'Song vorgezogen' : 'In der Warteschlange';
-const GUEST_MOVE = 'all';   // Gäste verschieben in der Warteschlange: 'own' = nur eigene Songs, 'all' = alle, '' = gar nicht
+const GUEST_MOVE = 'own';   // Gäste verschieben in der Warteschlange: 'own' = eigene Songs nach hinten oder untereinander tauschen, nie an anderen vorbei nach vorne, 'all' = alle beliebig, '' = gar nicht
 const GUEST_CTL = 'all';   // Bedienung am Gäste-Handy (Pause, Lautstärke, Stelle, Pause nach Song): 'all' = bei allen Songs wie am Laptop, 'own' = nur bei eigenen, '' = nur eigenen überspringen/löschen
 const GUEST_DEL = 'own';   // Löschen und Überspringen am Gäste-Handy: 'own' = nur eigene Songs, 'all' = alle
 const GUEST_SEEK = 'own';   // Zeit-Regler am Gäste-Handy: 'own' = nur beim eigenen Song (sonst ließe sich ein fremder damit beenden), 'all' = bei allen. Laptop und Tablet immer
@@ -2047,6 +2047,7 @@ function createController(api, { isHost, people = false }) {
   const renderQueue = () => {
     const el = $('#queue', root), q = state.queue, cur = state.current;
     const canMove = x => isHost ? HOST_MOVE : state.gmove === 'all' || (state.gmove === 'own' && x.uid === me.nid);   // GUEST_MOVE der Bühne
+    const canTop = x => canMove(x) && (isHost || state.gmove === 'all');   // sonst: „Nach oben“ tauscht nur mit dem eigenen Song davor
     let h = '', label = '';
     const only = !isHost && qMine, own = x => x.uid === me.nid;
     if (!isHost) {
@@ -2060,7 +2061,7 @@ function createController(api, { isHost, people = false }) {
     const mine = q.findIndex(own), mins = i => i * 4 + (cur ? 2 : 0);
     if (!isHost && !only && mine >= 0) h += `<p class="status">Dein nächster Song ist an Position ${mine + 1}${mine && state.started ? ', in etwa ' + mins(mine) + ' Minuten' : ''}.</p>`;
     h += q.map((x, i) => only && !own(x) ? '' : `<div class="song q${isHost && HOST_MOVE ? ' drag' : ''}"${isHost && HOST_MOVE ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos"${isHost && HOST_MOVE ? ' title="Zum Verschieben ziehen"' : ''}>${i + 1}</span><img loading="lazy" alt="" draggable="false" src="${thumb(x.video.id)}"><div class="m"><b title="${esc(x.video.title)}">${esc(listTitle(x.video.title))}</b>${only ? `<span class="qwhen">${!i ? 'Du bist als Nächstes dran' : `Platz ${i + 1}` + (state.started ? `, in etwa ${mins(i)} Minuten` : '')}</span>` : `<span class="singer">${esc(x.singer)}</span>`}</div>
-      <div class="a">${canMove(x) && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button><button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${canMove(x) && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${mayDel(x) ? rmArm === x.qid ? `<button class="btn sm armed" type="button" data-a="rm" data-qid="${x.qid}">Wirklich?</button>` : `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : `<button class="icon-btn sm off" type="button" disabled data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>`}</div></div>`).join('');
+      <div class="a">${canTop(x) && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button>` : ''}${canMove(x) && i > (canTop(x) ? 0 : mine) ? `<button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${canMove(x) && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${mayDel(x) ? rmArm === x.qid ? `<button class="btn sm armed" type="button" data-a="rm" data-qid="${x.qid}">Wirklich?</button>` : `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : `<button class="icon-btn sm off" type="button" disabled data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>`}</div></div>`).join('');
     if (isHost && HOST_MOVE && q.length > 1) h += `<p class="qhint">Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.</p>`;
     if (only && !h) h = '<div class="empty"><b>Du hast noch kein Lied in der Warteschlange</b>Such dir ein Lied aus und tippe auf „Singen“.</div><button class="btn ghost" type="button" data-a="tab" data-t="search" style="margin:0 auto">Lied aussuchen</button>';
     else if (!cur && !q.length) h = `<div class="empty"><b>Noch niemand dran</b>Such dir einen Song aus, du kannst gleich loslegen.</div>`;
@@ -2941,16 +2942,19 @@ function startHost() {
     if (to < i) it.jump = true;
     H.queue.splice(to, 0, it); broadcast();
   }
-  // Gast verschiebt ein eigenes Lied. Ganz nach vorne oder an Liedern von anderen vorbei zählt als Vorziehen, hinter schon vorgezogene. Rückgabe = Fehlertext
+  // Gast verschiebt ein eigenes Lied: nach hinten, oder nach vorne nur im Tausch mit dem eigenen Lied davor (auch über andere hinweg, für die bleibt alles gleich).
+  // So lässt sich die Grenze bei „Als Nächstes“ nicht umgehen. Rückgabe = Fehlertext
   function guestMove(qid, dir, uid) {
-    if (GUEST_MOVE === 'all' || dir === 'down') { moveInQueue(qid, dir); return ''; }
-    const i = H.queue.findIndex(x => x.qid === qid), it = H.queue[i]; if (i < 1) return '';
-    const lead = jumpLead(H.queue); let to = i - 1;
-    if (dir === 'top') { to = Math.min(lead, i); while (to > 0 && H.queue[to - 1].uid === uid) to--; }
-    if (dir === 'up' && i - 1 < lead && H.queue[to].uid !== uid) return 'Das Lied vor dir wurde schon vorgezogen.';
-    if (to === i && it.jump) return 'Das Lied vor dir wurde schon vorgezogen.';
-    if (dir === 'top' || H.queue[to].uid !== uid) it.jump = true;
-    moveToIndex(qid, to); return '';
+    if (GUEST_MOVE === 'all') { moveInQueue(qid, dir); return ''; }
+    const q = H.queue, i = q.findIndex(x => x.qid === qid); if (i < 0) return '';
+    let to = i + 1;
+    if (dir !== 'down') { to = dir === 'up' ? i - 1 : -1; while (to >= 0 && q[to].uid !== uid) to--; }
+    if (to < 0) return 'Nach vorne schieben geht am Handy nicht. Du kannst deine eigenen Lieder tauschen.';
+    if (to >= q.length) return '';
+    if (q[to].uid !== uid) { moveInQueue(qid, dir); return ''; }
+    // „Vorgezogen“ gehört zum Platz, nicht zum Lied: beim Tauschen bleibt es vorne
+    const mark = (x, m) => { const { jump, nx, ...o } = x; return { ...o, ...(m.jump && { jump: true }), ...(m.nx && { nx: true }) }; };
+    [q[i], q[to]] = [mark(q[to], q[i]), mark(q[i], q[to])]; broadcast(); return '';
   }
   function removeFromQueue(qid, uid) {
     const i = H.queue.findIndex(x => x.qid === qid && (uid === null || x.uid === uid));
@@ -4010,6 +4014,8 @@ Object.assign(I18N.en, {"Wann singen?": "When to sing?", "Zu Favoriten": "Add to
 Object.assign(I18N.vi, {"Wann singen?": "Hát khi nào?", "Zu Favoriten": "Thích", "In deinen Favoriten": "Đã thích", "Zum Entfernen nochmal tippen": "Chạm lần nữa để bỏ", "Unter „Meine Playlist“ speichern": "Lưu vào danh sách của tôi", "Ans Ende der Warteschlange": "Chọn", "Alle kommen der Reihe nach dran": "Vào cuối hàng chờ, mọi người lần lượt hát", "Als Nächstes singen": "Ưu tiên", "Nach den Liedern, die schon vorgezogen sind": "Sau các bài đã được ưu tiên trước", "Kommt als Erstes dran": "Sẽ là bài đầu tiên", "Direkt nach dem laufenden Lied": "Ngay sau bài đang hát", "Song vorgezogen": "Đã ưu tiên bài hát", "Das Lied vor dir wurde schon vorgezogen.": "Bài trước bạn đã được ưu tiên rồi."});
 Object.assign(I18N.en, {"Du bist als Nächstes dran:": "You're up next:", "singt:": "is singing:", "Du kannst nur deine eigenen Songs löschen.": "You can only delete your own songs.", "Du kannst nur deinen eigenen Song überspringen.": "You can only skip your own song.", "Den Zeit-Regler kannst du nur bei deinem eigenen Song benutzen.": "You can only use the time slider for your own song.", "Mehr": "More", "Weniger": "Less", "Nochmal tippen zum Löschen": "Tap again to delete"});
 Object.assign(I18N.vi, {"Du bist als Nächstes dran:": "Tiếp theo là bạn:", "singt:": "đang hát:", "Du kannst nur deine eigenen Songs löschen.": "Bạn chỉ có thể xóa bài của mình.", "Du kannst nur deinen eigenen Song überspringen.": "Bạn chỉ có thể bỏ qua bài của mình.", "Den Zeit-Regler kannst du nur bei deinem eigenen Song benutzen.": "Bạn chỉ có thể tua bài của mình.", "Mehr": "Thêm", "Weniger": "Thu gọn", "Nochmal tippen zum Löschen": "Nhấn lần nữa để xóa"});
+Object.assign(I18N.en, {"Nach vorne schieben geht am Handy nicht. Du kannst deine eigenen Lieder tauschen.": "You can't move songs forward on the phone. You can swap your own songs."});
+Object.assign(I18N.vi, {"Nach vorne schieben geht am Handy nicht. Du kannst deine eigenen Lieder tauschen.": "Trên điện thoại không thể đẩy bài lên trước. Bạn có thể đổi chỗ các bài của mình."});
 Object.assign(I18N.en, {"Geht wieder, wenn dein vorgezogenes Lied dran war": "Available again after the song you moved up", "Du hast schon ein Lied vorgezogen. Das geht wieder, wenn es dran war.": "You've already moved a song up. You can do it again after that song."});
 Object.assign(I18N.vi, {"Geht wieder, wenn dein vorgezogenes Lied dran war": "Dùng lại được sau khi hát xong bài đã ưu tiên", "Du hast schon ein Lied vorgezogen. Das geht wieder, wenn es dran war.": "Bạn đã ưu tiên một bài rồi. Hát xong bài đó bạn mới dùng lại được."});
 I18N_RX.push([/^Dein nächster Song ist an Position (\d+), in etwa (\d+) Minuten\.$/, { en: 'Your next song is at position $1, in about $2 minutes.', vi: 'Bài tiếp theo của bạn ở vị trí $1, khoảng $2 phút nữa.' }]);
