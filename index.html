@@ -784,7 +784,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-0900';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-0910';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1501,28 +1501,29 @@ function zipJoin(files) {
   const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, dl, true); e.setUint32(16, at, true);
   return new Blob([...parts, ...dir, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
-async function catXlsx(step) {
+async function catXlsx(step, max = 1048575) {   // max = Zeilen je Blatt (Grenze von Excel), danach kommt ein weiteres Blatt
   await catLoad();
-  const list = CAT.list.map(e => [e.k.replace(/^[\s\W]*(karao+ke?\s+)*/, ''), e]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).slice(0, 1048575), n = list.length, H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const list = CAT.list.map(e => [e.k.replace(/^[\s\W]*(karao+ke?\s+)*/, ''), e]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0), n = list.length, H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const x = t => String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '$1').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const cell = t => `<c t="inlineStr"><is><t xml:space="preserve">${x(t)}</t></is></c>`;
-  const rows = function* () {
+  const sheets = Array.from({ length: Math.max(1, Math.ceil(n / max)) }, (_, i) => ({ no: i + 1, from: i * max, to: Math.min(n, (i + 1) * max) }));
+  const rows = function* ({ from, to }) {
     yield H + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="80" customWidth="1"/><col min="2" max="2" width="32" customWidth="1"/><col min="3" max="3" width="14" customWidth="1"/><col min="4" max="4" width="32" customWidth="1"/></cols><sheetData><row>'
       + ['Titel', 'Kanal', 'Aufrufe', 'Link'].map(t => cell(tr(t)).replace('<c ', '<c s="1" ')).join('') + '</row>';
-    for (let i = 0; i < n; i += 2000) {
-      let h = ''; for (let j = i; j < Math.min(n, i + 2000); j++) { const e = list[j][1]; h += '<row>' + cell(e.title) + cell(e.channel) + `<c s="2"><v>${Math.max(0, Math.round(+e.n) || 0)}</v></c>` + cell('https://youtu.be/' + e.id) + '</row>'; }
+    for (let i = from; i < to; i += 2000) {
+      let h = ''; for (let j = i; j < Math.min(to, i + 2000); j++) { const e = list[j][1]; h += '<row>' + cell(e.title) + cell(e.channel) + `<c s="2"><v>${Math.max(0, Math.round(+e.n) || 0)}</v></c>` + cell('https://youtu.be/' + e.id) + '</row>'; }
       yield h; step(Math.min(100, Math.floor((i + 2000) / n * 100)));
     }
-    yield `</sheetData><autoFilter ref="A1:D${n + 1}"/></worksheet>`;
+    yield `</sheetData><autoFilter ref="A1:D${to - from + 1}"/></worksheet>`;
   };
   const NS = 'http://schemas.openxmlformats.org/', RT = NS + 'officeDocument/2006/relationships', CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
   const files = [
-    ['[Content_Types].xml', [H + `<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${CT}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/></Types>`]],
+    ['[Content_Types].xml', [H + `<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/>${sheets.map(b => `<Override PartName="/xl/worksheets/sheet${b.no}.xml" ContentType="${CT}worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/></Types>`]],
     ['_rels/.rels', [H + `<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${RT}/officeDocument" Target="xl/workbook.xml"/></Relationships>`]],
-    ['xl/workbook.xml', [H + `<workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${RT}"><sheets><sheet name="KaraPro" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">KaraPro!$A$1:$D$${n + 1}</definedName></definedNames></workbook>`]],
-    ['xl/_rels/workbook.xml.rels', [H + `<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${RT}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RT}/styles" Target="styles.xml"/></Relationships>`]],
+    ['xl/workbook.xml', [H + `<workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${RT}"><sheets>${sheets.map(b => `<sheet name="KaraPro ${b.no}" sheetId="${b.no}" r:id="rId${b.no}"/>`).join('')}</sheets><definedNames>${sheets.map(b => `<definedName name="_xlnm._FilterDatabase" localSheetId="${b.no - 1}" hidden="1">'KaraPro ${b.no}'!$A$1:$D$${b.to - b.from + 1}</definedName>`).join('')}</definedNames></workbook>`]],
+    ['xl/_rels/workbook.xml.rels', [H + `<Relationships xmlns="${NS}package/2006/relationships">${sheets.map(b => `<Relationship Id="rId${b.no}" Type="${RT}/worksheet" Target="worksheets/sheet${b.no}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${RT}/styles" Target="styles.xml"/></Relationships>`]],
     ['xl/styles.xml', [H + `<styleSheet xmlns="${NS}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf xfId="0"/><xf xfId="0" fontId="1" applyFont="1"/><xf xfId="0" numFmtId="3" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]],
-    ['xl/worksheets/sheet1.xml', rows()]];
+    ...sheets.map(b => [`xl/worksheets/sheet${b.no}.xml`, rows(b)])];
   const z = []; for (const [name, c] of files) z.push(await zipFile(name, c));
   return { blob: zipJoin(z), n };
 }
