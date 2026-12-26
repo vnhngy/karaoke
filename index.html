@@ -105,6 +105,8 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .codebar .cb-s{font:700 13px/1 var(--display);color:var(--accent);padding-right:9px;border-right:1px solid #ffffff30;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
 .nowbar{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
 .nowbar .t{min-width:0;flex:1}
+.vload{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);z-index:6;width:max-content;max-width:86%;padding:10px 16px;border-radius:14px;background:#000c;color:#fff;font-size:clamp(14px,1.5vw,20px);text-align:center;pointer-events:none}
+.vload[hidden]{display:none}
 .seekrow{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:12px;padding:28px 18px 12px;background:linear-gradient(transparent,#000b);font:700 13px var(--code);color:#fff;font-variant-numeric:tabular-nums;opacity:0;pointer-events:none;transition:opacity .25s}
 .stage.awake:hover .seekrow,.seekrow.drag{opacity:1;pointer-events:auto}
 .stage.countdown .seekrow,.stage.idle .seekrow,.seekrow[hidden]{display:none}
@@ -333,6 +335,7 @@ body:has(.topbar) .langchip.fab,body:has(.ghead) .langchip.fab{display:none}
 .rguests{display:flex;flex-direction:column;gap:8px}
 .rg{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
 .rg .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rg .nm small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 .rg .btn.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
 .rctl .ctl{position:static;height:auto;max-height:none;border:1px solid var(--line);border-radius:var(--r)}
 @media (max-width:820px){.rgrid{grid-template-columns:1fr}}
@@ -976,7 +979,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-2230';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-2300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -2326,8 +2329,8 @@ function createController(api, { isHost, people = false }) {
   let ppl = [], pplKick = '', pplKickT = 0;
   const renderPeople = () => {
     const el = $('#people', root); if (!el) return;
-    const b = $('.pbadge', root); b.hidden = !ppl.length; b.textContent = ppl.length;
-    el.innerHTML = ppl.length ? `<div class="sect">Gerade in der Session (${ppl.length})</div>` + ppl.map(u => `<div class="person"><span class="pav">${esc((u.name || '?').slice(0, 1).toUpperCase())}</span><div class="m"><b>${esc(u.name)}</b><span><span>${u.queued ? (u.queued === 1 ? '1 Song in der Warteschlange' : u.queued + ' Songs in der Warteschlange') : 'Kein Song in der Warteschlange'}</span> · <span>${!u.sung ? 'noch nicht gesungen' : u.sung === 1 ? '1-mal gesungen' : u.sung + '-mal gesungen'}</span></span></div>${api.kick ? `<button class="btn sm ghost${pplKick === u.uid ? ' armed' : ''}" data-a="kick" data-uid="${esc(u.uid)}">${pplKick === u.uid ? 'Wirklich entfernen?' : 'Entfernen'}</button>` : ''}</div>`).join('')
+    const b = $('.pbadge', root); const cnt = ppl.filter(u => !u.away).length; b.hidden = !cnt; b.textContent = cnt;
+    el.innerHTML = ppl.length ? `<div class="sect">Gerade in der Session (${cnt})</div>` + ppl.map(u => `<div class="person"><span class="pav">${esc((u.name || '?').slice(0, 1).toUpperCase())}</span><div class="m"><b>${esc(u.name)}</b><span>${u.away ? '<span>Gerade nicht verbunden</span> · ' : ''}<span>${u.queued ? (u.queued === 1 ? '1 Song in der Warteschlange' : u.queued + ' Songs in der Warteschlange') : 'Kein Song in der Warteschlange'}</span> · <span>${!u.sung ? 'noch nicht gesungen' : u.sung === 1 ? '1-mal gesungen' : u.sung + '-mal gesungen'}</span></span></div>${api.kick ? `<button class="btn sm ghost${pplKick === u.uid ? ' armed' : ''}" data-a="kick" data-uid="${esc(u.uid)}">${pplKick === u.uid ? 'Wirklich entfernen?' : 'Entfernen'}</button>` : ''}</div>`).join('')
       : '<div class="empty"><b>Noch niemand im Raum</b>Sobald jemand den QR-Code scannt, erscheint er hier.</div>';
   };
   root.addEventListener('click', e => {
@@ -2478,6 +2481,7 @@ function startHost() {
       <div class="stage idle" id="stage">
         <div class="codebar" id="pill"><span class="cb-s" id="cb-singer" hidden></span><img id="pill-qr" alt="" width="64" height="64"><span class="cb-l">Raum</span><b id="pill-code"></b><span class="cb-l cb-h">Zum Beitreten scannen</span></div>
         <div id="player"></div>
+        <div class="vload" id="vload" role="status" hidden></div>
         <div class="seekrow" id="seekrow" hidden><span id="seek-cur">0:00</span><input type="range" id="b-seek" min="0" max="100" step="1" value="0" aria-label="Position im Song" title="Position im Song"><span id="seek-dur">0:00</span></div>
         <div class="overlay" id="ov-idle">
           <div class="breakhead" id="breakhead" hidden><b>Kurze Pause</b><span>Gleich geht es weiter. Ihr könnt schon Songs aussuchen.</span></div>
@@ -2729,7 +2733,11 @@ function startHost() {
     if (isNew) toast('Fernbedienung verbunden');
   }
   function guestList() {
-    return [...new Map([...users.values()].map(u => [u.uid || u.name, { uid: u.uid, name: u.name, queued: H.queue.filter(x => x.uid === u.uid).length, sung: H.stats[u.name] || 0 }])).values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    const here = [...new Map([...users.values()].map(u => [u.uid || u.name, { uid: u.uid, name: u.name, queued: H.queue.filter(x => x.uid === u.uid).length, sung: H.stats[u.name] || 0 }])).values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    // Handy nicht mehr verbunden (heimgegangen, gesperrt), aber noch Lieder in der Warteschlange: bleibt mit „Entfernen“ in der Liste.
+    // „~“ haben nur Gäste-Handys in der Kennung. Songs vom Laptop, Tablet oder der Box zählen nicht dazu.
+    const gone = new Map(); H.queue.forEach(x => { if (!String(x.uid).includes('~') || here.some(u => u.uid === x.uid)) return; const g = gone.get(x.uid) || { uid: x.uid, name: x.singer, queued: 0, sung: H.stats[x.singer] || 0, away: 1 }; g.queued++; gone.set(x.uid, g); });
+    return [...here, ...gone.values()];
   }
   function adminInfo() {
     if (!admins.size || !ready) return;
@@ -3233,6 +3241,12 @@ function startHost() {
     $('#seek-cur').textContent = fmtT(t); $('#seek-dur').textContent = fmtT(d);
   }
   setInterval(seekTick, 500);
+  // Video startet nicht: nicht einfach schwarz bleiben, sondern sagen, was los ist (nach 20 s darf übersprungen werden, siehe stuck)
+  setInterval(() => {
+    const ms = loadAt && H.status === 'playing' ? Date.now() - loadAt : 0, e = $('#vload');
+    const t = ms > 20000 ? 'Das Video startet nicht. Ihr könnt es jetzt überspringen.' : ms > 6000 ? 'Das Video wird noch geladen …' : '';
+    if (e.dataset.t !== t) { e.dataset.t = t; e.textContent = t; e.hidden = !t; if (ms > 20000) broadcast(); }
+  }, 1000);
   seekEl.addEventListener('input', () => { seekDrag = true; $('#seekrow').classList.add('drag'); $('#seek-cur').textContent = fmtT(+seekEl.value); });
   seekEl.addEventListener('change', () => { seekSong(+seekEl.value); seekDrag = false; $('#seekrow').classList.remove('drag'); setTimeout(seekTick, 150); });
   seekEl.addEventListener('pointerup', () => setTimeout(() => { seekDrag = false; $('#seekrow').classList.remove('drag'); }, 300));
@@ -3869,8 +3883,8 @@ function buildRemote(code, key, net, pending, seen) {
     render();
   };
   const renderGuestsR = users => {
-    $('#r-gh').textContent = users.length ? `Gäste (${users.length})` : 'Gäste';
-    $('#r-guests').innerHTML = users.length ? users.map(u => `<div class="rg"><span class="nm">${esc(u.name)}</span><button class="btn sm ghost${kickArm === u.uid ? ' armed' : ''}" data-kick="${esc(u.uid)}">${kickArm === u.uid ? 'Wirklich entfernen?' : 'Entfernen'}</button></div>`).join('') : '<p class="muted">Noch niemand im Raum</p>';
+    const cnt = users.filter(u => !u.away).length; $('#r-gh').textContent = cnt ? `Gäste (${cnt})` : 'Gäste';
+    $('#r-guests').innerHTML = users.length ? users.map(u => `<div class="rg"><span class="nm">${esc(u.name)}${u.away ? '<small>Gerade nicht verbunden</small>' : ''}</span><button class="btn sm ghost${kickArm === u.uid ? ' armed' : ''}" data-kick="${esc(u.uid)}">${kickArm === u.uid ? 'Wirklich entfernen?' : 'Entfernen'}</button></div>`).join('') : '<p class="muted">Noch niemand im Raum</p>';
   };
   let lastUsers = [];
   $('#r-guests').onclick = e => {
@@ -4008,6 +4022,8 @@ Object.assign(I18N.en, {"Als Excel-Datei speichern": "Save as Excel file", "Die 
 Object.assign(I18N.vi, {"Als Excel-Datei speichern": "Lưu thành file Excel", "Die Datenbank ist noch leer.": "Kho nhạc còn trống.", "Die Excel-Datei konnte nicht erstellt werden.": "Không tạo được file Excel.", "Titel": "Tên bài", "Kanal": "Kênh", "Aufrufe": "Lượt xem", "Link": "Liên kết", "Gäste": "Khách", "Wo suchen?": "Tìm ở đâu?", "Auf YouTube suchen …": "Tìm trên YouTube …", "Dieses Lied auf YouTube suchen?": "Tìm bài này trên YouTube?", "In der KaraPro Datenbank suchen": "Tìm trong kho nhạc KaraPro", "KaraPro Datenbank": "Kho nhạc KaraPro", "In der Datenbank suchen …": "Tìm trong kho nhạc …", "In der Datenbank suchen": "Tìm trong kho nhạc", "Von YouTube dazugekommen": "Mới thêm từ YouTube", "Treffer": "Kết quả", "Noch nicht verfügbar": "Chưa dùng được", "Noch nicht in der Datenbank": "Chưa có trong kho nhạc", "Such das Lied auf YouTube. Sobald es abgespielt wird, kommt es automatisch hier hinein.": "Hãy tìm bài hát trên YouTube. Khi bài được phát, nó sẽ tự động được thêm vào đây.", "Auf YouTube suchen": "Tìm trên YouTube", "Noch nichts von YouTube dazugekommen": "Chưa có bài nào từ YouTube", "Wird ein Lied aus der YouTube-Suche abgespielt, erscheint es hier automatisch. Oben kannst du die ganze Datenbank durchsuchen.": "Khi một bài từ YouTube được phát, nó sẽ tự động xuất hiện ở đây. Bạn có thể tìm trong toàn bộ kho nhạc ở trên."});
 Object.assign(I18N.en, {"Die Datenbank wird gerade geladen. Gleich sind alle Lieder da.": "The database is loading. All songs will be there in a moment."});
 Object.assign(I18N.vi, {"Die Datenbank wird gerade geladen. Gleich sind alle Lieder da.": "Đang tải kho nhạc. Lát nữa sẽ có đủ tất cả bài hát."});
+Object.assign(I18N.en, {"Gerade nicht verbunden": "Not connected right now", "Das Video wird noch geladen …": "The video is still loading …", "Das Video startet nicht. Ihr könnt es jetzt überspringen.": "The video won't start. You can skip it now."});
+Object.assign(I18N.vi, {"Gerade nicht verbunden": "Hiện không kết nối", "Das Video wird noch geladen …": "Video đang tải …", "Das Video startet nicht. Ihr könnt es jetzt überspringen.": "Video không chạy. Bây giờ có thể bỏ qua."});
 I18N_RX.push([/^(\d+) Lieder\. Suchen kostet hier nichts\.$/, { en: '$1 songs. Searching here is free.', vi: '$1 bài. Tìm ở đây không tốn lượt.' }]);
 I18N_RX.push([/^Excel-Datei mit (\d+) Liedern ist fertig\.$/, { en: 'Excel file with $1 songs is ready.', vi: 'File Excel với $1 bài đã xong.' }], [/^Excel-Datei wird erstellt … (\d+) %$/, { en: 'Creating Excel file … $1 %', vi: 'Đang tạo file Excel … $1 %' }], [/^Excel-Datei mit (\d+) Liedern gespeichert\. Sie liegt bei deinen Downloads\.$/, { en: 'Excel file with $1 songs saved. It is in your downloads.', vi: 'Đã lưu file Excel với $1 bài. File nằm trong mục Tải xuống.' }]);
 Object.assign(I18N.en, {"Welche Lieder zeigen?": "Which songs to show?", "Alle Lieder": "All songs", "Meine Lieder": "My songs", "Du bist als Nächstes dran": "You're up next", "Du hast noch kein Lied in der Warteschlange": "You have no song in the queue yet", "Such dir ein Lied aus und tippe auf „Singen“.": "Pick a song and tap “Sing”.", "Lied aussuchen": "Pick a song", "Neues Handy": "New phone", "Vom alten Handy holen": "Get from old phone", "Titel wird geladen …": "Loading title …", "Bei YouTube nicht gefunden": "Not found on YouTube", "Dieses Lied gibt es bei YouTube nicht mehr.": "This song is no longer on YouTube.", "Der Titel wird noch geladen. Versuch es gleich nochmal.": "The title is still loading. Try again in a moment.", "Diese Favoriten hast du schon alle.": "You already have all of these favorites.", "1 Favorit übernommen": "1 favorite added", "1 Favorit ist da. Er wartet im Raum unter „Meine Playlist“.": "1 favorite is here. You'll find it in the room under “My playlist”.", "Favoriten mitnehmen": "Take your favorites with you", "Scanne diesen Code mit der Kamera vom neuen Handy.": "Scan this code with the new phone's camera.", "QR-Code mit deinen Favoriten": "QR code with your favorites", "Nächster Code": "Next code", "Für die weiteren Codes am neuen Handy: „Meine Playlist“, „Neues Handy“, „Vom alten Handy holen“.": "For the other codes on the new phone: “My playlist”, “New phone”, “Get from old phone”.", "Lieber als Link schicken": "Send as a link instead", "Auf diesem Handy bleiben deine Favoriten auch.": "Your favorites also stay on this phone.", "Am alten Handy: „Meine Playlist“, dann „Neues Handy“. Halte die Kamera auf den Code dort.": "On the old phone: “My playlist”, then “New phone”. Point the camera at the code there.", "Das ist kein Favoriten-Code.": "This is not a favorites code.", "Kamera nicht verfügbar. Schick die Favoriten vom alten Handy als Link.": "Camera not available. Send the favorites from the old phone as a link.", "Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder schick die Favoriten als Link.": "Camera access not allowed. Allow the camera in the settings or send the favorites as a link."});
