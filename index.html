@@ -774,7 +774,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-0200';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-0300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1173,6 +1173,110 @@ const CAT_FIRST = [
   'UCA8B5wn5qCFDRsFtVMFUXLQ',   // Karaoke Công Trình
   'UCJWs_83R-fFUMHpt95tYdRg',   // Minh Đức Karaoke
 ];
+// 100 weitere vietnamesische Karaoke-Kanäle, die größten nach Abonnenten (Stand 26.12.2026). Am Laptop wie Wunschkanäle immer komplett,
+// auf der TV-Box nur, solange dort noch Platz ist (kleiner Speicher)
+const CAT_MORE = [
+  'UCx25OZz-dW-5oMYUtszhFJg',   // Trọng Hiếu Beat
+  'UCGtAzN9mRB3RGQIqIETJAbw',   // Muoi SV
+  'UC_wfA89ABIK8zbapcNuDj8w',   // Bình Lê
+  'UCf_5B_5wZWfM4iZnxQQRJIQ',   // ViCi Karaoke Online
+  'UCayzV5kLjy5AYh7N6Es07HA',   // Anh Trường Guitar
+  'UCfSnKqDlNZCBQ1suSwNdi2Q',   // Phượng Hoàng Kara
+  'UCtQrJ6figvuufptHx9yZhsw',   // Linh KTV
+  'UCXBXJ6kYBzOqyQLxyCvuXjw',   // Karaoke Tùng Bách
+  'UCuUHXB5uvEQ1VCz4QdiHXWg',   // Duy Tung Karaoke
+  'UCE7t05g36tXeAxSEuY3xkNg',   // New Duy Thắng
+  'UCKQ7A188D3x8vPnQdbr5jWQ',   // KARAOKE NHẠC NGUYỄN THÀNH NHƠN
+  'UCkqfWch178tb0mZ94lDwk6w',   // Phương Thúy - Bông Lúa Vàng
+  'UCDWV4abzNg2JS0ztjBFlrgw',   // Karaoke Hoàng Luân
+  'UC0aUYHTMfr7BmkOy1WwP3jQ',   // SONG NHIEN KARAOKE
+  'UClttFdPcH8jy42VZRjRJVjg',   // Karaoke Lâm Hiền
+  'UCcoX8m-69sJZUY-UY6XY6dw',   // Karaoke 84
+  'UCEk_ON7eQoWcg7TdPEEkK6g',   // Nhạc Karaoke Tuyển Chọn
+  'UCu6A_PM932GRfYkJwFrYNgg',   // HT PRODUCTIONS
+  'UCC4_0woqH_iodCTtuyq9iKw',   // Karaoke Minh Kha
+  'UCS6-lUFikGmNjE8tnAIb4tg',   // Làng Hoa Karaoke
+  'UCSClP_dIulBJIl5nXRWKzMQ',   // KIM QUY KARAOKE
+  'UCdegjMAM6w7Mw8yRFJqvorg',   // Đình Long Karaoke
+  'UCiE1XoTmj1lxO9dbxb-Ltdw',   // Organ Đình Thuận
+  'UCI0fBp2nHTy0QnNmZreGHfw',   // Lâm Beat
+  'UCy8NIcy6dQBUnMgZlYCXjJg',   // karaoke Tran Long
+  'UCTnM8apkBpol8o-F89rvzzw',   // NHẠC SỐNG SONG NHIÊN
+  'UCDH5OoqiCYQ7-YCZgmGxk_Q',   // Beat Việt
+  'UChv7DgX07Wcm-3AGOyvmHpg',   // Karaoke Thúy An
+  'UC7OMK1ePi92R4i05aN-afzw',   // NHẠC SỐNG 1990
+  'UCE5RrIsziNNsiyjolikPD4w',   // KaraVibe-VN
+  'UCWO_nUjGZkG2TlMnVh7jveg',   // Karaoke Thanh Dũng
+  'UCyOwYxMOSFCv9RQ9UW0a-zw',   // Top Hit Karaoke
+  'UCfWG22ZBVdKBJwFm-2QYzRQ',   // Khánh My Karaoke
+  'UCenK_MO3jEL31FSAZ_m_JRg',   // KARAOKE NBC
+  'UC7997PFO2q5Gu0dxwvXlVmA',   // TAS Beat
+  'UCDfoIkv2Vz33etrO_J3iHRQ',   // Karaoke Song Ca Cùng Bạn Nữ
+  'UCnAWpVxs5FWH8mwObTp46wA',   // Kim Soan Karaoke Song Ca
+  'UCRxT8mwR3BGHdy_vxblvHpQ',   // Hát Cùng Orinn
+  'UCBPfMlA8Jcq3nT_zZw6Pnaw',   // Thành Nhân KTV
+  'UCi7DwExbMq9icoLFl1X1DFg',   // Bạch Duy Sơn
+  'UCwzUpgVTFyjNNhUY1h2-gXA',   // Nam Trân Entertainment (Music Entertaiment)
+  'UCv2W3RQ6Q51hs7WyftjY4Ug',   // Du Trần
+  'UCgGYiReC1zs6JOPUB87myMQ',   // Karaoke Giọng Ca Để Đời
+  'UC1SpEGnJQifmFI6jhyYdjyw',   // Cổ Nhạc Nam Bộ
+  'UCJ_OAigJrFq97EQw7LmDZ-w',   // Song Ca Với Tuyết Nhi Organ
+  'UC2JoeVw72qfXKWXKH1TQPYw',   // Tháng Năm
+  'UCHEqILK_cLHoUQ9Mt1kqT_g',   // Lê Lâm Music
+  'UCp4MtbjTFHIM3DlZ8ZO0yjA',   // Đức Duy Karaoke
+  'UCMqjTj277EjHjhnExeA5_dw',   // NGUYỄN HỮU NGHĨA
+  'UCuQ1TOc4F1C_ayhZ_VwVujQ',   // Nhật Dũng KB
+  'UCdPucGMWoV3qlnv_OAuERyw',   // Karaoke 9999
+  'UCy4jrgJa5Zj32I0uMOqimXw',   // Karaoke Hiền Phương
+  'UC64PLcYdvcwJ0Xohnz4LWsQ',   // PVQ Karaoke
+  'UC94a_srkuMPhBHwXIBkyVhQ',   // Cẩm Tiên Organ
+  'UC2ayPXxxgcVNIrfZogCv_lA',   // An Nhiên Karaoke
+  'UCIK8JnBjaAXNQ7aA2Cl2PiA',   // Thu Thuyền Channel
+  'UCx0YHzEaj6_jmYFLnEIvc1g',   // Karaoke Tuyệt Phẩm
+  'UCxIOQ8xnDScrm4kGuxDvSBw',   // Karaoke Lê Thiết
+  'UC8rBjqKGPtWsIZ98V-54QqQ',   // Karaoke Bách Hóa
+  'UCIWGiLhOqwPb32lDOzdDDGQ',   // Trà organ
+  'UCQvy0FTok9KoTnv0Tbg1Fsw',   // Thanh Dũng Karaoke
+  'UC4h76XdvYHo7hRI0UUmKsTg',   // Thành Lý Organ
+  'UCfVOPRi_WsCVJpQ6ys1kgZA',   // Giai Điệu Song Ca
+  'UC-PF9ybHFpu3Nbv9Wazl6qA',   // Karaoke Hà Thảo Ân
+  'UCy1K1wrpeWLhlRPcP0k82ow',   // Thanh Hải Organ
+  'UCu2j94bmD41nZKNKh6H01mw',   // Karaoke Huynh Nhu
+  'UCeRrJk5zoURO2VtPxcE8bow',   // Đại Lý Karaoke
+  'UCb7a8pJJc3YLkTwG54p3doA',   // Thiết TV
+  'UCKamz0kBikZbyo1pyds5vCA',   // Karaoke Đồng Sen
+  'UCYPwNiVl4Pcx00tZCE6m5kA',   // Hoài Nam
+  'UCLPAQRyQi5L2-yjdMKbk1xg',   // Song Ca Cùng Kim Oanh
+  'UC1Smn-MUuxrWXLEKt7rrpHQ',   // Dũng Trần Karaoke
+  'UCu1BISsrmGQ25NhJMHjRefA',   // Karaoke Dễ Hát
+  'UChJmsGuRpPyvNE8HFa4d0Cg',   // Karaoke Nguyễn Non Nguyễn
+  'UCa522iClAntgIh2pxgXR1LA',   // QUÂN BEAT
+  'UCpTd4kOrFTx9mz52LdK82Ng',   // Karaoke Guitar VN
+  'UCBfXQEKxu-cHgNOWCnQKi1A',   // Kho Nhạc Karaoke
+  'UCaC7PRJKcmQd42Pus_vVWSA',   // Siêu Thị Karaoke
+  'UCwavrzB93QsTuOgB0Lv4CZA',   // HL Media - Song Ca Thiếu Giọng
+  'UCoFWO5FabmWq78oIrpVkQhA',   // Song Ca Cùng Lâm
+  'UCT6okV9b6k-HZBgUQpdnjiQ',   // Karaoke Bảo Kim
+  'UC3OwyRHMh43n8W96lke-a6w',   // dung.karaoke
+  'UC-ClyRgQpOpMINq2A7CGVSA',   // Cổ nhạc Thanh Phong Karaoke
+  'UCy109SNShtGudUbjP6-hYNA',   // Tỷ Ngô Karaoke
+  'UCFHynC8KZM8ad03n-WpIciA',   // Quốc Nghiêm
+  'UC1xGNVE7xkYwrxMSUtV7cRQ',   // Karaoke 1982
+  'UCsMm9eUTSi8H6lpKNy8KFGQ',   // ĐAM MÊ ÂM NHẠC 2020
+  'UCeasOVxhRTaaJj0rRJl0wtQ',   // Karaoke Huỳnh Chiêu
+  'UC1xAWHldBiGHByJC6RzFSlg',   // Karaoke Xóm Lộ
+  'UC2QYCRwljpyPpZq2abObuLQ',   // THÀNH NHƠN KARAOKE
+  'UCbJw4iXbLPagBrCjN3uBhZg',   // Nhạc Sống Phước Hiệp
+  'UCDOyp845uksROIupluYyGLg',   // Minh Điệp Organ
+  'UCcf4JkO2cdxq8SYs84soQvA',   // Linh Linh Karaoke
+  'UC_GQDdKNTdfquUjCieVRAeg',   // karaoke Trần Lâm
+  'UCKAAx49tRhmPUZnMug3xB1Q',   // Karaoke Thế Khang
+  'UC5kh9UwxzLeXiCJ4BoFGfAQ',   // Karaoke Kết Nối Trái Tim
+  'UCQlGpbOjT5F1x-jTxM0XwZg',   // Tuấn Đạt Organ
+  'UCWwkgrX2a3gb-Ns3CxXRhGA',   // SenViet Karaoke
+  'UCUHIB8wpVubFbnXMVLDqqnA',   // Mê Nhạc Sống
+  'UCD7WgMAqeU8sCAVDG4se3-Q',   // Karaoke Tấn Sanh
+];
 const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null };
 const catUsed = () => { const q = LS.get('kc_catq3', null); return q && q.d === quotaDay() ? q.u : 0; };
 const catSpend = n => LS.set('kc_catq3', { d: quotaDay(), u: catUsed() + n });
@@ -1253,6 +1357,7 @@ function catLearn(chans) {
 async function catFind() {
   const add = async (l, own) => { for (let i = 0; i < l.length; i += 50) { catSpend(1); await catAddChannels((await catApi('channels', { part: 'snippet,contentDetails,statistics', maxResults: 50, id: l.slice(i, i + 50).join(',') })).items, own); } };
   if (LS.get('kc_catfirst', '') !== CAT_FIRST.join()) { await add(CAT_FIRST, true); LS.set('kc_catfirst', CAT_FIRST.join()); }
+  if (LS.get('kc_catmore', '') !== CAT_MORE.join()) { await add(CAT_MORE, !TV); LS.set('kc_catmore', CAT_MORE.join()); }
   if (LS.get('kc_catseed', '') !== CAT_SEED.length + CAT_SEED[0]) { await add(CAT_SEED); LS.set('kc_catseed', CAT_SEED.length + CAT_SEED[0]); }
   const learned = LS.get('kc_catnew', []).filter(id => !CAT.recs.has(id));
   if (learned.length) { await add(learned); LS.set('kc_catnew', LS.get('kc_catnew', []).filter(id => !learned.includes(id))); }
