@@ -784,7 +784,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-0910';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-1100';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1287,9 +1287,9 @@ const CAT_MORE = [
   'UCUHIB8wpVubFbnXMVLDqqnA',   // Mê Nhạc Sống
   'UCD7WgMAqeU8sCAVDG4se3-Q',   // Karaoke Tấn Sanh
 ];
-// Alle weiteren vietnamesischen Karaoke-Kanäle, die wir gefunden haben (Kennung⇥Name, größte zuerst). Eigene Datei, damit die Handys sie nicht mitladen.
+// Alle weiteren vietnamesischen, englischen und deutschen Karaoke-Kanäle, die wir gefunden haben (Kennung⇥Name). In dieser Reihenfolge wird geladen: Deutsch (wenige), dann die größten. Eigene Datei, damit die Handys sie nicht mitladen.
 // Nur für den Laptop, die TV-Box ist mit ihren 50.000 Liedern schon voll. Nach jeder Änderung an der Datei l= hochzählen
-const CAT_LIST = 'kanaele.txt?l=1';
+const CAT_LIST = 'kanaele.txt?l=2';
 const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null, own: new Map(), kp: '0.0' };
 const catUsed = () => { const q = LS.get('kc_catq3', null); return q && q.d === quotaDay() ? q.u : 0; };
 const catSpend = n => LS.set('kc_catq3', { d: quotaDay(), u: catUsed() + n });
@@ -1302,9 +1302,19 @@ const catDb = () => catDbP = catDbP || new Promise((res, rej) => {
 const catStore = async (mode, fn) => { const tx = (await catDb()).transaction('ch', mode), rq = fn(tx.objectStore('ch'));
   return new Promise((res, rej) => { tx.oncomplete = () => res(rq.result); tx.onerror = tx.onabort = () => rej(tx.error); }); };
 const catPut = r => catStore('readwrite', s => s.put(r));
-// v = [Video, Titel, Aufrufe]
+// v = [Video, Titel, Aufrufe, Suchtext]
+// Wie matchNorm, nur viel schneller: dieselben Wörter kommen in den Titeln ständig wieder und werden einmal umgewandelt
+let catWords = new Map();
+const catNorm = t => {
+  const o = t.split(' ');
+  for (let i = 0; i < o.length; i++) { const w = o[i]; let k = catWords.get(w); if (k === undefined) { if (catWords.size > 200000) catWords = new Map(); k = matchNorm(w); catWords.set(w, k && ' ' + k); k &&= ' ' + k; } o[i] = k; }
+  return o.join('');
+};
+// Bei Kanälen liegt der Suchtext fertig in der Zeile (x[3]), dann muss er beim nächsten Start nicht neu berechnet werden
+const CAT_KV = 1;   // hochzählen, wenn matchNorm geändert wird
 function catIndex(rec, rows) {
-  for (const [id, title, n] of rows) { if (CAT.ids.has(id)) continue; CAT.ids.add(id); CAT.list.push({ id, title, channel: rec.title, n, k: ' ' + matchNorm(title + ' ' + rec.title) }); }
+  for (const x of rows) { const [id, title, n] = x; if (CAT.ids.has(id)) continue; CAT.ids.add(id);
+    CAT.list.push({ id, title, channel: rec.title, n, k: rec.id ? x[3] ||= catNorm(title + ' ' + rec.title) : catNorm(title + ' ' + rec.title) }); }
   CAT.last = null;
 }
 /* KaraPro Datenbank: Lieder, die über YouTube gefunden und wirklich abgespielt wurden, bleiben einzeln in der Liederliste.
@@ -1349,14 +1359,21 @@ async function kpRefresh() {
     }
   } finally { kpBusy = false; }
 }
-async function catRebuild() {
-  CAT.list = []; CAT.ids = new Set(); let c = 0;
-  for (const r of CAT.recs.values()) if (!r.skip) for (let i = 0; i < r.v.length; i += 1000) { catIndex(r, r.v.slice(i, i + 1000)); if (++c % 3 === 0) await new Promise(res => setTimeout(res, 0)); }
-  kpIndex(CAT.own.values());
+// Die Lieder eines Kanals austauschen. Alle anderen bleiben dabei stehen, die Liste ist nie halb leer
+function catSwap(r, rows) {
+  const old = new Set(r.v.map(x => x[0])); r.v = rows;
+  CAT.list = CAT.list.filter(e => !old.has(e.id)); old.forEach(id => CAT.ids.delete(id));
+  r.kv = CAT_KV; catIndex(r, rows); kpIndex(CAT.own.values());
 }
 function catLoad() {
   return CAT.ready = CAT.ready || (async () => {
-    for (const r of await catStore('readonly', s => s.getAll())) {
+    // In Päckchen lesen und gleich einsortieren: die ersten Lieder sind sofort findbar, und die Seite bleibt bedienbar
+    const pause = () => new Promise(res => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); res(); }; c.port2.postMessage(0); });
+    let last = '', t0 = performance.now(); const fresh = [];
+    for (;;) {
+     const pack = await catStore('readonly', s => s.getAll(IDBKeyRange.lowerBound(last, true), 60)); if (!pack.length) break;
+     last = pack[pack.length - 1].id;
+     for (const r of pack) {
       if (r.id === '_yt') { await catStore('readwrite', s => s.delete('_yt')); continue; }   // Rest vom früheren Reiter „YouTube“
       if (r.id === KP_ID) {
         if (r.s.some(x => x[1] && Date.now() - x[4] > CAT_OLD)) await kpEdit(m => m.forEach(x => { if (Date.now() - x[4] > CAT_OLD) { x[1] = x[3] = ''; x[2] = 0; } }));
@@ -1367,8 +1384,13 @@ function catLoad() {
       // Ältere Liste (noch mit Shorts): Titel sofort filtern, Videos im Hintergrund neu prüfen
       if (r.ver !== CAT_VER) { Object.assign(r, { ver: CAT_VER, skip: false, done: true, v: r.v.filter(x => isKaraoke(x[1])), draft: { t: Date.now(), v: [], raw: 0, kar: 0, next: '', done: false } }); await catPut(r); }
       CAT.recs.set(r.id, r);
+      if (r.kv !== CAT_KV && r.v.length) { r.v.forEach(x => { x.length = 3; }); r.kv = CAT_KV; fresh.push(r); }
+      if (!r.skip) for (let i = 0; i < r.v.length; i += 1000) { catIndex(r, r.v.slice(i, i + 1000)); if (performance.now() - t0 > 25) { await pause(); t0 = performance.now(); } }
+     }
     }
-    await catRebuild();
+    kpIndex(CAT.own.values());
+    // Neu berechnete Suchtexte in Ruhe speichern
+    setTimeout(async () => { try { for (const r of fresh) { await catPut(r); await pause(); } } catch {} }, 3000);
   })().catch(() => {});
 }
 // Alle Wörter müssen im Titel oder Kanal vorkommen. Tippfehler und Unbekanntes übernimmt danach die normale YouTube-Suche
@@ -1389,13 +1411,13 @@ async function catApi(path, p) {
   // „zu viele pro Minute“ ist nur eine kurze Bremse und kein Tageslimit: beim nächsten Durchlauf geht es weiter
   e.quota = /quota/i.test(why + e.message) && !soonOver(why + e.message); e.gone = r.status === 404; throw e;
 }
-async function catAddChannels(items, own) {
+async function catAddChannels(items, own, rank) {
   let n = 0;
   for (const c of items || []) {
     const up = c.contentDetails?.relatedPlaylists?.uploads, id = c.id; if (!up || !id) continue;
     if (!own && (+c.statistics?.videoCount || 0) < 30) continue;
-    const old = CAT.recs.get(id); if (old && !(own && old.skip)) { if (own && !old.own) { old.own = true; await catPut(old); } n++; continue; }
-    const r = { id, title: String(c.snippet?.title || '').slice(0, 80), up, ver: CAT_VER, own: !!own, t: Date.now(), v: [], raw: 0, next: '', done: false, skip: false, draft: null };
+    const old = CAT.recs.get(id); if (old && !(own && old.skip)) { if (own && (!old.own || (rank && old.p !== rank.get(id)))) { old.own = true; if (rank) old.p = rank.get(id); await catPut(old); } n++; continue; }
+    const r = { id, title: String(c.snippet?.title || '').slice(0, 80), up, ver: CAT_VER, own: !!own, t: Date.now(), v: [], raw: 0, next: '', done: false, skip: false, draft: null, p: rank?.get(id) || 0 };
     CAT.recs.set(id, r); await catPut(r); n++;
   }
   return n;
@@ -1416,12 +1438,12 @@ function catLearn(chans) {
   LS.set('kc_catnew', [...l].slice(-300));
 }
 async function catFind() {
-  const add = async (l, own) => { for (let i = 0; i < l.length; i += 50) { catSpend(1); await catAddChannels((await catApi('channels', { part: 'snippet,contentDetails,statistics', maxResults: 50, id: l.slice(i, i + 50).join(',') })).items, own); } };
+  const add = async (l, own, rank) => { for (let i = 0; i < l.length; i += 50) { catSpend(1); await catAddChannels((await catApi('channels', { part: 'snippet,contentDetails,statistics', maxResults: 50, id: l.slice(i, i + 50).join(',') })).items, own, rank); } };
   if (LS.get('kc_catfirst', '') !== CAT_FIRST.join()) { await add(CAT_FIRST, true); LS.set('kc_catfirst', CAT_FIRST.join()); }
   if (LS.get('kc_catmore', '') !== CAT_MORE.join()) { await add(CAT_MORE, !TV); LS.set('kc_catmore', CAT_MORE.join()); }
   if (!TV && LS.get('kc_catlist', '') !== CAT_LIST) {
     const r = await fetch(CAT_LIST).catch(() => null), ids = r?.ok ? (await r.text()).match(/^UC[\w-]{22}(?=\t)/gm) : null;   // Datei gerade nicht erreichbar: beim nächsten Durchlauf
-    if (ids) { await add(ids, true); LS.set('kc_catlist', CAT_LIST); }
+    if (ids) { await add(ids, true, new Map(ids.map((id, i) => [id, i + 1]))); LS.set('kc_catlist', CAT_LIST); }
   }
   if (LS.get('kc_catseed', '') !== CAT_SEED.length + CAT_SEED[0]) { await add(CAT_SEED); LS.set('kc_catseed', CAT_SEED.length + CAT_SEED[0]); }
   const learned = LS.get('kc_catnew', []).filter(id => !CAT.recs.has(id));
@@ -1436,6 +1458,7 @@ async function catFind() {
 // Bis zu 500 Videos eines Kanals holen, danach ist der nächste dran: so ist schnell von jedem Kanal etwas da
 async function catChunk(r) {
   const d = r.draft || r, fresh = [];
+  if (!d.raw && !d.next) d.t = Date.now();   // die 30 Tage zählen ab dem ersten Laden, nicht ab dem Eintragen: so werden nie alle Kanäle am selben Tag alt
   for (let p = 0; p < 10 && !d.done && catUsed() < CAT_DAY; p++) {
     catSpend(2);
     const j = await catApi('playlistItems', { part: 'snippet', maxResults: 50, playlistId: r.up, ...(d.next ? { pageToken: d.next } : {}) });
@@ -1446,12 +1469,12 @@ async function catChunk(r) {
       good.forEach(([id, t]) => { if (ok.has(id)) { fresh.push([id, t, ok.get(id)]); d.ok = (d.ok || 0) + 1; } });
     }
     d.raw += vids.length; d.kar = (d.kar || 0) + good.length; d.next = j.nextPageToken || ''; d.done = !d.next;
-    if (!r.own && d.raw >= 100 && (d.kar < d.raw * 0.3 || (d.ok || 0) < d.kar * 0.1)) { r.skip = true; r.v = []; r.draft = null; await catPut(r); await catRebuild(); return; }   // kein Karaoke-Kanal oder fast alles gesperrt (z. B. Sing King)
+    if (!r.own && d.raw >= 100 && (d.kar < d.raw * 0.3 || (d.ok || 0) < d.kar * 0.1)) { r.skip = true; catSwap(r, []); r.draft = null; await catPut(r); return; }   // kein Karaoke-Kanal oder fast alles gesperrt (z. B. Sing King)
     await new Promise(res => setTimeout(res, 100));
   }
   d.v.push(...fresh);
-  if (r.draft && d.done) { Object.assign(r, d, { draft: null }); await catRebuild(); }
-  else if (!r.draft) catIndex(r, fresh);
+  if (r.draft && d.done) { catSwap(r, d.v); Object.assign(r, d, { draft: null }); }
+  else if (!r.draft) { if (r.v.length === fresh.length) r.kv = CAT_KV; catIndex(r, fresh); }
   await catPut(r);
 }
 async function catRun() {
@@ -1460,7 +1483,7 @@ async function catRun() {
     await catLoad(); await kpRefresh().catch(e => { if (e.quota) throw e; }); await catFind();
     while (catUsed() < CAT_DAY) {
       const size = r => (r.draft || r).raw, old = r => r.done && Date.now() - r.t > CAT_FRESH;
-      const todo = [...CAT.recs.values()].filter(r => !r.skip && (r.draft || old(r) || (!r.done && (r.own || CAT.list.length < CAT_MAX)))).sort((a, b) => b.own - a.own || size(a) - size(b));
+      const todo = [...CAT.recs.values()].filter(r => !r.skip && (r.draft || old(r) || (!r.done && (r.own || CAT.list.length < CAT_MAX)))).sort((a, b) => b.own - a.own || size(a) - size(b) || (a.p || 0) - (b.p || 0));
       const r = todo[0]; if (!r) break;
       if (old(r) && !r.draft) r.draft = { t: Date.now(), v: [], raw: 0, kar: 0, next: '', done: false };
       try { await catChunk(r); } catch (e) { if (!e.gone) throw e; r.skip = true; await catPut(r); }
