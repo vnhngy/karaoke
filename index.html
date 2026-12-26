@@ -784,7 +784,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-0800';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-0900';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1474,6 +1474,59 @@ const catCount = () => { let n = 0; for (const r of CAT.recs.values()) if (!r.sk
 const catText = ([n, c]) => `Eigene Liederliste: ${n} Lieder aus ${c} Kanälen. Suchen darin kosten nichts.`;
 const catInfo = () => catText(catCount());
 
+/* ---------- Liederliste als Excel-Datei ----------
+   Eine .xlsx ist ein ZIP mit XML darin. Entsteht in kleinen Stücken und wird gleich gepackt: so bleibt der Laptop auch bei
+   hunderttausenden Liedern bedienbar. Links als Text, weil Excel nur 65.530 anklickbare Links je Blatt erlaubt. */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[i] = c >>> 0; } return t; })();
+async function zipFile(name, chunks) {
+  const enc = new TextEncoder(), pack = typeof CompressionStream === 'function' ? (() => { try { return new CompressionStream('deflate-raw'); } catch { return null; } })() : null;
+  const out = []; let crc = 0xFFFFFFFF, raw = 0;
+  const w = pack && pack.writable.getWriter(), rd = pack && (async () => { const r = pack.readable.getReader(); for (;;) { const x = await r.read(); if (x.done) return; out.push(x.value); } })();
+  for (const c of chunks) {
+    const b = enc.encode(c); raw += b.length; for (let i = 0; i < b.length; i++) crc = CRC_T[(crc ^ b[i]) & 255] ^ (crc >>> 8);
+    if (w) await w.write(b); else out.push(b);
+    await new Promise(res => setTimeout(res, 0));
+  }
+  if (w) { await w.close(); await rd; }
+  return { name: enc.encode(name), out, crc: (crc ^ 0xFFFFFFFF) >>> 0, raw, size: out.reduce((n, b) => n + b.length, 0), m: w ? 8 : 0 };
+}
+function zipJoin(files) {
+  const parts = [], dir = []; let at = 0, dl = 0;
+  for (const f of files) {
+    const h = (sig, extra) => { const d = new DataView(new ArrayBuffer(extra ? 46 : 30)); let o = 0; const u2 = v => { d.setUint16(o, v, true); o += 2; }, u4 = v => { d.setUint32(o, v, true); o += 4; };
+      u4(sig); if (extra) u2(20); u2(20); u2(0x800); u2(f.m); u2(0); u2(33); u4(f.crc); u4(f.size); u4(f.raw); u2(f.name.length); u2(0); if (extra) { u2(0); u2(0); u2(0); u4(0); u4(at); } return new Uint8Array(d.buffer); };
+    dir.push(h(0x02014b50, true), f.name); dl += 46 + f.name.length;
+    parts.push(h(0x04034b50), f.name, ...f.out); at += 30 + f.name.length + f.size;
+  }
+  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, dl, true); e.setUint32(16, at, true);
+  return new Blob([...parts, ...dir, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+async function catXlsx(step) {
+  await catLoad();
+  const list = CAT.list.map(e => [e.k.replace(/^[\s\W]*(karao+ke?\s+)*/, ''), e]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).slice(0, 1048575), n = list.length, H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const x = t => String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '$1').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const cell = t => `<c t="inlineStr"><is><t xml:space="preserve">${x(t)}</t></is></c>`;
+  const rows = function* () {
+    yield H + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="80" customWidth="1"/><col min="2" max="2" width="32" customWidth="1"/><col min="3" max="3" width="14" customWidth="1"/><col min="4" max="4" width="32" customWidth="1"/></cols><sheetData><row>'
+      + ['Titel', 'Kanal', 'Aufrufe', 'Link'].map(t => cell(tr(t)).replace('<c ', '<c s="1" ')).join('') + '</row>';
+    for (let i = 0; i < n; i += 2000) {
+      let h = ''; for (let j = i; j < Math.min(n, i + 2000); j++) { const e = list[j][1]; h += '<row>' + cell(e.title) + cell(e.channel) + `<c s="2"><v>${Math.max(0, Math.round(+e.n) || 0)}</v></c>` + cell('https://youtu.be/' + e.id) + '</row>'; }
+      yield h; step(Math.min(100, Math.floor((i + 2000) / n * 100)));
+    }
+    yield `</sheetData><autoFilter ref="A1:D${n + 1}"/></worksheet>`;
+  };
+  const NS = 'http://schemas.openxmlformats.org/', RT = NS + 'officeDocument/2006/relationships', CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  const files = [
+    ['[Content_Types].xml', [H + `<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${CT}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/></Types>`]],
+    ['_rels/.rels', [H + `<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${RT}/officeDocument" Target="xl/workbook.xml"/></Relationships>`]],
+    ['xl/workbook.xml', [H + `<workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${RT}"><sheets><sheet name="KaraPro" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">KaraPro!$A$1:$D$${n + 1}</definedName></definedNames></workbook>`]],
+    ['xl/_rels/workbook.xml.rels', [H + `<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${RT}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RT}/styles" Target="styles.xml"/></Relationships>`]],
+    ['xl/styles.xml', [H + `<styleSheet xmlns="${NS}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf xfId="0"/><xf xfId="0" fontId="1" applyFont="1"/><xf xfId="0" numFmtId="3" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]],
+    ['xl/worksheets/sheet1.xml', rows()]];
+  const z = []; for (const [name, c] of files) z.push(await zipFile(name, c));
+  return { blob: zipJoin(z), n };
+}
+
 /* ---------- Controller (Suche / Warteschlange / Playlist) ---------- */
 function createController(api, { isHost, people = false }) {
   const root = document.createElement('section');
@@ -1512,6 +1565,7 @@ function createController(api, { isHost, people = false }) {
         <button class="btn" type="submit" aria-label="Suchen">${ico('search')}</button>
       </form>
       <div class="muted dbinfo" id="db-info"></div>
+      ${api.xlsx ? '<button class="btn sm ghost" type="button" id="db-xlsx" style="align-self:flex-start">Als Excel-Datei speichern</button>' : ''}
       <div class="list" id="db"></div>
     </div>
     <div class="pane" data-p="${people ? 'people' : 'join'}"><div class="joinpane" id="joinpane"></div>${people ? '<div class="list" id="people"></div>' : ''}</div>`;
@@ -1651,6 +1705,18 @@ function createController(api, { isHost, people = false }) {
     dbInfo(); if (db.v === null ? !db.err && !$('#db .skel', root) : !db.q && !db.err && db.v !== state.kp) openDb();
     else if (!db.q && db.v !== null && !db.err && db.pk !== popKey()) renderDb();
   };
+  if (api.xlsx) $('#db-xlsx', root).addEventListener('click', async e => {
+    const b = e.currentTarget; if (b.disabled) return; b.disabled = true; b.textContent = 'Excel-Datei wird erstellt … 0 %';
+    try {
+      const { blob, n } = await api.xlsx(p => { b.textContent = `Excel-Datei wird erstellt … ${p} %`; });
+      if (!n) { toast('Die Datenbank ist noch leer.'); throw 0; }
+      const d = new Date(), l = document.createElement('a'), u = URL.createObjectURL(blob);
+      l.href = u; l.download = `KaraPro-Datenbank-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.xlsx`;
+      document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 10 * 60e3);
+      toast(DESKTOP ? `Excel-Datei mit ${n} Liedern ist fertig.` : `Excel-Datei mit ${n} Liedern gespeichert. Sie liegt bei deinen Downloads.`, 6000);
+    } catch (x) { if (x) toast('Die Excel-Datei konnte nicht erstellt werden.'); }
+    b.disabled = false; b.textContent = 'Als Excel-Datei speichern';
+  });
   const openDb = () => { if (db.v === null || db.err) loadDb(); else if (!db.q && db.v !== state.kp) loadDb('', true); else renderDb(); };
   // Zwischen „KaraPro Datenbank“ und „YouTube Karaoke“ wechseln: der Suchtext kommt mit.
   // Datenbank sucht gleich (kostenlos). YouTube erst auf Knopfdruck, denn jede neue Suche zählt zum Tageslimit
@@ -2170,6 +2236,7 @@ function startHost() {
   };
   const myName = () => me.name || 'Host';
   api.kick = uid => kickGuest(uid);
+  if (!TV) api.xlsx = catXlsx;   // nur am Laptop, der selbst abspielt: dort liegt die Liste
   ctl = createController(api, { isHost: true, people: true });
   $('.host').appendChild(ctl.el);
 
@@ -3518,9 +3585,10 @@ Object.assign(I18N.vi, {"Prüfe Code …": "Đang kiểm tra mã …", "Dieser C
 Object.assign(I18N.en, {"Die Warteschlange ist voll.": "The queue is full.", "Tageslimit erreicht: Treffer aus früheren Suchen.": "Daily limit reached: showing results from earlier searches.", "YouTube antwortet nicht: Treffer aus früheren Suchen.": "YouTube isn't responding: showing results from earlier searches.", "Bitte gib zuerst deinen Namen ein.": "Please enter your name first.", "Dein Schlüssel wurde gesperrt oder ist ungültig.": "Your key was blocked or is invalid.", "KaraPro-Schlüssel": "KaraPro key", "YouTube-API-Schlüssel": "YouTube API key", "QR-Code zum Einrichten": "QR code for setup", "YouTube ist gerade nicht erreichbar. Prüfe das Internet. Die Songs bleiben gespeichert.": "YouTube can't be reached right now. Check the internet. The songs are kept.", "YouTube ist gerade gestört. Die Songs bleiben gespeichert. Drück gleich auf „Weiter singen“.": "YouTube is having problems right now. The songs are kept. Press “Continue singing” in a moment."});
 Object.assign(I18N.vi, {"Die Warteschlange ist voll.": "Hàng chờ đã đầy.", "Tageslimit erreicht: Treffer aus früheren Suchen.": "Đã hết giới hạn hôm nay: hiển thị kết quả tìm trước đây.", "YouTube antwortet nicht: Treffer aus früheren Suchen.": "YouTube không phản hồi: hiển thị kết quả tìm trước đây.", "Bitte gib zuerst deinen Namen ein.": "Hãy nhập tên của bạn trước.", "Dein Schlüssel wurde gesperrt oder ist ungültig.": "Khóa của bạn đã bị chặn hoặc không hợp lệ.", "KaraPro-Schlüssel": "Khóa KaraPro", "YouTube-API-Schlüssel": "Khóa API YouTube", "QR-Code zum Einrichten": "Mã QR để cài đặt", "YouTube ist gerade nicht erreichbar. Prüfe das Internet. Die Songs bleiben gespeichert.": "Hiện không kết nối được YouTube. Hãy kiểm tra mạng. Các bài hát vẫn được giữ.", "YouTube ist gerade gestört. Die Songs bleiben gespeichert. Drück gleich auf „Weiter singen“.": "YouTube đang gặp sự cố. Các bài hát vẫn được giữ. Lát nữa hãy nhấn “Hát tiếp”."});
 I18N_RX.push([/^Eigene Liederliste: (\d+) Lieder aus (\d+) Kanälen\. Suchen darin kosten nichts\.$/, { en: 'Own song list: $1 songs from $2 channels. Searching it is free.', vi: 'Danh sách riêng: $1 bài từ $2 kênh. Tìm trong đó không tốn lượt.' }]);
-Object.assign(I18N.en, {"Gäste": "Guests", "Wo suchen?": "Where to search?", "Auf YouTube suchen …": "Search YouTube …", "Dieses Lied auf YouTube suchen?": "Search for this song on YouTube?", "In der KaraPro Datenbank suchen": "Search the KaraPro database", "KaraPro Datenbank": "KaraPro database", "In der Datenbank suchen …": "Search the database …", "In der Datenbank suchen": "Search the database", "Von YouTube dazugekommen": "Added from YouTube", "Treffer": "Results", "Noch nicht verfügbar": "Not available yet", "Noch nicht in der Datenbank": "Not in the database yet", "Such das Lied auf YouTube. Sobald es abgespielt wird, kommt es automatisch hier hinein.": "Search for the song on YouTube. Once it is played, it is added here automatically.", "Auf YouTube suchen": "Search YouTube", "Noch nichts von YouTube dazugekommen": "Nothing added from YouTube yet", "Wird ein Lied aus der YouTube-Suche abgespielt, erscheint es hier automatisch. Oben kannst du die ganze Datenbank durchsuchen.": "When a song from the YouTube search is played, it appears here automatically. You can search the whole database above."});
-Object.assign(I18N.vi, {"Gäste": "Khách", "Wo suchen?": "Tìm ở đâu?", "Auf YouTube suchen …": "Tìm trên YouTube …", "Dieses Lied auf YouTube suchen?": "Tìm bài này trên YouTube?", "In der KaraPro Datenbank suchen": "Tìm trong kho nhạc KaraPro", "KaraPro Datenbank": "Kho nhạc KaraPro", "In der Datenbank suchen …": "Tìm trong kho nhạc …", "In der Datenbank suchen": "Tìm trong kho nhạc", "Von YouTube dazugekommen": "Mới thêm từ YouTube", "Treffer": "Kết quả", "Noch nicht verfügbar": "Chưa dùng được", "Noch nicht in der Datenbank": "Chưa có trong kho nhạc", "Such das Lied auf YouTube. Sobald es abgespielt wird, kommt es automatisch hier hinein.": "Hãy tìm bài hát trên YouTube. Khi bài được phát, nó sẽ tự động được thêm vào đây.", "Auf YouTube suchen": "Tìm trên YouTube", "Noch nichts von YouTube dazugekommen": "Chưa có bài nào từ YouTube", "Wird ein Lied aus der YouTube-Suche abgespielt, erscheint es hier automatisch. Oben kannst du die ganze Datenbank durchsuchen.": "Khi một bài từ YouTube được phát, nó sẽ tự động xuất hiện ở đây. Bạn có thể tìm trong toàn bộ kho nhạc ở trên."});
+Object.assign(I18N.en, {"Als Excel-Datei speichern": "Save as Excel file", "Die Datenbank ist noch leer.": "The database is still empty.", "Die Excel-Datei konnte nicht erstellt werden.": "The Excel file could not be created.", "Titel": "Title", "Kanal": "Channel", "Aufrufe": "Views", "Link": "Link", "Gäste": "Guests", "Wo suchen?": "Where to search?", "Auf YouTube suchen …": "Search YouTube …", "Dieses Lied auf YouTube suchen?": "Search for this song on YouTube?", "In der KaraPro Datenbank suchen": "Search the KaraPro database", "KaraPro Datenbank": "KaraPro database", "In der Datenbank suchen …": "Search the database …", "In der Datenbank suchen": "Search the database", "Von YouTube dazugekommen": "Added from YouTube", "Treffer": "Results", "Noch nicht verfügbar": "Not available yet", "Noch nicht in der Datenbank": "Not in the database yet", "Such das Lied auf YouTube. Sobald es abgespielt wird, kommt es automatisch hier hinein.": "Search for the song on YouTube. Once it is played, it is added here automatically.", "Auf YouTube suchen": "Search YouTube", "Noch nichts von YouTube dazugekommen": "Nothing added from YouTube yet", "Wird ein Lied aus der YouTube-Suche abgespielt, erscheint es hier automatisch. Oben kannst du die ganze Datenbank durchsuchen.": "When a song from the YouTube search is played, it appears here automatically. You can search the whole database above."});
+Object.assign(I18N.vi, {"Als Excel-Datei speichern": "Lưu thành file Excel", "Die Datenbank ist noch leer.": "Kho nhạc còn trống.", "Die Excel-Datei konnte nicht erstellt werden.": "Không tạo được file Excel.", "Titel": "Tên bài", "Kanal": "Kênh", "Aufrufe": "Lượt xem", "Link": "Liên kết", "Gäste": "Khách", "Wo suchen?": "Tìm ở đâu?", "Auf YouTube suchen …": "Tìm trên YouTube …", "Dieses Lied auf YouTube suchen?": "Tìm bài này trên YouTube?", "In der KaraPro Datenbank suchen": "Tìm trong kho nhạc KaraPro", "KaraPro Datenbank": "Kho nhạc KaraPro", "In der Datenbank suchen …": "Tìm trong kho nhạc …", "In der Datenbank suchen": "Tìm trong kho nhạc", "Von YouTube dazugekommen": "Mới thêm từ YouTube", "Treffer": "Kết quả", "Noch nicht verfügbar": "Chưa dùng được", "Noch nicht in der Datenbank": "Chưa có trong kho nhạc", "Such das Lied auf YouTube. Sobald es abgespielt wird, kommt es automatisch hier hinein.": "Hãy tìm bài hát trên YouTube. Khi bài được phát, nó sẽ tự động được thêm vào đây.", "Auf YouTube suchen": "Tìm trên YouTube", "Noch nichts von YouTube dazugekommen": "Chưa có bài nào từ YouTube", "Wird ein Lied aus der YouTube-Suche abgespielt, erscheint es hier automatisch. Oben kannst du die ganze Datenbank durchsuchen.": "Khi một bài từ YouTube được phát, nó sẽ tự động xuất hiện ở đây. Bạn có thể tìm trong toàn bộ kho nhạc ở trên."});
 I18N_RX.push([/^(\d+) Lieder\. Suchen kostet hier nichts\.$/, { en: '$1 songs. Searching here is free.', vi: '$1 bài. Tìm ở đây không tốn lượt.' }]);
+I18N_RX.push([/^Excel-Datei mit (\d+) Liedern ist fertig\.$/, { en: 'Excel file with $1 songs is ready.', vi: 'File Excel với $1 bài đã xong.' }], [/^Excel-Datei wird erstellt … (\d+) %$/, { en: 'Creating Excel file … $1 %', vi: 'Đang tạo file Excel … $1 %' }], [/^Excel-Datei mit (\d+) Liedern gespeichert\. Sie liegt bei deinen Downloads\.$/, { en: 'Excel file with $1 songs saved. It is in your downloads.', vi: 'Đã lưu file Excel với $1 bài. File nằm trong mục Tải xuống.' }]);
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
   const m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2]; if (!core) return t;
