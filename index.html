@@ -982,12 +982,30 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-0130';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-0300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
 const hasNext = (cur, q, uid) => [cur, ...q].some(x => x && x.nx && x.uid === uid);
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
+// Fairer Wechsel: Platz für ein neues Lied. Dran kommt, wer am längsten nicht gesungen hat, wer heute noch gar nicht dran war, zuerst.
+// Nach dem Prinzip von „roundRobin“ aus Karaoke Eternal (github.com/bhj/KaraokeEternal, Copyright 2019-2026 RadRoot LLC, ISC-Lizenz, siehe lib/LIZENZEN.txt),
+// hier nur zum Einreihen: alle anderen behalten ihre Reihenfolge. lead = so viele Songs vorne bleiben unberührt.
+// turns = { uid: [letzter Auftritt, der davor] } mit fortlaufender Nummer
+const phoneOf = uid => String(uid).split('~')[0];
+const lastTurn = (turns, uid) => turns[uid] ? turns[uid][0]
+  : String(uid).includes('~') ? Object.keys(turns).reduce((m, k) => phoneOf(k) === phoneOf(uid) ? Math.max(m, turns[k][0]) : m, 0) : 0;   // neuer Name am selben Handy ist kein neuer Gast
+function fairSpot(q, cur, turns, uid, lead) {
+  const seen = new Map(), last = u => { if (!seen.has(u)) seen.set(u, lastTurn(turns, u)); return seen.get(u); };
+  let n = Object.values(turns).reduce((m, t) => Math.max(m, t[0]), 0) + 1;
+  if (cur) seen.set(cur.uid, n);
+  let own = -1; q.forEach((x, i) => { if (x.uid === uid) own = i; });
+  for (let i = 0; i < q.length; i++) {
+    if (i >= lead && i > own && last(uid) < last(q[i].uid)) return i;   // nie vor ein eigenes, das schon wartet
+    seen.set(q[i].uid, ++n);
+  }
+  return q.length;
+}
 const addedMsg = pos => pos === 'next' ? 'Song vorgezogen' : 'In der Warteschlange';
 const GUEST_MOVE = 'own';   // Gäste verschieben in der Warteschlange: 'own' = eigene Songs nach hinten oder untereinander tauschen, nie an anderen vorbei nach vorne, 'all' = alle beliebig, '' = gar nicht
 const GUEST_CTL = 'all';   // Bedienung am Gäste-Handy (Pause, Lautstärke, Stelle, Pause nach Song): 'all' = bei allen Songs wie am Laptop, 'own' = nur bei eigenen, '' = nur eigenen überspringen/löschen
@@ -1090,11 +1108,15 @@ const CHANNEL_EXTRA = /\b(official|vevo|topic|channel|music|tv)\b/g;
 const isChannel = (ch, words) => matchNorm(ch).replace(/vevo\b/, ' ').replace(CHANNEL_EXTRA, ' ').replace(/ /g, '') === words.join('');
 // Liefert { items, tier }. Was nicht zur Eingabe passt oder kein Karaoke ist, fällt weg. tier 0 = nichts passt. „only“: beim Nachladen dieselbe Stufe wie auf der ersten Seite
 function matchResults(q, items, only = 0) {
-  if (parseId(q)) return { items, tier: 1 };
+  const m = matcher(q, only); return m ? m.done(items.map(m.row)) : { items, tier: 1 };
+}
+// Dasselbe in zwei Teilen (jedes Video einzeln, dann sortieren), damit die große Liederliste in Häppchen prüfen kann. null = nichts zu vergleichen
+function matcher(q, only = 0) {
+  if (parseId(q)) return null;
   const mq = matchNorm(q), all = (mq.replace(/\bsing king\b/, '').trim() || mq).split(' ').filter(Boolean), some = all.filter(w => !SEARCH_SKIP.has(w)), words = some.length ? some : all;
-  if (!words.length) return { items, tier: 1 };
+  if (!words.length) return null;
   const phrase = ' ' + words.join(' ') + ' ', glued = words.join('');
-  const rows = items.map((v, i) => {
+  const row = (v, i) => {
     const title = matchNorm(v.title), tok = (title + ' ' + matchNorm(v.channel)).split(' ').filter(Boolean), set = new Set(tok);
     // auch zusammengeschrieben: „mtp“ = „M-TP“, „dannguyen“ = „Đan Nguyên“
     tok.forEach((t, k) => { if (tok[k + 1]) { set.add(t + tok[k + 1]); if (tok[k + 2]) set.add(t + tok[k + 1] + tok[k + 2]); } });
@@ -1107,11 +1129,14 @@ function matchResults(q, items, only = 0) {
     const inTitle = words.some(w => tt.some(t => t === w || (w.length >= 4 && (t.startsWith(w) || (t.length >= 4 && nearWord(w, t))))) || (w.length >= 3 && tt.some((t, k) => t + tt[k + 1] === w || t + tt[k + 1] + tt[k + 2] === w)) || (!latin(w) && tj.includes(w)));
     const tier = !isKaraoke(v.title) || (!whole && !inTitle && !isChannel(v.channel, words)) ? 0 : whole || words.every(exact) ? 1 : !miss ? 2 : words.length >= 3 && miss === 1 ? 3 : 0;
     return { v, i, tier, whole, name: tier === 1 && isTitle(v.title, words), good: hitScore(v, i) };
-  });
+  };
+  const done = rows => {
   let tier = only || [1, 2, 3].find(n => rows.some(r => r.tier === n)) || 0;
   // Kaum genaue Treffer und nirgends der ganze Titel: wahrscheinlich vertippt, dann Stufe 2 dazunehmen
   if (!only && tier === 1 && !rows.some(r => r.whole) && rows.filter(r => r.tier === 1).length < 3 && rows.some(r => r.tier === 2)) tier = 2;
   return { tier, items: rows.filter(r => r.tier && r.tier <= tier).sort((x, y) => y.name - x.name || y.whole - x.whole || y.good - x.good || x.i - y.i).map(r => r.v) };
+  };
+  return { row, done };
 }
 // Vorschläge beim Tippen am Handy (Vinh-Wunsch): bekannte Lieder und Sänger, fest eingebaut, kostet keine YouTube-Suche
 const SONG_TIPS = "Anh Cứ Đi Đi|Anh Đau Từ Lúc Em Đi|Ai Là Người Thương Em|Âm Thầm Bên Em|Áo Mới Cà Mau|Anh Ơi Ở Lại|Anh Nhà Ở Đâu Thế|Ánh Nắng Của Anh|Ai Chung Tình Được Mãi|Anh Thanh Niên|Áo Cũ Tình Mới|Bước Qua Mùa Cô Đơn|Bỏ Lỡ Một Người|Buồn Của Anh|Bông Hoa Đẹp Nhất|Bèo Dạt Mây Trôi|Bạc Phận|Buồn Không Em|Biển Nhớ|Bống Bống Bang Bang|Bánh Mì Không|Bên Trên Tầng Lầu|Chắc Ai Đó Sẽ Về|Chim Sáo Ngày Xưa|Chim Trắng Mồ Côi|Chúng Ta Của Hiện Tại|Có Chàng Trai Viết Lên Cây|Còn Tuổi Nào Cho Em|Cát Bụi|Chuyện Tình Lan Và Điệp|Con Đường Xưa Em Đi|Cơn Mưa Ngang Qua|Chạy Ngay Đi|Cắt Đôi Nỗi Sầu|Có Hẹn Với Thanh Xuân|Cô Gái M52|Cho Tôi Lang Thang|Chuyến Tàu Hoàng Hôn|Đoạn Buồn Đêm Mưa|Để Nhớ Một Thời Ta Đã Yêu|Diễm Xưa|Duyên Số Cầm Ca|Đường Tím Bằng Lăng|Đắp Mộ Cuộc Tình|Đừng Làm Trái Tim Anh Đau|Đưa Nhau Đi Trốn|Đi Để Trở Về|Duyên Phận|Đêm Lao Xao|Dấu Mưa|Điều Anh Biết|Đi Về Nhà|Để Mị Nói Cho Mà Nghe|Đừng Hỏi Em|Độ Ta Không Độ Nàng|Duyên Mình Lỡ|Em Của Ngày Hôm Qua|Em Gái Mưa|Em Không Sai Chúng Ta Sai|Em Ơi Hà Nội Phố|Ếch Ngoài Đáy Giếng|Em Là Bà Nội Của Anh|Em Đồng Ý|Em Đã Xa Anh|Em Thua Cô Ta|Em Về Tinh Khôi|Giận Hờn Để Được Yêu|Ghé Qua|Giống Như Tôi|Giấc Mơ Trưa|Gánh Mẹ|Giá Như|Gõ Cửa Trái Tim|Gửi Anh Xa Nhớ|Gặp Mẹ Trong Mơ|Giọt Buồn Để Lại|Ghen|Hai Mùa Noel|Hoa Bằng Lăng|Hoa Tím Bằng Lăng|Hẹn Thề Trăm Năm|Hoa Nở Không Màu|Hồng Nhan|Hạ Trắng|Hơn Cả Yêu|Hãy Trao Cho Anh|Hoa Hải Đường|Hồ Trên Núi|Hai Lối Mộng|Hà Nội Mùa Thu|Hai Phút Hơn|Hạ Còn Vương Nắng|Kiếp Cầm Ca|Kẻ Say Tình|Kim Phút Kim Giờ|Khói Thuốc Đợi Chờ|Kiếp Nghèo|Khóc Cùng Em|Không Phải Dạng Vừa Đâu|Kiếp Đỏ Đen|Không Sao Mà Em Đây Rồi|Khuôn Mặt Đáng Thương|Lâu Đài Tình Ái|Lỡ Thương Nhau|Lạ Lùng|Lạc Trôi|Lòng Mẹ|Lối Cũ Ta Về|Lan Và Điệp|Laylalay|Liên Khúc Mùa Xuân|Lá Xa Lìa Cành|Lệ Lưu Ly|Lý Cây Bông|Lửng Lơ|Lời Yêu Ngây Dại|Một Mình|Một Lần Là Mãi Mãi|Mộng Phân Ly|Mùa Mưa Ấy|Mượn Rượu Tỏ Tình|Một Ngàn Nỗi Đau|Một Mai Em Đi|Muộn Rồi Mà Sao Còn|Một Nhà|Một Bước Yêu Vạn Dặm Đau|Mẹ Yêu Con|Mưa Bụi|Mùa Xuân Ơi|Mười Năm Tình Cũ|Mashup Vầng Trăng Cô Đơn|Mơ|Mascara|Mang Tiền Về Cho Mẹ|Mưa Nửa Đêm|Ngày Mai Người Ta Lấy Chồng|Nhớ Về Em|Như Một Người Dưng|Nỗi Buồn Chim Sáo|Người Lạ Thoáng Qua|Nơi Này Có Anh|Ngày Mai Em Đi Mất|Ngày Chưa Giông Bão|Nguyễn Văn Mười|Nàng Thơ|Nối Vòng Tay Lớn|Người Hãy Quên Em Đi|Nắng Ấm Xa Dần|Nơi Tình Yêu Bắt Đầu|Người Tình Mùa Đông|Như Ngày Hôm Qua|Nấu Ăn Cho Em|Ngày Đầu Tiên|Nỗi Buồn Hoa Phượng|Nếu Lúc Đó|Ông Bà Anh|Ở Hai Đầu Nỗi Nhớ|Ơn Nghĩa Sinh Thành|Oan Gia Ngõ Hẹp|Ơi Cuộc Sống Mến Thương|Phố Xa|Phía Sau Một Cô Gái|Phượng Hồng|Phố Đêm|Phố Cũ Còn Anh|Phút Cuối|Phai Dấu Cuộc Tình|Phượng Buồn|Quên Anh Là Điều Em Không Thể|Quê Hương|Quạnh Hiu|Quê Hương Ba Miền|Qua Cơn Mê|Quên Cách Yêu|Quá Lâu|Rất Lâu Rồi Mới Khóc|Riêng Một Góc Trời|Rồi Tới Luôn|Rồi Nâng Cái Ly|Ru Em Từng Ngón Xuân Nồng|Rước Tình Về Với Quê Hương|Rừng Lá Thấp|Sau Tất Cả|Sóng Gió|Sầu Tím Thiệp Hồng|See Tình|Sài Gòn Đau Lòng Quá|Sầu Hồng Gai|Say You Do|Suýt Nữa Thì|Sao Em Nỡ|Sáng Mắt Chưa|Thành Phố Buồn|Tình Như Lá Bay Xa|Trú Mưa|Tìm Em|Trăm Năm Chỉ Một Người|Tình Đời|Thua Một Người Dưng|Tự Dưng Thành Người Lạ|Thương Em Là Điều Anh Không Thể Ngờ|Tháng Tư Là Lời Nói Dối Của Em|Túp Lều Lý Tưởng|Từng Yêu|Tình Nhân Ơi|Tuyệt Duyên|Thằng Điên|Thành Phố Sương|Thương Hoài Ngàn Năm|Thói Đời|Thu Cuối|Tết Đoàn Viên|Tháng Năm|Uống Trà|Ước Gì|Ước Mơ Của Mẹ|Ước Mơ Trôi Xa|Ướt Mi|Ừ Có Anh Đây|Út Về Vườn|Vầng Trăng Khóc|Vọng Kim Lang|Vợ Người Ta|Vì Tôi Còn Sống|Về Đâu Mái Tóc Người Thương|Vách Ngọc Ngà|Vùng Lá Me Bay|Vì Mẹ Anh Bắt Chia Tay|Vì Anh Đâu Có Biết|Về Với Em|Ví Dụ|Xin Đừng Lặng Im|Xa Em Kỷ Niệm|Xuân Này Con Không Về|Xin Lỗi Tình Yêu|Xe Đạp|Xin Em|Xóm Đêm|Xe Hoa|Yêu Một Người Có Lẽ|Yêu Là Tha Thu|Yếu Đuối|Yêu 5|Yêu Một Người Vô Tâm|Yêu Đơn Phương|Ý Em Sao|Yêu Em Dài Lâu|Quốc Thiên|Đàm Vĩnh Hưng|Văn Mai Hương|Quách Tuấn Du|Sơn Tùng M-TP|Nguyễn Hưng|Jimmii Nguyễn|Lê Bảo Bình|Bảo Anh|Binz|HIEUTHUHAI|Vũ|Đan Nguyên|Mỹ Tâm|Lệ Quyên|Lam Trường|Đan Trường|Bằng Kiều|Hồ Quang Hiếu|Hoàng Dũng|Hà An Huy|Uyên Linh|Phan Mạnh Quỳnh|Hồ Ngọc Hà|Noo Phước Thịnh|Đen Vâu|Đức Phúc|Erik|Bích Phương|Min|Trúc Nhân|Soobin Hoàng Sơn|Hương Ly|Jack|Như Quỳnh|Cẩm Ly|Quang Lê|Chế Linh|Khánh Ly|Trịnh Công Sơn|Lam Phương|Ngô Thụy Miên|Phi Nhung|Mạnh Quỳnh|Tuấn Hưng|Khắc Việt|Khởi My|Karik|Trịnh Đình Quang|Ưng Hoàng Phúc|Hari Won|JustaTee|Isaac|Negav|Hurrykng|Rhyder|Đạt G|Pháp Kiều|Phương Mỹ Chi|Wren Evans|Tăng Duy Tân|tlinh|Obito|Lou Hoàng|Orange|99 Luftballons|7 Years|22|A Thousand Years|All of Me|Angels|Africa|Atemlos durch die Nacht|Auf uns|Someone Like You|Bohemian Rhapsody|Billie Jean|Beautiful Things|Blinding Lights|Cordula Grün|Can't Help Falling in Love|Creep|Cold Heart|Dancing Queen|Despacito|Don't Stop Believin'|Die With A Smile|Dance Monkey|Eye of the Tiger|Easy On Me|Ein Kompliment|Espresso|Flowers|Fix You|Faded|Fly Me to the Moon|Fürstenfeld|Girls Just Want to Have Fun|Grenade|Griechischer Wein|Hallelujah|Hey Jude|Hotel California|Hello|Halo|I Will Always Love You|I Want It That Way|Im Wagen vor mir|Imagine|I'm Yours|In the End|It's My Life|Jolene|Just the Way You Are|Johnny Däpp|Killing Me Softly|Knockin' on Heaven's Door|Let It Be|Let Her Go|Love Yourself|Livin' on a Prayer|Last Christmas|Lemon Tree|My Heart Will Go On|Mr. Brightside|Mamma Mia|Major Tom|Marmor, Stein und Eisen bricht|Nothing Else Matters|Numb|Ohne dich|Over the Rainbow|Oh, Pretty Woman|One|Perfect|Photograph|Perfekte Welle|Purple Rain|Que Sera, Sera|Queen|Rolling in the Deep|Rockstar|Radioactive|Roar|Shape of You|Shallow|Sweet Caroline|Stay|Skyfall|Summer of '69|See You Again|Take On Me|Take Me Home, Country Roads|Thinking Out Loud|Tage wie diese|The Winner Takes It All|Über den Wolken|Umbrella|Uptown Funk|Unchained Melody|Verdammt, ich lieb' dich|Viva la Vida|Vincent|We Are the Champions|Wonderwall|When I Was Your Man|Westerland|What's Up|Wannabe|Without You|Wake Me Up|Where You At|YMCA|Yesterday|Yellow|You're Beautiful|You're Still the One|Zombie|Zu spät|Zeit|ABBA|Adele|Alicia Keys|Backstreet Boys|Beyoncé|Bruno Mars|Coldplay|Céline Dion|Die Ärzte|Die Toten Hosen|Ed Sheeran|Elton John|Elvis Presley|Frank Sinatra|George Michael|Helene Fischer|Herbert Grönemeyer|Imagine Dragons|Justin Bieber|John Legend|Katy Perry|Kelly Clarkson|Lady Gaga|Linkin Park|Lewis Capaldi|Michael Jackson|Miley Cyrus|Nena|Oasis|One Direction|Pink|Queen|Rihanna|Robbie Williams|Sam Smith|Spice Girls|Shakira|Taylor Swift|The Weeknd|Tokio Hotel|Udo Jürgens|Whitney Houston|Westlife|ZAYN|ZZ Top".split('|');
@@ -1619,27 +1644,50 @@ function catLoad() {
   })().catch(() => { CAT.ready = null; }).finally(() => { CAT.load = 0; });   // nicht lesbar: später nochmal versuchen
 }
 // Alle Wörter müssen im Titel oder Kanal vorkommen. Tippfehler und Unbekanntes übernimmt danach die normale YouTube-Suche
+// Läuft in Häppchen von etwa 10 ms: Bild, Knöpfe und Handys kommen dazwischen dran, auch bei einer Million Liedern. Immer nur eine Suche gleichzeitig
+const breather = () => new Promise(res => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); res(); }; c.port2.postMessage(0); });
+const catWait = new Map(); let catTail = Promise.resolve();
 function catSearch(q) {
-  if (CAT.last && CAT.last.q === q) return CAT.last.hits;
+  if (CAT.last && CAT.last.q === q) return Promise.resolve(CAT.last.hits);
+  if (catWait.has(q)) return catWait.get(q);   // zwei Handys suchen dasselbe: nur einmal rechnen
+  const p = catTail.then(() => CAT.last && CAT.last.q === q ? CAT.last.hits : catScan(q)).finally(() => catWait.delete(q));
+  catWait.set(q, p); catTail = p.catch(() => {}); return p;
+}
+async function catScan(q) {
   const all = matchNorm(q).split(' ').filter(Boolean), some = all.filter(w => !SEARCH_SKIP.has(w)), words = some.length ? some : all;
   if (!words.length) return [];
+  const list = CAT.list, size = list.length, tips = tipBook.words.length;
+  let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 10) { await breather(); t0 = performance.now(); } };
+  const each = async (l, n, fn) => { for (let i = 0; i < n; i++) { fn(l[i], i); if (i % 32 === 31) await rest(); } };
+  // Die 2000 meistgesehenen passenden Lieder, davon die besten nach vorne
+  const best = async (fits, tier) => {
+    let top = [], low = -1; const cut = () => { top.sort((a, b) => (b.n || 0) - (a.n || 0)); if (top.length > 2000) { top.length = 2000; low = top[1999].n || 0; } };
+    await each(list, size, e => { if ((e.n || 0) > low && fits(e.k)) { top.push(e); if (top.length >= 6000) cut(); } });
+    cut(); await rest();
+    top = top.map(({ id, title, channel, n }) => ({ id, title, channel, n }));
+    const m = matcher(q, tier); if (!m) return top;
+    const rows = []; await each(top, top.length, (v, i) => rows.push(m.row(v, i))); return m.done(rows).items;
+  };
   const keys = words.map(w => /^[a-z0-9]+$/.test(w) ? ' ' + w : w);
-  const cand = CAT.list.filter(e => keys.every(w => e.k.includes(w))).sort((a, b) => b.n - a.n).slice(0, 2000).map(({ id, title, channel, n }) => ({ id, title, channel, n }));
-  let hits = matchResults(q, cand, 1).items;
+  let hits = await best(k => keys.every(w => k.includes(w)), 1);
   // Nichts gefunden: auch zusammengeschrieben („mtp“ = „M-TP“) und mit kleinem Tippfehler suchen, höchstens ein Wort darf abweichen
   if (!hits.length) {
-    const pick = (l, may, tier) => {
-      const near = CAT.list.filter(e => { let miss = 0; for (const x of l) if (!x.test(e.k) && ++miss > may) return false; return true; });
-      return matchResults(q, near.sort((a, b) => b.n - a.n).slice(0, 2000).map(({ id, title, channel, n }) => ({ id, title, channel, n })), tier).items;
-    };
+    const pick = (l, may, tier) => best(k => { let miss = 0; for (const x of l) if (!x.test(k) && ++miss > may) return false; return true; }, tier);
     const same = i => ({ test: k => k.includes(keys[i]) }), abc = w => /^[a-z]{3,20}$/.test(w), glue = w => [...w].join(' ?');
-    hits = pick(words.map((w, i) => abc(w) ? new RegExp(' ' + glue(w)) : same(i)), words.length > 1 ? 1 : 0, 2);
+    hits = await pick(words.map((w, i) => abc(w) ? new RegExp(' ' + glue(w)) : same(i)), words.length > 1 ? 1 : 0, 2);
     // Mehrere Wörter vertippt oder nur ein Wort eingegeben: ähnliche Wörter aus der großen Liederliste probieren
-    if (!hits.length && tipBook.words.length) hits = pick(words.map((w, i) => {
-      const l = abc(w) && w.length > 3 ? tipBook.words.filter(v => nearWord(w, v)).slice(0, 40) : []; return l.length ? new RegExp(' (?:' + [w, ...l].join('|') + ')') : same(i);
-    }), 0, 2);
+    if (!hits.length && tipBook.words.length) {
+      const l = [];
+      for (const [i, w] of words.entries()) {
+        const near = []; if (abc(w) && w.length > 3) await each(tipBook.words, tipBook.words.length, v => { if (near.length < 40 && nearWord(w, v)) near.push(v); });
+        l.push(near.length ? new RegExp(' (?:' + [w, ...near].join('|') + ')') : same(i));
+      }
+      hits = await pick(l, 0, 2);
+    }
   }
-  CAT.last = { q, hits }; return hits;
+  // Nur merken, wenn sich die Liste inzwischen nicht geändert hat
+  if (CAT.list === list && list.length === size && tipBook.words.length === tips) CAT.last = { q, hits };
+  return hits;
 }
 const soonOver = t => /rateLimit|per minute/i.test(t);
 async function catApi(path, p) {
@@ -2381,7 +2429,7 @@ function startHost() {
     return;
   }
   if (!HID) { makeIdentity(sessionStorage, 'kc_hostid').then(id => { HID = id; startHost(); }, () => { $('#app').innerHTML = '<div class="center"><div class="card"><h1 class="display">Browser zu alt</h1><p class="muted">Bitte Chrome, Edge oder die KaraPro-App in einer aktuellen Version nutzen.</p></div></div>'; }); return; }
-  const H = { resume: null, brk: false, started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: (() => { if (!LS.get('kc_cd10', 0)) { LS.set('kc_cd10', 1); if (LS.get('kc_cd', 20) === 20) LS.set('kc_cd', 10); } return LS.get('kc_cd', 10); })(), vol: LS.get('kc_vol', 100), base: LS.get('kc_vol', 100), base0: 0, off: 0, svol: LS.get('kc_songvol', {}), stats: LS.get('kc_stats', {}), pop: LS.get('kc_pop', {}) };
+  const H = { resume: null, brk: false, started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: (() => { if (!LS.get('kc_cd10', 0)) { LS.set('kc_cd10', 1); if (LS.get('kc_cd', 20) === 20) LS.set('kc_cd', 10); } return LS.get('kc_cd', 10); })(), vol: LS.get('kc_vol', 100), base: LS.get('kc_vol', 100), base0: 0, off: 0, svol: LS.get('kc_songvol', {}), stats: LS.get('kc_stats', {}), turns: LS.get('kc_turns', {}), pop: LS.get('kc_pop', {}) };
   const users = new Map();
   // Videos, die sich nicht einbetten lassen: merken (30 Tage), aus der Suche nehmen und nicht nochmal annehmen.
   // Scheitern drei verschiedene hintereinander, liegt es nicht an den Videos: dann nichts davon merken.
@@ -2396,8 +2444,11 @@ function startHost() {
     users.forEach((u, k) => { if (u.uid === item.uid) net.send({ t: 'err', to: k, bad: item.video.title, msg: 'Dein Song lässt sich nicht abspielen. Bitte such eine andere Version.' }); });
   }
   // Lief gar nicht: nicht als gesungen zählen
+  function noTurns() { H.turns = {}; LS.set('kc_turns', {}); }
+  function countTurn(uid) { H.turns[uid] = [Object.values(H.turns).reduce((m, t) => Math.max(m, t[0]), 0) + 1, H.turns[uid]?.[0] || 0]; LS.set('kc_turns', H.turns); }
   function uncount(item) {
-    const id = item.video.id;
+    const id = item.video.id, tn = H.turns[item.uid];
+    if (tn) { if (tn[1]) H.turns[item.uid] = [tn[1], 0]; else delete H.turns[item.uid]; LS.set('kc_turns', H.turns); }
     if (H.stats[item.singer] > 0) { H.stats[item.singer]--; if (!H.stats[item.singer]) delete H.stats[item.singer]; LS.set('kc_stats', H.stats); }
     if (H.pop[id]) { if (--H.pop[id].c < 1) delete H.pop[id]; LS.set('kc_pop', H.pop); }
   }
@@ -2407,8 +2458,8 @@ function startHost() {
     if (/^kp:\d+$/.test(page)) {
       // Wird die Liste gerade eingelesen, nicht länger warten als das Handy (15 s): dann mit dem suchen, was schon da ist
       await Promise.race([catLoad(), new Promise(res => setTimeout(res, 8000))]); const at = +page.slice(3);
-      if (q.trim() && !tipBook.words.length && !catSearch(q).length) { await Promise.race([loadTips(), new Promise(res => setTimeout(res, 4000))]); CAT.last = null; }   // für Tippfehler, lädt nur bei Bedarf
-      const l = okHits(q.trim() ? catSearch(q) : kpRows().sort((a, b) => b[5] - a[5]).map(([id, title, n, channel]) => ({ id, title, channel, n })));
+      if (q.trim() && !tipBook.words.length && !(await catSearch(q)).length) { await Promise.race([loadTips(), new Promise(res => setTimeout(res, 4000))]); CAT.last = null; }   // für Tippfehler, lädt nur bei Bedarf
+      const l = okHits(q.trim() ? await catSearch(q) : kpRows().sort((a, b) => b[5] - a[5]).map(([id, title, n, channel]) => ({ id, title, channel, n })));
       if (CAT.load && !l.length) throw new Error(catLoadText);
       return { items: q.trim() ? await dropShorts(l.slice(at, at + CAT_PAGE)) : l.slice(at, at + CAT_PAGE), next: at + CAT_PAGE < l.length ? 'kp:' + (at + CAT_PAGE) : '' };
     }
@@ -2417,7 +2468,7 @@ function startHost() {
     page = page.replace(/^db:/, 'cat:');   // Handy noch mit den früheren Reitern
     const at = page === '' ? 0 : /^cat:\d+$/.test(page) ? +page.slice(4) : -1;
     if (/^(raw|db):/.test(page)) page = '';   // Handy mit älterer Seite
-    const hits = at < 0 ? [] : okHits(catSearch(q));
+    const hits = at < 0 ? [] : okHits(await catSearch(q));
     // Erst nächste Stelle merken, dann Shorts herausnehmen: sonst verschieben sich die Seiten
     const top = await dropShorts(hits.slice(Math.max(at, 0), Math.max(at, 0) + CAT_PAGE));
     // Nächste Seite schon im Hintergrund prüfen: dann geht „Mehr laden“ sofort
@@ -2441,7 +2492,7 @@ function startHost() {
   const searchOk = uid => { const now = Date.now(), a = (searchLog.get(uid) || []).filter(t => now - t < 60000); const ok = a.length < 20; if (ok) a.push(now); searchLog.set(uid, a); return ok; };
   // Neuer Raumcode bei jedem Start der App; Neuladen im selben Fenster behält ihn (sonst fliegen Gäste raus)
   // Neuer App-Start (kein Code in diesem Fenster): „Gesungen heute“ beginnt wieder bei 0
-  if (!SS.get('kc_room_s')) { H.stats = {}; LS.set('kc_stats', {}); }
+  if (!SS.get('kc_room_s')) { H.stats = {}; LS.set('kc_stats', {}); noTurns(); }
   let code = SS.get('kc_room_s') || genCode(); SS.set('kc_room_s', code);
   // „code“ ist der feste Raum im Hintergrund, er steht nirgends auf dem Bildschirm. Angezeigt wird jc, der Beitritts-Code:
   // Er bleibt den ganzen Abend gleich und wird nur alle 30 Minuten beim Server bestätigt (der löscht Codes nach 2 Tagen).
@@ -2843,15 +2894,8 @@ function startHost() {
     const lead = jumpLead(H.queue);
     if (pos) { item.jump = true; if (nx) item.nx = true; at = lead; }
     else if (H.fair) {
-      // Fairer Wechsel: jeder Sänger kommt pro Runde einmal dran, dann ist der Nächste dran
-      const cnt = new Map(); if (H.current) cnt.set(H.current.uid, 1);
-      const newRound = cnt.get(uid) || 0;
-      const used = new Map(cnt); let mine = newRound;
-      for (const x of H.queue) if (x.uid === uid) mine++;
-      for (let i = 0; i < H.queue.length; i++) {
-        const r = used.get(H.queue[i].uid) || 0; used.set(H.queue[i].uid, r + 1);
-        if (r > mine && i >= lead) { at = i; break; }   // vorgezogene Songs bleiben vorne
-      }
+      // Steht „Gleich als Nächstes“ schon auf dem Bildschirm, bleibt dieser Sänger auch der Nächste
+      at = fairSpot(H.queue, H.current, H.turns, uid, Math.max(lead, upSoonGen === playGen ? 1 : 0));
     }
     H.queue.splice(at, 0, item);
     if (!quiet) notifyAdded(item, H.status === 'idle' && H.started ? -1 : at);
@@ -3036,7 +3080,7 @@ function startHost() {
     }
     loadAt = Date.now(); counted = H.current.qid;
     if (from) H.resume = null;
-    else { const v = H.current.video, sg = H.current.singer; H.stats[sg] = (H.stats[sg] || 0) + 1; LS.set('kc_stats', H.stats);
+    else { const v = H.current.video, sg = H.current.singer; H.stats[sg] = (H.stats[sg] || 0) + 1; LS.set('kc_stats', H.stats); countTurn(H.current.uid);
       H.pop[v.id] = { v, c: (H.pop[v.id]?.c || 0) + 1 }; const ks = Object.keys(H.pop); if (ks.length > 60) { ks.sort((a, b) => H.pop[a].c - H.pop[b].c).slice(0, ks.length - 60).forEach(k => delete H.pop[k]); } LS.set('kc_pop', H.pop); }
     try { if (pre === H.current.video.id) { pre = null; player.unMute(); player.setVolume(H.vol); player.seekTo(from, true); player.playVideo(); } else if (from) player.loadVideoById({ videoId: H.current.video.id, startSeconds: from }); else player.loadVideoById(H.current.video.id); } catch { toast('Player nicht bereit'); }
   }
@@ -3337,7 +3381,7 @@ function startHost() {
     const b = $('#s-end'); clearTimeout(endT);
     if (Date.now() - endArmed > 4000) { endArmed = Date.now(); b.textContent = 'Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus'; endT = setTimeout(() => { b.textContent = 'Abend beenden'; }, 4000); return; }
     endArmed = 0; b.textContent = 'Abend beenden'; dlg.close('cancel');
-    H.queue = []; H.started = false; H.brk = false; H.playedAny = false; H.stats = {}; LS.set('kc_stats', {});
+    H.queue = []; H.started = false; H.brk = false; H.playedAny = false; H.stats = {}; LS.set('kc_stats', {}); noTurns();
     startNext();
     if (ready && net) net.send({ t: 'ended', to: 'all' });
     toast('Abend beendet. Danke fürs Singen!');
@@ -3349,7 +3393,7 @@ function startHost() {
     // Sicherheitsabfrage: zweimal klicken, sonst müssen alle Gäste ungewollt einen neuen Code eingeben
     if (Date.now() - newArmed > 3000) { newArmed = Date.now(); $('#s-new').textContent = 'Nochmal klicken: alle Gäste brauchen dann den neuen Code'; setTimeout(() => { $('#s-new').textContent = 'Neuen Zufallscode erzeugen'; }, 3000); return; }
     newArmed = 0; $('#s-new').textContent = 'Neuen Zufallscode erzeugen';
-    code = genCode(); SS.set('kc_room_s', code); H.stats = {}; LS.set('kc_stats', {});
+    code = genCode(); SS.set('kc_room_s', code); H.stats = {}; LS.set('kc_stats', {}); noTurns();
     jcToast = true; openRoom(); dlg.close();
   };
 
