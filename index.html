@@ -129,8 +129,9 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .badge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:12px;line-height:20px}
 .pane{display:none;flex:1;min-height:0;overflow:auto;padding:16px;flex-direction:column;gap:12px}
 .pane.on{display:flex}
-.searchrow{display:flex;gap:8px;position:sticky;top:-16px;background:var(--surface);padding:16px 0 10px;margin-top:-16px;z-index:2}
-.guest .searchrow{background:var(--bg)}
+.searchrow,.dbrow{display:flex;gap:8px;position:sticky;top:-16px;background:var(--surface);padding:16px 0 10px;margin-top:-16px;z-index:2}
+.guest .searchrow,.guest .dbrow{background:var(--bg)}
+.dbinfo{font-size:13px}
 .list{display:flex;flex-direction:column}
 .song{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
 .song img{width:84px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#000}
@@ -363,7 +364,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .song .a [data-a=sing]{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
 .song .a [data-a=sing]:hover{border-color:var(--accent);color:var(--accent);filter:none}
 .song .m .singer{background:#34e58a1a;color:var(--accent);font-weight:600}
-.searchrow .btn{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
+.searchrow .btn,.dbrow .btn{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
 .field:focus{border-color:#4a5d54}
 .remote{border-color:var(--line)}
 .remote .btn.sm:not(#r-pause){background:var(--surface2);color:var(--text);border:1px solid var(--line)}
@@ -457,8 +458,8 @@ dialog .btn.ghost:hover{background:rgba(52,229,138,.12)!important}
 dialog input[type=checkbox]{accent-color:var(--accent)}
 .ctl{background:rgba(255,255,255,.025);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-left:1px solid var(--hair)}
 .guest .ctl{background:transparent}
-.searchrow{background:linear-gradient(#0a0d0ef2 70%,transparent)}
-.guest .searchrow{background:linear-gradient(#06080af2 70%,transparent)}
+.searchrow,.dbrow{background:linear-gradient(#0a0d0ef2 70%,transparent)}
+.guest .searchrow,.guest .dbrow{background:linear-gradient(#06080af2 70%,transparent)}
 /* Bühne: mehr Tiefe */
 .stage{border-radius:26px;border:1px solid var(--hair);box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.02)}
 .overlay{background:radial-gradient(80% 90% at 20% 10%,rgba(52,229,138,.10),transparent 60%),radial-gradient(70% 80% at 90% 100%,rgba(31,199,168,.08),transparent 60%),#090c0d}
@@ -468,8 +469,8 @@ dialog input[type=checkbox]{accent-color:var(--accent)}
 /* Knöpfe: Hauptknopf mit sanftem Verlauf, Rest Glas */
 .btn{background:var(--grad);box-shadow:0 8px 22px rgba(31,199,168,.18),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .15s,filter .15s,box-shadow .15s}
 .btn:hover{filter:brightness(1.06);box-shadow:0 10px 28px rgba(31,199,168,.24),inset 0 1px 0 rgba(255,255,255,.25)}
-.btn.ghost,.searchrow .btn,.song .a [data-a=sing],.remote .btn.sm:not(#r-pause),.rbtns .btn:not(#r-pp):not(#r-start){background:var(--glass2);color:var(--text);border:1px solid var(--hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
-.btn.ghost:hover,.searchrow .btn:hover,.song .a [data-a=sing]:hover{background:rgba(255,255,255,.11);color:var(--text);border-color:rgba(255,255,255,.14)}
+.btn.ghost,.searchrow .btn,.song .a [data-a=sing],.remote .btn.sm:not(#r-pause),.rbtns .btn:not(#r-pp):not(#r-start),.dbrow .btn{background:var(--glass2);color:var(--text);border:1px solid var(--hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.btn.ghost:hover,.searchrow .btn:hover,.song .a [data-a=sing]:hover,.dbrow .btn:hover{background:rgba(255,255,255,.11);color:var(--text);border-color:rgba(255,255,255,.14)}
 .btn.armed{background:var(--danger);box-shadow:none}
 .icon-btn{background:var(--glass2);border:1px solid var(--hair);transition:background .15s,transform .15s}
 .icon-btn:hover{background:rgba(255,255,255,.12)}
@@ -502,9 +503,9 @@ dialog input[type=checkbox]{accent-color:var(--accent)}
 body{background:#000}
 .nowbar,.remote,.rcard,.card,.ctl,.guest .ctl,.stage,.qnote,.upcard,.ghead{background:#000;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:var(--hair);box-shadow:none}
 .overlay{background:#000}
-.searchrow,.guest .searchrow{background:linear-gradient(#000 70%,transparent)}
-.btn.ghost,.searchrow .btn,.song .a [data-a=sing],.remote .btn.sm:not(#r-pause),.rbtns .btn:not(#r-pp):not(#r-start),.icon-btn,.chip,.field,select.field{background:#000;color:#fff;border:1px solid var(--hair);box-shadow:none}
-.btn.ghost:hover,.searchrow .btn:hover,.song .a [data-a=sing]:hover,.icon-btn:hover{background:rgba(52,229,138,.12);border-color:rgba(52,229,138,.45)}
+.searchrow,.guest .searchrow,.dbrow,.guest .dbrow{background:linear-gradient(#000 70%,transparent)}
+.btn.ghost,.searchrow .btn,.song .a [data-a=sing],.remote .btn.sm:not(#r-pause),.rbtns .btn:not(#r-pp):not(#r-start),.icon-btn,.chip,.field,select.field,.dbrow .btn{background:#000;color:#fff;border:1px solid var(--hair);box-shadow:none}
+.btn.ghost:hover,.searchrow .btn:hover,.song .a [data-a=sing]:hover,.icon-btn:hover,.dbrow .btn:hover{background:rgba(52,229,138,.12);border-color:rgba(52,229,138,.45)}
 .field:focus{background:#000;border-color:var(--accent)}
 .tabs{background:#000;border-color:var(--hair)}
 .tab[aria-selected=true]{background:rgba(52,229,138,.16);color:#fff;box-shadow:none}
@@ -546,6 +547,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (min-width:901px){.host{grid-template-columns:minmax(0,1fr) clamp(460px,27vw,520px)}}
 @media (max-width:1700px){.ctl .tabs .tab{padding:8px 4px;font-size:12px}.ctl .tabs .badge{margin-left:3px;min-width:18px;padding:0 5px;line-height:18px;font-size:11px}}
 .ctl .tabs .badge{margin-left:5px}
+/* Zwei Wörter untereinander, damit alle Reiter in die Leiste passen */
+.ctl .tabs .tab.two{white-space:normal;flex-wrap:wrap;line-height:1.15;text-align:center;width:min-content;flex-grow:.6}
+/* Zahl klein oben in der Ecke: kostet keinen Platz neben dem Wort */
+.ctl .tabs .tab .badge[hidden]{display:none}
+.ctl .tabs .tab .badge{position:absolute;top:1px;right:1px;margin:0;min-width:15px;padding:0 4px;line-height:15px;font-size:10px}
+@media (max-width:350px){.ctl .tabs{flex-wrap:wrap}}
 /* Karte oben im Video (Name, QR, Raum): kleiner und halb durchsichtig */
 .codebar{background:rgba(0,0,0,.45)!important;border-color:rgba(255,255,255,.12)!important;padding:3px 10px 3px 4px;gap:7px;opacity:.85;box-shadow:none}
 .codebar img{width:24px;height:24px;border-radius:4px}
@@ -774,7 +781,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-27-0300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-27-0601';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne. Ohne Grenze pro Gast (Vinh-Wunsch)
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
@@ -1277,7 +1284,7 @@ const CAT_MORE = [
   'UCUHIB8wpVubFbnXMVLDqqnA',   // Mê Nhạc Sống
   'UCD7WgMAqeU8sCAVDG4se3-Q',   // Karaoke Tấn Sanh
 ];
-const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null };
+const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null, own: new Map(), kp: '0.0' };
 const catUsed = () => { const q = LS.get('kc_catq3', null); return q && q.d === quotaDay() ? q.u : 0; };
 const catSpend = n => LS.set('kc_catq3', { d: quotaDay(), u: catUsed() + n });
 const CAT_VER = 2;   // hochzählen, wenn alle Kanäle neu geprüft werden sollen
@@ -1294,14 +1301,62 @@ function catIndex(rec, rows) {
   for (const [id, title, n] of rows) { if (CAT.ids.has(id)) continue; CAT.ids.add(id); CAT.list.push({ id, title, channel: rec.title, n, k: ' ' + matchNorm(title + ' ' + rec.title) }); }
   CAT.last = null;
 }
+/* KaraPro Datenbank: Lieder, die über YouTube gefunden und wirklich abgespielt wurden, bleiben einzeln in der Liederliste.
+   Zeile = [Video, Titel, Aufrufe, Kanal, Stand, dazugekommen]. Liegt neben den Kanälen unter „_kp“.
+   Auch hier gilt die 30-Tage-Regel von Google: nach 25 Tagen neu holen (1 Punkt je 50 Lieder). War das Gerät länger aus,
+   bleibt nur die Video-Kennung stehen, bis Titel und Aufrufe frisch geladen sind. */
+const KP_ID = '_kp', KP_YT = new Set();   // KP_YT: Treffer aus YouTube-Suchen, die noch nicht in der Liste waren
+const kpRows = () => [...CAT.own.values()].filter(x => x[1]);
+const kpMark = () => { const l = kpRows(); CAT.kp = l.length + '.' + l.reduce((m, x) => Math.max(m, x[5]), 0); };
+const kpIndex = rows => { for (const x of rows) if (x[1]) catIndex({ title: x[3] }, [x]); };
+// Lesen und Schreiben in einem Schritt: zwei offene Fenster überschreiben sich so nicht
+async function kpEdit(fn) {
+  const tx = (await catDb()).transaction('ch', 'readwrite'), s = tx.objectStore('ch');
+  await new Promise((res, rej) => {
+    tx.oncomplete = res; tx.onerror = tx.onabort = () => rej(tx.error);
+    s.get(KP_ID).onsuccess = e => { const r = e.target.result || { id: KP_ID, ver: CAT_VER, t: Date.now(), v: [], raw: 0, done: true, skip: true, s: [] };
+      const m = new Map(r.s.map(x => [x[0], x])); fn(m); r.s = [...m.values()]; s.put(r); CAT.own = m; };
+  });
+  kpMark();
+}
+// Ein Lied läuft wirklich: kam es von YouTube und fehlt noch, dann aufnehmen
+async function kpPlayed(v) {
+  if (!v || !window.indexedDB) return; await catLoad();
+  if (CAT.own.get(v.id)?.[1] || (CAT.ids.has(v.id) && !KP_YT.has(v.id))) return;
+  // Titel kann aus einer älteren Suche stammen: gilt darum gleich als „alt“ und wird sofort frisch geholt
+  const row = [v.id, v.title, v.n || 0, v.channel, Date.now() - CAT_FRESH - 1000, Date.now()];
+  await kpEdit(m => m.set(v.id, row)); kpIndex([row]);
+  kpRefresh().catch(() => {});
+}
+let kpBusy = false;
+async function kpRefresh() {
+  if (kpBusy || !LS.get('kc_key', '')) return; kpBusy = true;
+  try {
+    const old = [...CAT.own.values()].filter(x => Date.now() - x[4] > CAT_FRESH).map(x => x[0]);
+    for (let i = 0; i < old.length && catUsed() < CAT_DAY; i += 50) {
+      const ids = old.slice(i, i + 50); catSpend(1);
+      const j = await catApi('videos', { part: 'snippet,status,statistics', maxResults: 50, id: ids.join(',') });
+      const now = new Map((j.items || []).filter(x => x.status?.embeddable !== false).map(x => [x.id, x]));
+      // Bei YouTube gelöscht oder gesperrt: fliegt raus
+      await kpEdit(m => ids.forEach(id => { const x = now.get(id), o = m.get(id); if (!x || !o) m.delete(id); else m.set(id, [id, String(x.snippet?.title || '').slice(0, 140), +x.statistics?.viewCount || 0, String(x.snippet?.channelTitle || '').slice(0, 80), Date.now(), o[5]]); }));
+      ids.forEach(id => { const x = CAT.own.get(id); if (x) kpIndex([x]); else if (CAT.ids.has(id)) { CAT.list = CAT.list.filter(e => e.id !== id); CAT.ids.delete(id); CAT.last = null; } });
+    }
+  } finally { kpBusy = false; }
+}
 async function catRebuild() {
   CAT.list = []; CAT.ids = new Set(); let c = 0;
   for (const r of CAT.recs.values()) if (!r.skip) for (let i = 0; i < r.v.length; i += 1000) { catIndex(r, r.v.slice(i, i + 1000)); if (++c % 3 === 0) await new Promise(res => setTimeout(res, 0)); }
+  kpIndex(CAT.own.values());
 }
 function catLoad() {
   return CAT.ready = CAT.ready || (async () => {
     for (const r of await catStore('readonly', s => s.getAll())) {
       if (r.id === '_yt') { await catStore('readwrite', s => s.delete('_yt')); continue; }   // Rest vom früheren Reiter „YouTube“
+      if (r.id === KP_ID) {
+        if (r.s.some(x => x[1] && Date.now() - x[4] > CAT_OLD)) await kpEdit(m => m.forEach(x => { if (Date.now() - x[4] > CAT_OLD) { x[1] = x[3] = ''; x[2] = 0; } }));
+        else CAT.own = new Map(r.s.map(x => [x[0], x]));
+        kpMark(); continue;
+      }
       if (Date.now() - r.t > CAT_OLD) { Object.assign(r, { v: [], raw: 0, next: '', done: false, t: Date.now() }, r.draft || {}, { draft: null }); await catPut(r); }
       // Ältere Liste (noch mit Shorts): Titel sofort filtern, Videos im Hintergrund neu prüfen
       if (r.ver !== CAT_VER) { Object.assign(r, { ver: CAT_VER, skip: false, done: true, v: r.v.filter(x => isKaraoke(x[1])), draft: { t: Date.now(), v: [], raw: 0, kar: 0, next: '', done: false } }); await catPut(r); }
@@ -1392,7 +1447,7 @@ async function catChunk(r) {
 async function catRun() {
   if (CAT.busy || !LS.get('kc_key', '') || !window.indexedDB) return; CAT.busy = true;
   const work = async () => {
-    await catLoad(); await catFind();
+    await catLoad(); await kpRefresh().catch(e => { if (e.quota) throw e; }); await catFind();
     while (catUsed() < CAT_DAY) {
       const size = r => (r.draft || r).raw, old = r => r.done && Date.now() - r.t > CAT_FRESH;
       const todo = [...CAT.recs.values()].filter(r => !r.skip && (r.draft || old(r) || (!r.done && (r.own || CAT.list.length < CAT_MAX)))).sort((a, b) => b.own - a.own || size(a) - size(b));
@@ -1427,7 +1482,8 @@ function createController(api, { isHost, people = false }) {
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" data-a="tab" data-t="search" aria-selected="true">Suche</button>
       <button class="tab" role="tab" data-a="tab" data-t="queue" aria-selected="false">Warteschlange<span class="badge" hidden>0</span></button>
-      <button class="tab" role="tab" data-a="tab" data-t="pl" aria-selected="false">Meine Playlist</button>
+      <button class="tab two" role="tab" data-a="tab" data-t="pl" aria-selected="false">Meine Playlist</button>
+      <button class="tab two" role="tab" data-a="tab" data-t="db" aria-selected="false">KaraPro Datenbank</button>
       <button class="tab" role="tab" data-a="tab" data-t="join" aria-selected="false">Beitreten</button>
       ${people ? '<button class="tab" role="tab" data-a="tab" data-t="people" aria-selected="false">Teilnehmer<span class="badge pbadge" hidden>0</span></button>' : ''}
     </nav>
@@ -1441,6 +1497,14 @@ function createController(api, { isHost, people = false }) {
     </div>
     <div class="pane" data-p="queue"><div class="list" id="queue"></div></div>
     <div class="pane" data-p="pl"><div class="list" id="pl"></div></div>
+    <div class="pane" data-p="db">
+      <form class="dbrow" id="db-form" autocomplete="off">
+        <input class="field" type="search" placeholder="In der Datenbank suchen …" aria-label="In der Datenbank suchen" enterkeyhint="search" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button class="btn" type="submit" aria-label="Suchen">${ico('search')}</button>
+      </form>
+      <div class="muted dbinfo" id="db-info"></div>
+      <div class="list" id="db"></div>
+    </div>
     <div class="pane" data-p="join"><div class="joinpane" id="joinpane"></div></div>
     ${people ? '<div class="pane" data-p="people"><div class="list" id="people"></div></div>' : ''}`;
   const vmap = new Map();
@@ -1462,7 +1526,7 @@ function createController(api, { isHost, people = false }) {
 
   const togglePl = v => {
     if (inPl(v.id)) playlist = playlist.filter(x => x.id !== v.id); else playlist.push(v);
-    savePl(); renderPl(); renderResults(); renderSuggest();
+    savePl(); renderPl(); renderResults(); renderSuggest(); if (db.on) renderDb();
   };
   // „Singen“ getippt: Gäste am Handy fragen, wohin der Song soll. Laptop, Tablet und TV-Box fügen direkt hinzu (Vinh-Wunsch).
   const addSong = (v, pos) => Promise.resolve(api.add(cleanVideo(v) || v, false, pos)).then(ok => { if (ok !== false) { pushHist(v); badSong = ''; updateRemote(); } });
@@ -1543,6 +1607,46 @@ function createController(api, { isHost, people = false }) {
     if (!add || !curTier) curTier = m.tier;
   };
 
+  // Reiter „KaraPro Datenbank“: sucht nur in der eigenen Liederliste der Bühne, nie bei YouTube. Leeres Feld = von YouTube dazugekommene Lieder
+  const db = { q: '', items: [], next: '', v: null, n: 0, on: false, err: '' };
+  const dbInfo = () => {
+    const cat = Array.isArray(state.cat) ? Math.max(0, Math.round(+state.cat[0]) || 0) : 0, info = $('#db-info', root), t = state.kp && cat ? `${cat} Lieder. Suchen kostet hier nichts.` : '';
+    if (info.dataset.t !== t) { info.dataset.t = t; info.textContent = t; }
+  };
+  const renderDb = () => {
+    dbInfo();
+    if (!state.kp) { $('#db', root).innerHTML = state.hb ? '<div class="empty"><b>Noch nicht verfügbar</b>Das Gerät, das abspielt, hat noch die alte Version. Öffne KaraPro dort neu.</div>' : ''; return; }
+    $('#db', root).innerHTML = db.err ? `<div class="empty"><b>Das hat nicht geklappt</b>${esc(db.err)}</div>`
+      : db.v === null ? '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'
+      : db.items.length ? `<div class="sect">${db.q ? 'Treffer' : 'Von YouTube dazugekommen'}</div>` + db.items.map(songRow).join('') + (db.next ? '<button class="btn ghost" type="button" data-a="dbmore" style="margin:14px auto">Mehr Ergebnisse laden</button>' : '')
+      : db.q ? '<div class="empty"><b>Noch nicht in der Datenbank</b>Such das Lied auf YouTube. Sobald es abgespielt wird, kommt es automatisch hier hinein.</div><button class="btn ghost" type="button" data-a="dbyt" style="margin:0 auto">Auf YouTube suchen</button>'
+      : '<div class="empty"><b>Noch nichts von YouTube dazugekommen</b>Wird ein Lied aus der YouTube-Suche abgespielt, erscheint es hier automatisch. Oben kannst du die ganze Datenbank durchsuchen.</div>';
+  };
+  // page leer = von vorn. keep = nur Neues vorne ergänzen, ohne dass die Liste springt
+  const loadDb = async (page = '', keep) => {
+    if (!state.kp) { renderDb(); return; }
+    const my = ++db.n, v = state.kp; if (!page && !keep) { db.items = []; db.next = ''; db.v = null; } db.err = '';
+    if (keep) db.v = v; else if (!page) renderDb();
+    try {
+      const r = await api.search(db.q, page || 'kp:0'); if (my !== db.n) return;
+      const l = r.items.map(cleanHit).filter(Boolean), have = new Set(db.items.map(x => x.id)), neu = l.filter(x => !have.has(x.id));
+      if (keep) db.items = [...neu, ...db.items]; else { db.items.push(...neu); db.next = r.next || ''; db.v = v; }
+    } catch (e) { if (my !== db.n) return; if (keep) db.v = ''; else if (page) toast(e.message); else db.err = e.message; }
+    renderDb();
+  };
+  // Neuer Stand vom Raum: nur nachladen, wenn wirklich ein Lied dazukam
+  const dbState = () => {
+    if (!state.kp) { renderDb(); return; }
+    dbInfo(); if (db.v === null ? !db.err && !$('#db .skel', root) : !db.q && !db.err && db.v !== state.kp) openDb();
+  };
+  const openDb = () => { if (db.v === null || db.err) loadDb(); else if (!db.q && db.v !== state.kp) loadDb('', true); else renderDb(); };
+  $('#db-form', root).addEventListener('submit', e => {
+    e.preventDefault(); const i = $('#db-form input', root); db.q = i.value.trim();
+    if (!isHost) { i.blur(); $('[data-p=db]', root).scrollTop = 0; }
+    loadDb();
+  });
+  $('#db-form input', root).addEventListener('input', e => { if (!e.target.value && db.q) { db.q = ''; loadDb(); } });
+
   const renderPl = () => {
     const el = $('#pl', root);
     let h = playlist.length
@@ -1602,8 +1706,10 @@ function createController(api, { isHost, people = false }) {
   };
   const showTab = t => {
     if (t === 'join') renderJoinPane();
+    db.on = t === 'db';
     root.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
     root.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.p === t));
+    if (db.on) openDb();
   };
 
   /* Host: Songs in der Warteschlange per Ziehen umsortieren */
@@ -1662,6 +1768,8 @@ function createController(api, { isHost, people = false }) {
     }
     else if (a === 'home') goHome();
     else if (a === 'all') loadAll(b);
+    else if (a === 'dbmore') { b.disabled = true; b.textContent = 'Lade …'; loadDb(db.next); }
+    else if (a === 'dbyt') { showTab('search'); $('form input', root).value = db.q; runSearch(db.q); }
     else if (a === 'rm' || a === 'rmnow') {
       const qid = b.dataset.qid;   // fremder oder laufender Song am Gäste-Handy: zweimal tippen
       if (!isHost && rmArm !== qid && (a === 'rmnow' || state.queue.find(x => x.qid === qid)?.uid !== me.nid)) {
@@ -1817,7 +1925,7 @@ function createController(api, { isHost, people = false }) {
     if (pplKick !== uid || Date.now() > pplKickT) { pplKick = uid; pplKickT = Date.now() + 4000; renderPeople(); setTimeout(() => { if (pplKick === uid && Date.now() > pplKickT) { pplKick = ''; renderPeople(); } }, 4100); return; }
     pplKick = ''; api.kick(uid); toast('Gast entfernt');
   });
-  function applyState(s) { if (dragging) { pendingState = s; return; } state = s; gAt = Date.now(); renderQueue(); renderSuggest(); renderJoinPane(); updateRemote(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }
+  function applyState(s) { if (dragging) { pendingState = s; return; } state = s; gAt = Date.now(); renderQueue(); renderSuggest(); renderJoinPane(); updateRemote(); if (db.on) dbState(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }
   return { el: root, codeChanged() { if ($('[data-p=join]', root)?.classList.contains('on')) renderJoinPane(); }, badVideo(t) { badSong = String(t).slice(0, 140); updateRemote(); }, setPeople(list) { const k = JSON.stringify(list); if (k === JSON.stringify(ppl)) return; ppl = list; renderPeople(); }, update(s) { if (holdT) holdS = s; else applyState(s); }, showTab };
 }
 
@@ -1875,6 +1983,12 @@ function startHost() {
   }
   const okHits = l => l.filter(v => !isBad(v.id) && shortBook.get(v.id) !== 1);
   const findSongs = async (q, page = '', guest) => {
+    // Reiter „KaraPro Datenbank“: nur eigene Lieder, fragt nie YouTube
+    if (/^kp:\d+$/.test(page)) {
+      await catLoad(); const at = +page.slice(3);
+      const l = okHits(q.trim() ? catSearch(q) : kpRows().sort((a, b) => b[5] - a[5]).map(([id, title, n, channel]) => ({ id, title, channel, n })));
+      return { items: q.trim() ? await dropShorts(l.slice(at, at + CAT_PAGE)) : l.slice(at, at + CAT_PAGE), next: at + CAT_PAGE < l.length ? 'kp:' + (at + CAT_PAGE) : '' };
+    }
     if (parseId(q)) return ytSearch(q, page, guest);
     // Zuerst in der eigenen Liederliste suchen. YouTube nur fragen, wenn dort zu wenig ist oder jemand mehr laden will
     page = page.replace(/^db:/, 'cat:');   // Handy noch mit den früheren Reitern
@@ -1889,6 +2003,7 @@ function startHost() {
     if (at > 0 || top.length >= 3) return { items: top, next: at + CAT_PAGE < hits.length ? 'cat:' + (at + CAT_PAGE) : CAT_YT };
     try {
       const r = await ytSearch(q, page === CAT_YT ? '' : page, guest), have = new Set(top.map(v => v.id));
+      r.items.forEach(v => { if (!CAT.ids.has(v.id)) KP_YT.add(v.id); });
       return { ...r, items: [...top, ...await dropShorts(okHits(r.items).filter(v => !have.has(v.id)))] };
     } catch (e) { if (top.length) return { items: top, next: '' }; throw e; }
   };
@@ -2186,7 +2301,7 @@ function startHost() {
   }
 
   function snapshot() {
-    return { jc, hb: HB, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, gpause: PAUSE, gseek: GUEST_SEEK, pos: playPos(), vs: canSaveVol(), stk: stuck(), many: 1, qv, pick: 1, cat: [...catCount(), CAT.busy ? 1 : 0], pop: Object.values(H.pop).filter(x => shortBook.get(x.v.id) !== 1).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
+    return { jc, hb: HB, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, gpause: PAUSE, gseek: GUEST_SEEK, pos: playPos(), vs: canSaveVol(), stk: stuck(), many: 1, qv, pick: 1, cat: [...catCount(), CAT.busy ? 1 : 0], kp: CAT.kp, pop: Object.values(H.pop).filter(x => shortBook.get(x.v.id) !== 1).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
   }
   /* Tablet-Fernbedienung: meldet sich mit dem KaraPro-Schlüssel an, danach darf sie alles steuern */
   function adminHello(from) {
@@ -2496,7 +2611,7 @@ function startHost() {
               if (TV && H.status === 'countdown') { if (e.data === 1 && pre) { try { player.pauseVideo(); } catch {} noCaps(); } return; }
               if (TV) { clearTimeout(slowT); if (e.data === 3) slowT = setTimeout(slowNet, 2500); }
               if (e.data === 1) { badRun = []; failed = []; loadAt = 0; try { if (TV) player.unMute(); player.setVolume(H.vol); } catch {} noCaps(); setTimeout(noCaps, 1500); }
-              if (e.data === 1 && posGen !== playGen) { posGen = playGen; setTimeout(broadcast, 800); }   // jetzt ist die Länge bekannt: Zeit-Regler an Handy und Tablet
+              if (e.data === 1 && posGen !== playGen) { posGen = playGen; setTimeout(broadcast, 800); kpPlayed(H.current?.video).catch(() => {}); }   // jetzt ist die Länge bekannt: Zeit-Regler an Handy und Tablet
               if (e.data === 0) { if (H.status === 'playing' || H.status === 'paused') startNext(); }   // verspätete Meldung: nicht den Nächsten überspringen
               else if (e.data === 1 && H.status === 'paused') { H.status = 'playing'; broadcast(); }
               else if (e.data === 2 && H.status === 'playing') { H.status = 'paused'; broadcast(); }
@@ -3370,6 +3485,9 @@ Object.assign(I18N.vi, {"Prüfe Code …": "Đang kiểm tra mã …", "Dieser C
 Object.assign(I18N.en, {"Die Warteschlange ist voll.": "The queue is full.", "Tageslimit erreicht: Treffer aus früheren Suchen.": "Daily limit reached: showing results from earlier searches.", "YouTube antwortet nicht: Treffer aus früheren Suchen.": "YouTube isn't responding: showing results from earlier searches.", "Bitte gib zuerst deinen Namen ein.": "Please enter your name first.", "Dein Schlüssel wurde gesperrt oder ist ungültig.": "Your key was blocked or is invalid.", "KaraPro-Schlüssel": "KaraPro key", "YouTube-API-Schlüssel": "YouTube API key", "QR-Code zum Einrichten": "QR code for setup", "YouTube ist gerade nicht erreichbar. Prüfe das Internet. Die Songs bleiben gespeichert.": "YouTube can't be reached right now. Check the internet. The songs are kept.", "YouTube ist gerade gestört. Die Songs bleiben gespeichert. Drück gleich auf „Weiter singen“.": "YouTube is having problems right now. The songs are kept. Press “Continue singing” in a moment."});
 Object.assign(I18N.vi, {"Die Warteschlange ist voll.": "Hàng chờ đã đầy.", "Tageslimit erreicht: Treffer aus früheren Suchen.": "Đã hết giới hạn hôm nay: hiển thị kết quả tìm trước đây.", "YouTube antwortet nicht: Treffer aus früheren Suchen.": "YouTube không phản hồi: hiển thị kết quả tìm trước đây.", "Bitte gib zuerst deinen Namen ein.": "Hãy nhập tên của bạn trước.", "Dein Schlüssel wurde gesperrt oder ist ungültig.": "Khóa của bạn đã bị chặn hoặc không hợp lệ.", "KaraPro-Schlüssel": "Khóa KaraPro", "YouTube-API-Schlüssel": "Khóa API YouTube", "QR-Code zum Einrichten": "Mã QR để cài đặt", "YouTube ist gerade nicht erreichbar. Prüfe das Internet. Die Songs bleiben gespeichert.": "Hiện không kết nối được YouTube. Hãy kiểm tra mạng. Các bài hát vẫn được giữ.", "YouTube ist gerade gestört. Die Songs bleiben gespeichert. Drück gleich auf „Weiter singen“.": "YouTube đang gặp sự cố. Các bài hát vẫn được giữ. Lát nữa hãy nhấn “Hát tiếp”."});
 I18N_RX.push([/^Eigene Liederliste: (\d+) Lieder aus (\d+) Kanälen\. Suchen darin kosten nichts\.$/, { en: 'Own song list: $1 songs from $2 channels. Searching it is free.', vi: 'Danh sách riêng: $1 bài từ $2 kênh. Tìm trong đó không tốn lượt.' }]);
+Object.assign(I18N.en, {"KaraPro Datenbank": "KaraPro database", "In der Datenbank suchen …": "Search the database …", "In der Datenbank suchen": "Search the database", "Von YouTube dazugekommen": "Added from YouTube", "Treffer": "Results", "Noch nicht verfügbar": "Not available yet", "Noch nicht in der Datenbank": "Not in the database yet", "Such das Lied auf YouTube. Sobald es abgespielt wird, kommt es automatisch hier hinein.": "Search for the song on YouTube. Once it is played, it is added here automatically.", "Auf YouTube suchen": "Search YouTube", "Noch nichts von YouTube dazugekommen": "Nothing added from YouTube yet", "Wird ein Lied aus der YouTube-Suche abgespielt, erscheint es hier automatisch. Oben kannst du die ganze Datenbank durchsuchen.": "When a song from the YouTube search is played, it appears here automatically. You can search the whole database above."});
+Object.assign(I18N.vi, {"KaraPro Datenbank": "Kho nhạc KaraPro", "In der Datenbank suchen …": "Tìm trong kho nhạc …", "In der Datenbank suchen": "Tìm trong kho nhạc", "Von YouTube dazugekommen": "Mới thêm từ YouTube", "Treffer": "Kết quả", "Noch nicht verfügbar": "Chưa dùng được", "Noch nicht in der Datenbank": "Chưa có trong kho nhạc", "Such das Lied auf YouTube. Sobald es abgespielt wird, kommt es automatisch hier hinein.": "Hãy tìm bài hát trên YouTube. Khi bài được phát, nó sẽ tự động được thêm vào đây.", "Auf YouTube suchen": "Tìm trên YouTube", "Noch nichts von YouTube dazugekommen": "Chưa có bài nào từ YouTube", "Wird ein Lied aus der YouTube-Suche abgespielt, erscheint es hier automatisch. Oben kannst du die ganze Datenbank durchsuchen.": "Khi một bài từ YouTube được phát, nó sẽ tự động xuất hiện ở đây. Bạn có thể tìm trong toàn bộ kho nhạc ở trên."});
+I18N_RX.push([/^(\d+) Lieder\. Suchen kostet hier nichts\.$/, { en: '$1 songs. Searching here is free.', vi: '$1 bài. Tìm ở đây không tốn lượt.' }]);
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
   const m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2]; if (!core) return t;
