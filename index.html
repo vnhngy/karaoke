@@ -999,7 +999,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-0800';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-0900';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1839,6 +1839,13 @@ async function catRun() {
   CAT.busy = false;
 }
 const catCount = () => { let n = 0; for (const r of CAT.recs.values()) if (!r.skip && r.v.length) n++; return [CAT.list.length, n]; };
+// Nur der Laptop: die Anzahl der Lieder und Kanäle (nicht die Liste) an den Server, damit Vinh die Zahl gemeldet bekommt. Erst wenn alles eingelesen ist, und nur bei Änderung
+let catSent = '';
+async function catReport() {
+  const k = LS.get('kc_hostkey', ''); if (!k || !CAT.ok || CAT.load) return;
+  const [songs, channels] = catCount(), now = songs + '.' + channels; if (!songs || now === catSent) return;
+  try { const r = await rpc('karapro_count_set', { k, dev: LS.get('kc_devid', ''), songs, channels }); if (r?.ok) catSent = now; } catch {}   // klappt es nicht: beim nächsten Mal
+}
 const catText = ([n, c]) => `Eigene Liederliste: ${n} Lieder aus ${c} Kanälen. Suchen darin kosten nichts.`;
 const catLoadText = 'Die Datenbank wird gerade geladen. Gleich sind alle Lieder da.';
 const catInfo = () => CAT.load ? catLoadText : catText(catCount());
@@ -2529,6 +2536,7 @@ function startHost() {
   setTimeout(() => dropShorts(Object.values(H.pop).map(x => x.v)), 3000);   // auch „Bei euch beliebt“ ohne Shorts
   catLoad(); setTimeout(catRun, 5000); setInterval(catRun, 10 * 60e3);
   setTimeout(kpSync, 3000); setInterval(kpSync, 5 * 60e3);
+  if (!TV) { setTimeout(catReport, 60e3); setInterval(catReport, 5 * 60e3); }
   if (TV) { tvListen(null); setTimeout(tvYtHint, 1500); }
   const met = new Set();   // wer in diesem Raum schon begrüßt wurde (Handy war nur gesperrt oder WLAN kurz weg: kein neuer Hinweis)
   const admins = new Map();   // Tablet-Fernbedienungen (mit gültigem Schlüssel)
