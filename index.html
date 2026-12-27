@@ -999,11 +999,14 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-1300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-1400';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
 const hasNext = (cur, q, uid) => [cur, ...q].some(x => x && x.nx && x.uid === uid);
+// Danach erst wieder, wenn alle, die bei diesem Auftritt gewartet haben, einmal dran waren (Vinh, 27.12.): sonst wechseln sich zwei Gäste ab und sonst singt niemand.
+// nxw = { uid: [wer noch dran sein muss] }. Wer kein Lied mehr in der Warteschlange hat, zählt nicht
+const nxWaits = (nxw, q, uid) => (nxw[uid] || []).some(u => q.some(x => x.uid === u));
 const jumpLead = q => { let n = 0; while (q[n]?.jump) n++; return n; };   // so viele vorgezogene Songs stehen ganz vorne
 // Fairer Wechsel: Platz für ein neues Lied. Dran kommt, wer am längsten nicht gesungen hat, wer heute noch gar nicht dran war, zuerst.
 // Nach dem Prinzip von „roundRobin“ aus Karaoke Eternal (github.com/bhj/KaraokeEternal, Copyright 2019-2026 RadRoot LLC, ISC-Lizenz, siehe lib/LIZENZEN.txt),
@@ -2036,7 +2039,8 @@ function createController(api, { isHost, people = false }) {
   }
   const savePl = () => { LS.set(favKey, playlist.map(({ gone, ...v }) => v)); try { navigator.storage?.persist?.(); } catch {} };
   let hist = LS.get('kc_hist_' + me.uid, []);
-  const pushHist = v => { hist = [v, ...hist.filter(x => x.id !== v.id)].slice(0, 30); LS.set('kc_hist_' + me.uid, hist); renderPl(); };
+  // „Zuletzt gesungen“: nur was wirklich lief, gemeldet von der Bühne (nicht schon beim Einreihen)
+  const pushHist = v => { if (hist[0]?.id === v.id) return; hist = [v, ...hist.filter(x => x.id !== v.id)].slice(0, 30); LS.set('kc_hist_' + me.uid, hist); renderPl(); };
   const inPl = id => playlist.some(v => v.id === id);
   let searched = false;
 
@@ -2045,14 +2049,14 @@ function createController(api, { isHost, people = false }) {
     savePl(); renderPl(); renderResults(); renderSuggest(); if (db.on) renderDb();
   };
   // „Singen“ getippt: Gäste am Handy fragen, wohin der Song soll. Laptop, Tablet und TV-Box fügen direkt hinzu (Vinh-Wunsch).
-  const addSong = (v, pos) => Promise.resolve(api.add(cleanVideo(v) || v, false, pos)).then(ok => { if (ok !== false) { pushHist(v); badSong = ''; updateRemote(); } });
+  const addSong = (v, pos) => Promise.resolve(api.add(cleanVideo(v) || v, false, pos)).then(ok => { if (ok !== false) { badSong = ''; updateRemote(); } });
   const pickAdd = v => {
     const cur = state.status !== 'idle' ? state.current : null, q = state.queue || [];
     // Host oder ältere Bühne: sofort hinzufügen
     if (isHost || !state.pick) { addSong(v); return; }
-    const used = hasNext(cur, q, me.nid), wait = jumpLead(q) > 0;
+    const has = hasNext(cur, q, me.nid), used = has || (state.nxb || []).includes(me.nid), wait = jumpLead(q) > 0;
     const opts = [['end', 'Ans Ende der Warteschlange', 'Alle kommen der Reihe nach dran'],
-      ['next', 'Als Nächstes singen', used ? 'Geht wieder, wenn dein vorgezogenes Lied dran war' : wait ? 'Nach den Liedern, die schon vorgezogen sind' : !cur ? 'Kommt als Erstes dran' : 'Direkt nach dem laufenden Lied']];
+      ['next', 'Als Nächstes singen', has ? 'Geht wieder, wenn dein vorgezogenes Lied dran war' : used ? 'Geht wieder, wenn alle Wartenden einmal dran waren' : wait ? 'Nach den Liedern, die schon vorgezogen sind' : !cur ? 'Kommt als Erstes dran' : 'Direkt nach dem laufenden Lied']];
     document.querySelectorAll('dialog.pick, .pk-dim').forEach(x => x.remove());
     const d = document.createElement('dialog'); d.className = 'pick'; d.setAttribute('aria-label', 'Wann singen?');
     const btn = (cls, k, t, sub, off) => `<button type="button" class="pk-o ${cls}" data-p="${k}"${off ? ' disabled' : ''}>${ico(k === 'fav' ? 'heart' : k)}<span><b>${t}</b><span>${sub}</span></span></button>`;
@@ -2309,11 +2313,10 @@ function createController(api, { isHost, people = false }) {
       toast(inPl(v.id) ? 'In deiner Playlist gespeichert' : 'Aus Playlist entfernt');
     }
     else if (a === 'plall') {
-      const done = ok => l => { if (ok !== false) l.forEach(pushHist); };
       const all = playlist.filter(v => v.title);   // vom alten Handy geholt und Titel noch nicht da: auslassen
       for (let i = 0; i < all.length; i += 100) {
-        const l = all.slice(i, i + 100), r = api.addMany?.(l.map(v => cleanVideo(v) || v));
-        if (r === undefined) l.forEach(v => Promise.resolve(api.add(v, true)).then(ok => done(ok)([v]))); else Promise.resolve(r).then(ok => done(ok)(l));
+        const l = all.slice(i, i + 100);
+        if (api.addMany?.(l.map(v => cleanVideo(v) || v)) === undefined) l.forEach(v => api.add(v, true));
       }
       showTab('queue');
     }
@@ -2523,7 +2526,7 @@ function createController(api, { isHost, people = false }) {
     pplKick = ''; api.kick(uid); toast('Gast entfernt');
   });
   function applyState(s) { if (dragging) { pendingState = s; return; } state = s; gAt = Date.now(); renderQueue(); renderSuggest(); renderJoinPane(); updateRemote(); if (db.on) dbState(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }
-  return { el: root, codeChanged() { if ($('#joinpane', root).closest('.pane').classList.contains('on')) renderJoinPane(); }, badVideo(t) { badSong = String(t).slice(0, 140); updateRemote(); }, setPeople(list) { const k = JSON.stringify(list); if (k === JSON.stringify(ppl)) return; ppl = list; renderPeople(); }, update(s) { if (holdT) holdS = s; else applyState(s); }, showTab };
+  return { el: root, codeChanged() { if ($('#joinpane', root).closest('.pane').classList.contains('on')) renderJoinPane(); }, sung(l) { l.map(cleanVideo).filter(Boolean).forEach(pushHist); }, badVideo(t) { badSong = String(t).slice(0, 140); updateRemote(); }, setPeople(list) { const k = JSON.stringify(list); if (k === JSON.stringify(ppl)) return; ppl = list; renderPeople(); }, update(s) { if (holdT) holdS = s; else applyState(s); }, showTab };
 }
 
 /* ---------- Host ---------- */
@@ -2558,7 +2561,7 @@ function startHost() {
     return;
   }
   if (!HID) { makeIdentity(sessionStorage, 'kc_hostid').then(id => { HID = id; startHost(); }, () => { $('#app').innerHTML = '<div class="center"><div class="card"><h1 class="display">Browser zu alt</h1><p class="muted">Bitte Chrome, Edge oder die KaraPro-App in einer aktuellen Version nutzen.</p></div></div>'; }); return; }
-  const H = { resume: null, brk: false, started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: (() => { if (!LS.get('kc_cd10', 0)) { LS.set('kc_cd10', 1); if (LS.get('kc_cd', 20) === 20) LS.set('kc_cd', 10); } return LS.get('kc_cd', 10); })(), vol: LS.get('kc_vol', 100), base: LS.get('kc_vol', 100), base0: 0, off: 0, svol: LS.get('kc_songvol', {}), stats: LS.get('kc_stats', {}), turns: LS.get('kc_turns', {}), pop: LS.get('kc_pop', {}) };
+  const H = { resume: null, brk: false, started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: (() => { if (!LS.get('kc_cd10', 0)) { LS.set('kc_cd10', 1); if (LS.get('kc_cd', 20) === 20) LS.set('kc_cd', 10); } return LS.get('kc_cd', 10); })(), vol: LS.get('kc_vol', 100), base: LS.get('kc_vol', 100), base0: 0, off: 0, svol: LS.get('kc_songvol', {}), stats: LS.get('kc_stats', {}), turns: LS.get('kc_turns', {}), nxw: LS.get('kc_nxw', {}), sung: LS.get('kc_sung', {}), pop: LS.get('kc_pop', {}) };
   const users = new Map();
   // Videos, die sich nicht einbetten lassen: merken (30 Tage), aus der Suche nehmen und nicht nochmal annehmen.
   // Scheitern drei verschiedene hintereinander, liegt es nicht an den Videos: dann nichts davon merken.
@@ -2573,10 +2576,34 @@ function startHost() {
     users.forEach((u, k) => { if (u.uid === item.uid) net.send({ t: 'err', to: k, bad: item.video.title, msg: 'Dein Song lässt sich nicht abspielen. Bitte such eine andere Version.' }); });
   }
   // Lief gar nicht: nicht als gesungen zählen
-  function noTurns() { H.turns = {}; LS.set('kc_turns', {}); }
+  function noTurns() { H.turns = {}; LS.set('kc_turns', {}); H.nxw = {}; LS.set('kc_nxw', {}); H.sung = {}; LS.set('kc_sung', {}); }
+  // Diese Person war dran (oder nicht da): niemand muss für „Als Nächstes“ mehr auf sie warten
+  function nxDone(uid) { for (const k in H.nxw) if (!(H.nxw[k] = H.nxw[k].filter(u => u !== uid)).length) delete H.nxw[k]; LS.set('kc_nxw', H.nxw); }
+  function nxStart(item) { nxDone(item.uid); if (item.nx) { H.nxw[item.uid] = [...new Set(H.queue.map(x => x.uid))].filter(u => u !== item.uid); LS.set('kc_nxw', H.nxw); } }
+  // Lied läuft wirklich: für „Zuletzt gesungen“ merken und dem Gerät des Sängers melden. War das Handy gesperrt, bekommt es die Liste beim Aufwachen
+  function sungNow(item) {
+    if (!item) return; if (item.uid === me.nid) { ctl.sung([item.video]); return; }
+    if (!String(item.uid).includes('~')) return;   // Tablet sieht es selbst
+    H.sung[item.uid] = [...(H.sung[item.uid] || []).filter(v => v.id !== item.video.id), item.video].slice(-20); LS.set('kc_sung', H.sung);
+    users.forEach((u, k) => { if (u.uid === item.uid) net.send({ t: 'sung', to: k, l: [item.video] }); });
+  }
+  // „Name ändern“ am Handy: Lieder, Auftritte und Zähler gehen zum neuen Namen mit. Die alte Kennung wird aus demselben, geprüften Handy gebildet: fremde Lieder kann so niemand übernehmen
+  function renameGuest(from, u, name) {
+    const old = phoneOf(u.uid) + nameTag(name), mv = x => x.uid === old ? { ...x, uid: u.uid, singer: u.name } : x;
+    H.queue = H.queue.map(mv); if (H.current) H.current = mv(H.current);
+    if (H.stats[name] && name !== u.name && ![...users.values()].some(x => x.name === name && x.uid !== old)) { H.stats[u.name] = (H.stats[u.name] || 0) + H.stats[name]; delete H.stats[name]; LS.set('kc_stats', H.stats); }
+    if (old === u.uid) return;
+    users.forEach((x, k) => { if (k !== from && x.uid === old) users.delete(k); });
+    const t = H.turns[old]; if (t) { if (!H.turns[u.uid] || H.turns[u.uid][0] < t[0]) H.turns[u.uid] = t; delete H.turns[old]; LS.set('kc_turns', H.turns); }
+    if (H.nxw[old]) { H.nxw[u.uid] = [...new Set([...(H.nxw[u.uid] || []), ...H.nxw[old]])]; delete H.nxw[old]; }
+    for (const k in H.nxw) H.nxw[k] = [...new Set(H.nxw[k].map(x => x === old ? u.uid : x))].filter(x => x !== k);
+    LS.set('kc_nxw', H.nxw);
+    if (H.sung[old]) { H.sung[u.uid] = [...(H.sung[u.uid] || []), ...H.sung[old]].slice(-20); delete H.sung[old]; LS.set('kc_sung', H.sung); }
+  }
   function countTurn(uid) { H.turns[uid] = [Object.values(H.turns).reduce((m, t) => Math.max(m, t[0]), 0) + 1, H.turns[uid]?.[0] || 0]; LS.set('kc_turns', H.turns); }
   function uncount(item) {
     const id = item.video.id, tn = H.turns[item.uid];
+    if (item.nx && H.nxw[item.uid]) { delete H.nxw[item.uid]; LS.set('kc_nxw', H.nxw); }   // lief nicht: Vorziehen geht wieder
     if (tn) { if (tn[1]) H.turns[item.uid] = [tn[1], 0]; else delete H.turns[item.uid]; LS.set('kc_turns', H.turns); }
     if (H.stats[item.singer] > 0) { H.stats[item.singer]--; if (!H.stats[item.singer]) delete H.stats[item.singer]; LS.set('kc_stats', H.stats); }
     if (H.pop[id]) { if (--H.pop[id].c < 1) delete H.pop[id]; LS.set('kc_pop', H.pop); }
@@ -2830,9 +2857,11 @@ function startHost() {
     if (kind !== 'guest') return;
     let u = users.get(from);
     if (d.t === 'hello') {
-      const isNew = !u, known = met.has(String(d.uid || '').slice(0, 32));
+      const isNew = !u, ren = String(d.ren || '').slice(0, 20), known = !!ren || met.has(String(d.uid || '').slice(0, 32));
       u = { name: String(d.name || 'Gast').slice(0, 20), uid: String(d.uid || '').slice(0, 32), seen: Date.now(), q2: !!d.q2 };
       users.set(from, u); met.add(u.uid);
+      if (ren) { renameGuest(from, u, ren); reply({ t: 'renamed' }); full = true; soon(); }
+      if ((isNew || d.w) && H.sung[u.uid]) reply({ t: 'sung', l: H.sung[u.uid] });
       // Jede Antwort geht über den Kanal an alle Handys. Darum nicht jedem einzeln antworten: eine Meldung an alle reicht,
       // und nur, wenn jemand neu ist oder selbst nichts mehr hört (w). Sonst kommt der Herzschlag alle 5 s.
       if (isNew || d.w) full = true;
@@ -2854,6 +2883,7 @@ function startHost() {
       const v = cleanVideo(d.video); if (!v) return;
       const pos = d.pos === 'next' ? 'jump' : '';
       if (pos && hasNext(H.status !== 'idle' ? H.current : null, H.queue, u.uid)) { reply({ t: 'err', msg: 'Du hast schon ein Lied vorgezogen. Das geht wieder, wenn es dran war.', rid: d.rid }); return; }
+      if (pos && nxWaits(H.nxw, H.queue, u.uid)) { reply({ t: 'err', msg: 'Du hast gerade erst vorgezogen. Das geht wieder, wenn alle Wartenden einmal dran waren.', rid: d.rid }); return; }
       const r = addToQueue(v, u.name, u.uid, pos, false, !!pos);
       reply(r.ok ? { t: 'added', rid: d.rid } : { t: 'err', msg: r.msg, rid: d.rid });
     } else if (d.t === 'addm') {
@@ -2910,7 +2940,7 @@ function startHost() {
   }
 
   function snapshot() {
-    return { jc, hb: HB, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, gpause: PAUSE, gseek: GUEST_SEEK, pos: playPos(), vs: canSaveVol(), stk: stuck(), many: 1, away: 1, qv, pick: 1, cat: [...catCount(), CAT.busy ? 1 : 0, CAT.load], kp: CAT.kp, pop: Object.values(H.pop).filter(x => shortBook.get(x.v.id) !== 1).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
+    return { jc, hb: HB, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, gpause: PAUSE, gseek: GUEST_SEEK, pos: playPos(), vs: canSaveVol(), stk: stuck(), many: 1, away: 1, qv, pick: 1, nxb: Object.keys(H.nxw).filter(u => nxWaits(H.nxw, H.queue, u)), cat: [...catCount(), CAT.busy ? 1 : 0, CAT.load], kp: CAT.kp, pop: Object.values(H.pop).filter(x => shortBook.get(x.v.id) !== 1).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
   }
   /* Tablet-Fernbedienung: meldet sich mit dem KaraPro-Schlüssel an, danach darf sie alles steuern */
   function adminHello(from) {
@@ -3153,6 +3183,7 @@ function startHost() {
   function singerAway() {
     const c = H.current; if (!c || H.status === 'idle' || !othersWait(c, H.queue)) return;
     if (counted === c.qid) uncount(c);
+    nxDone(c.uid);
     if (H.resume?.qid === c.qid) H.resume = null;   // später wieder von vorne
     const [next] = H.queue.splice(H.queue.findIndex(x => x.uid !== c.uid), 1);
     // Neue Nummer: verspätete Befehle für den alten Durchgang treffen ihn nicht mehr, und das Handy meldet sich, wenn er wieder dran ist
@@ -3213,7 +3244,7 @@ function startHost() {
     }
     loadAt = Date.now(); counted = H.current.qid;
     if (from) H.resume = null;
-    else { const v = H.current.video, sg = H.current.singer; H.stats[sg] = (H.stats[sg] || 0) + 1; LS.set('kc_stats', H.stats); countTurn(H.current.uid);
+    else { const v = H.current.video, sg = H.current.singer; H.stats[sg] = (H.stats[sg] || 0) + 1; LS.set('kc_stats', H.stats); countTurn(H.current.uid); nxStart(H.current);
       H.pop[v.id] = { v, c: (H.pop[v.id]?.c || 0) + 1 }; const ks = Object.keys(H.pop); if (ks.length > 60) { ks.sort((a, b) => H.pop[a].c - H.pop[b].c).slice(0, ks.length - 60).forEach(k => delete H.pop[k]); } LS.set('kc_pop', H.pop); }
     try { if (pre === H.current.video.id) { pre = null; unhush(); player.setVolume(H.vol); player.seekTo(from, true); player.playVideo(); } else if (from) player.loadVideoById({ videoId: H.current.video.id, startSeconds: from }); else player.loadVideoById(H.current.video.id); } catch { toast('Player nicht bereit'); }
   }
@@ -3236,7 +3267,7 @@ function startHost() {
               if (H.status === 'countdown') { if (e.data === 1 && pre) { try { player.pauseVideo(); } catch {} noCaps(); } return; }
               if (TV) { clearTimeout(slowT); if (e.data === 3) slowT = setTimeout(slowNet, 2500); }
               if (e.data === 1) { badRun = []; failed = []; loadAt = 0; try { unhush(); player.setVolume(H.vol); } catch {} noCaps(); setTimeout(noCaps, 1500); }
-              if (e.data === 1 && posGen !== playGen) { posGen = playGen; setTimeout(broadcast, 800); kpPlayed(H.current?.video).catch(() => {}); }   // jetzt ist die Länge bekannt: Zeit-Regler an Handy und Tablet
+              if (e.data === 1 && posGen !== playGen) { posGen = playGen; setTimeout(broadcast, 800); kpPlayed(H.current?.video).catch(() => {}); sungNow(H.current); }   // jetzt ist die Länge bekannt: Zeit-Regler an Handy und Tablet
               if (e.data === 0) { if (H.status === 'playing' || H.status === 'paused') startNext(); }   // verspätete Meldung: nicht den Nächsten überspringen
               else if (e.data === 1 && H.status === 'paused') { H.status = 'playing'; broadcast(); }
               else if (e.data === 2 && H.status === 'playing') { H.status = 'paused'; broadcast(); }
@@ -3582,6 +3613,7 @@ const knownRoom = c => { const e = LS.get('kc_rooms', {})[c]; return e && Date.n
 function renderJoin(prefill, msg) {
   rememberOld();
   if (prefill) return proceedJoin(prefill);
+  SS.set('kc_ren', '');   // Umbenennen abgebrochen
   $('#app').innerHTML = `<div class="center"><form class="card" id="jf" autocomplete="off">
     <span class="logo" role="img" aria-label="KaraPro">${LOGO}</span>
     <h1 class="display">Raum beitreten</h1>${favNote()}
@@ -3780,6 +3812,8 @@ function renderGuest(code, jc) {
     $('#gcode b').textContent = c; ctl.codeChanged();
     if (document.getElementById('gcode-ov')) { document.getElementById('gcode-ov').remove(); $('#gcode').onclick(); }
   };
+  // Gerade umbenannt: der Bühne den alten Namen mitschicken, bis sie es bestätigt
+  let ren = ''; try { const x = JSON.parse(SS.get('kc_ren') || 'null'); if (x && x.room === code) ren = String(x.name || ''); } catch {}
   let jcSeen = '';
   if (jc) LS.set('kc_last_room', jc);
   $('#gcode').onclick = () => {
@@ -3791,7 +3825,7 @@ function renderGuest(code, jc) {
     ov.innerHTML = `<div class="card" style="text-align:center;gap:14px;max-width:340px;width:100%;margin:auto"><p class="muted">Raumcode</p><div style="font:800 36px/1 var(--code);letter-spacing:.06em;white-space:nowrap">${esc(jc)}</div><img alt="QR-Code" style="width:200px;height:200px;margin:auto;background:#fff;padding:8px;border-radius:12px" src="${qr.createDataURL(6, 0)}"><button class="btn" id="o-share">Teilen</button><button class="btn ghost" id="o-copy">Code kopieren</button><button class="btn ghost" id="o-name">Name ändern (${esc(me.name)})</button><button class="btn ghost" id="o-close">Schließen</button></div>`;
     document.body.appendChild(ov);
     ov.querySelector('#o-close').onclick = () => ov.remove();
-    ov.querySelector('#o-name').onclick = () => { ov.remove(); me.name = ''; LS.set('kc_name', ''); location.href = '?r=' + jc; };
+    ov.querySelector('#o-name').onclick = () => { ov.remove(); SS.set('kc_ren', JSON.stringify({ room: code, name: ren || me.name })); me.name = ''; LS.set('kc_name', ''); location.href = '?r=' + jc; };
     ov.onclick = e => { if (e.target === ov) ov.remove(); };
     ov.querySelector('#o-copy').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(jc) : Promise.reject()).then(() => toast('Code kopiert.'), () => toast('Kopieren nicht möglich.')); };
     ov.querySelector('#o-share').onclick = () => { if (navigator.share) navigator.share({ title: 'KaraPro', text: 'KaraPro-Raum ' + jc, url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Link kopiert.')); else toast('Teilen nicht möglich.'); };
@@ -3812,6 +3846,8 @@ function renderGuest(code, jc) {
     else if (d.t === 'results') { const p = pending.get(d.rid); if (p) { pending.delete(d.rid); d.error ? p.rej(new Error(String(d.error))) : p.res({ items: (Array.isArray(d.items) ? d.items : []).map(cleanHit).filter(Boolean), next: String(d.next || '') }); } }
     else if (d.t === 'added' || (d.t === 'err' && d.rid)) { const p = adds.get(d.rid); if (p) { adds.delete(d.rid); p(d.t === 'added'); } if (d.t === 'err') toast(d.msg); }
     else if (d.t === 'err') { toast(d.msg); if (d.bad) ctl.badVideo(d.bad); }
+    else if (d.t === 'renamed') { ren = ''; SS.set('kc_ren', ''); }
+    else if (d.t === 'sung') { if (Array.isArray(d.l)) ctl.sung(d.l); }
     else if (d.t === 'moved') moveTo(d.code);
     else if (d.t === 'ended' && !kicked) {
       kicked = true; try { net.close(); } catch {} LS.set('kc_last_room', '');
@@ -3836,7 +3872,7 @@ function renderGuest(code, jc) {
   let movedAt = 0;
   const askMoved = () => { if (Date.now() - movedAt < 10000) return; movedAt = Date.now(); rpc('karapro_room_moved', { code }).then(r => { if (r && r.ok && !alive()) moveTo(r.room); }).catch(() => {}); };
   // w: ich höre nichts mehr, bitte den Stand schicken
-  const hello = want => { if (kicked) return; lastTx = Date.now(); net.send({ t: 'hello', q2: 1, from: clientId, to: 'host', name: me.name, uid: me.nid, ...(want === true || Date.now() - lastState > 6000 ? { w: 1 } : {}) }); };
+  const hello = want => { if (kicked) return; lastTx = Date.now(); net.send({ t: 'hello', q2: 1, from: clientId, to: 'host', name: me.name, uid: me.nid, ...(ren && { ren }), ...(want === true || Date.now() - lastState > 6000 ? { w: 1 } : {}) }); };
   const send = m => {
     if (kicked) return false;
     if (!alive()) { toast('Keine Verbindung zum Raum.'); return false; }
@@ -4140,7 +4176,7 @@ function buildRemote(code, key, net, pending, seen) {
   keepAwake();
   render();
   return {
-    state(s) { st = keep(s) || st; setJc(st.jc); ctl.update(st); cdLocal(st, () => { ctl.update(st); render(); }); if (st.pos) { pos = { ...st.pos }; posAt = Date.now(); } showVol(st); renderPos(); },
+    state(s) { st = keep(s) || st; if (st.status === 'playing' && st.pos?.d > 0 && st.current?.uid === me.nid) ctl.sung([st.current.video]); setJc(st.jc); ctl.update(st); cdLocal(st, () => { ctl.update(st); render(); }); if (st.pos) { pos = { ...st.pos }; posAt = Date.now(); } showVol(st); renderPos(); },
     info(d) { if (d.pos) { pos = d.pos; posAt = Date.now(); } showVol(d); const u = d.users || []; ctl.setPeople(u); const k = JSON.stringify(u); if (k !== JSON.stringify(lastUsers)) { lastUsers = u; renderGuestsR(u); } renderPos(); }
   };
 }
@@ -4213,6 +4249,8 @@ Object.assign(I18N.en, {"Du bist als Nächstes dran:": "You're up next:", "singt
 Object.assign(I18N.vi, {"Du bist als Nächstes dran:": "Tiếp theo là bạn:", "singt:": "đang hát:", "Du kannst nur deine eigenen Songs löschen.": "Bạn chỉ có thể xóa bài của mình.", "Du kannst nur deinen eigenen Song überspringen.": "Bạn chỉ có thể bỏ qua bài của mình.", "Den Zeit-Regler kannst du nur bei deinem eigenen Song benutzen.": "Bạn chỉ có thể tua bài của mình.", "Mehr": "Thêm", "Weniger": "Thu gọn", "Nochmal tippen zum Löschen": "Nhấn lần nữa để xóa"});
 Object.assign(I18N.en, {"Nach vorne schieben geht am Handy nicht. Du kannst deine eigenen Lieder tauschen.": "You can't move songs forward on the phone. You can swap your own songs."});
 Object.assign(I18N.vi, {"Nach vorne schieben geht am Handy nicht. Du kannst deine eigenen Lieder tauschen.": "Trên điện thoại không thể đẩy bài lên trước. Bạn có thể đổi chỗ các bài của mình."});
+Object.assign(I18N.en, {"Geht wieder, wenn alle Wartenden einmal dran waren": "Available again once everyone waiting has had a turn", "Du hast gerade erst vorgezogen. Das geht wieder, wenn alle Wartenden einmal dran waren.": "You just moved a song up. You can do it again once everyone waiting has had a turn."});
+Object.assign(I18N.vi, {"Geht wieder, wenn alle Wartenden einmal dran waren": "Dùng lại được khi mọi người đang chờ đã hát một lượt", "Du hast gerade erst vorgezogen. Das geht wieder, wenn alle Wartenden einmal dran waren.": "Bạn vừa ưu tiên một bài. Dùng lại được khi mọi người đang chờ đã hát một lượt."});
 Object.assign(I18N.en, {"Geht wieder, wenn dein vorgezogenes Lied dran war": "Available again after the song you moved up", "Du hast schon ein Lied vorgezogen. Das geht wieder, wenn es dran war.": "You've already moved a song up. You can do it again after that song."});
 Object.assign(I18N.vi, {"Geht wieder, wenn dein vorgezogenes Lied dran war": "Dùng lại được sau khi hát xong bài đã ưu tiên", "Du hast schon ein Lied vorgezogen. Das geht wieder, wenn es dran war.": "Bạn đã ưu tiên một bài rồi. Hát xong bài đó bạn mới dùng lại được."});
 I18N_RX.push([/^Dein nächster Song ist an Position (\d+), in etwa (\d+) Minuten\.$/, { en: 'Your next song is at position $1, in about $2 minutes.', vi: 'Bài tiếp theo của bạn ở vị trí $1, khoảng $2 phút nữa.' }]);
