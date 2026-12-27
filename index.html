@@ -1014,7 +1014,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-1900';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-2100';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -2068,7 +2068,7 @@ function createController(api, { isHost, people = false }) {
 
   const togglePl = v => {
     if (inPl(v.id)) playlist = playlist.filter(x => x.id !== v.id); else playlist.push(v);
-    savePl(); renderPl(); renderResults(); renderSuggest(); if (db.on) renderDb();
+    savePl(); renderPl(); renderResults(); if (db.on) renderDb();
   };
   // „Singen“ getippt: Gäste am Handy fragen, wohin der Song soll. Laptop, Tablet und TV-Box fügen direkt hinzu (Vinh-Wunsch).
   const addSong = (v, pos) => Promise.resolve(api.add(cleanVideo(v) || v, false, pos)).then(ok => { if (ok !== false) { badSong = ''; updateRemote(); } });
@@ -2107,16 +2107,10 @@ function createController(api, { isHost, people = false }) {
   let lastResults = [], curQ = '', curM = '', nextTok = '', curTier = 0;
   let rmArm = '', rmArmT = 0;
   const results = $('#results', root);
-  // Startseite der Suche: die meistgesungenen Songs. Kommt zurück, wenn das Suchfeld geleert wird.
-  let sugKey = null, searchN = 0;
-  const renderSuggest = () => {
-    if (searched) return;
-    const pp = state.pop || [], key = pp.map(v => v.id + inPl(v.id)).join(); if (key === sugKey) return; sugKey = key;
-    results.innerHTML = pp.length ? '<div class="sect">Bei euch beliebt</div>' + pp.map(songRow).join('')
-      : `<div class="empty"><b>Was singst du heute?</b>Suche nach Titel oder Künstler. Es kommen nur Karaoke-Versionen, keine Shorts.</div>`;
-  };
-  const goHome = () => { searched = false; searchN++; lastResults = []; nextTok = ''; sugKey = null; $('form.searchrow input', root).value = ''; renderSuggest(); };
-  const homeBtn = () => (state.pop || []).length ? '<div class="rowbtns"><button class="btn sm ghost" type="button" data-a="home">Beliebte Songs zeigen</button></div>' : '';
+  // Startseite der Suche: keine Lieder, nur der Hinweis (Wunsch von Vinh). Kommt zurück, wenn das Suchfeld geleert wird.
+  let searchN = 0;
+  const renderSuggest = () => { results.innerHTML = '<div class="empty"><b>Was singst du heute?</b>Suche nach Titel oder Künstler. Es kommen nur Karaoke-Versionen, keine Shorts.</div>'; };
+  const goHome = () => { searched = false; searchN++; lastResults = []; nextTok = ''; $('form.searchrow input', root).value = ''; renderSuggest(); };
   renderSuggest();
   const moreText = () => nextTok === CAT_YT ? 'Auch auf YouTube suchen' : 'Mehr Ergebnisse laden';
   const moreBtn = () => nextTok ? '<button class="btn ghost" data-a="more" style="margin:14px auto">' + moreText() + '</button>'
@@ -2137,7 +2131,7 @@ function createController(api, { isHost, people = false }) {
     renderResults();
   };
   const renderResults = () => {
-    if (lastResults.length) results.innerHTML = homeBtn() + (curTier === 3 ? '<div class="sect">Nicht genau gefunden, aber ähnlich</div>' : '') + lastResults.map(songRow).join('') + moreBtn();
+    if (lastResults.length) results.innerHTML = (curTier === 3 ? '<div class="sect">Nicht genau gefunden, aber ähnlich</div>' : '') + lastResults.map(songRow).join('') + moreBtn();
   };
   // Treffer einsortieren; add = weitere Seite anhängen
   const takeHits = (items, add) => {
@@ -2352,7 +2346,6 @@ function createController(api, { isHost, people = false }) {
       else if (a === 'r-brk') { gsend('brk', !state.brk); if (!state.brk) toast('Nach diesem Song ist Pause.'); }
       else if (a === 'r-start') gsend('start');
     }
-    else if (a === 'home') goHome();
     else if (a === 'all') loadAll(b);
     else if (a === 'dbmore') { b.disabled = true; b.textContent = 'Lade …'; loadDb(db.next); }
     else if (a === 'dbyt') goYt(db.q);
@@ -2544,7 +2537,7 @@ function createController(api, { isHost, people = false }) {
     if (pplKick !== uid || Date.now() > pplKickT) { pplKick = uid; pplKickT = Date.now() + 4000; renderPeople(); setTimeout(() => { if (pplKick === uid && Date.now() > pplKickT) { pplKick = ''; renderPeople(); } }, 4100); return; }
     pplKick = ''; api.kick(uid); toast('Gast entfernt');
   });
-  function applyState(s) { if (dragging) { pendingState = s; return; } state = s; gAt = Date.now(); renderQueue(); renderSuggest(); renderJoinPane(); updateRemote(); if (db.on) dbState(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }
+  function applyState(s) { if (dragging) { pendingState = s; return; } state = s; gAt = Date.now(); renderQueue(); renderJoinPane(); updateRemote(); if (db.on) dbState(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }
   return { el: root, codeChanged() { if ($('#joinpane', root).closest('.pane').classList.contains('on')) renderJoinPane(); }, sung(l) { l.map(cleanVideo).filter(Boolean).forEach(pushHist); }, badVideo(t) { badSong = String(t).slice(0, 140); updateRemote(); }, setPeople(list) { const k = JSON.stringify(list); if (k === JSON.stringify(ppl)) return; ppl = list; renderPeople(); }, update(s) { if (holdT) holdS = s; else applyState(s); }, showTab };
 }
 
@@ -2656,7 +2649,7 @@ function startHost() {
       return { ...r, items: [...top, ...await dropShorts(okHits(r.items).filter(v => !have.has(v.id)))] };
     } catch (e) { if (top.length) return { items: top, next: '' }; throw e; }
   };
-  setTimeout(() => dropShorts(Object.values(H.pop).map(x => x.v)), 3000);   // auch „Bei euch beliebt“ ohne Shorts
+  setTimeout(() => dropShorts(Object.values(H.pop).map(x => x.v)), 3000);   // beliebte Lieder (für die Vorschläge beim Tippen) ohne Shorts
   catLoad(); setTimeout(catRun, 5000); setInterval(catRun, 10 * 60e3);
   setTimeout(kpSync, 3000); setInterval(kpSync, 5 * 60e3);
   if (!TV) { setTimeout(catReport, 60e3); setInterval(catReport, 5 * 60e3); }
@@ -4287,8 +4280,6 @@ Object.assign(I18N.en, {"Sänger ist nicht da": "Singer is away", "Das Lied komm
 Object.assign(I18N.vi, {"Sänger ist nicht da": "Người hát vắng mặt", "Das Lied kommt ans Ende der Warteschlange": "Bài hát chuyển xuống cuối hàng chờ", "Nochmal drücken: Das Lied kommt nach hinten": "Nhấn lần nữa: bài hát chuyển xuống cuối", "Das Lied ist jetzt hinten in der Warteschlange.": "Bài hát đã được chuyển xuống cuối hàng chờ."});
 Object.assign(I18N.en, {"Vorschläge": "Suggestions"});
 Object.assign(I18N.vi, {"Vorschläge": "Gợi ý"});
-Object.assign(I18N.en, {"Bei euch beliebt": "Popular with you", "Beliebte Songs zeigen": "Show popular songs"});
-Object.assign(I18N.vi, {"Bei euch beliebt": "Được yêu thích", "Beliebte Songs zeigen": "Xem bài được yêu thích"});
 Object.assign(I18N.en, {"Wann singen?": "When to sing?", "Zu Favoriten": "Add to favorites", "In deinen Favoriten": "In your favorites", "Zum Entfernen nochmal tippen": "Tap again to remove", "Unter „Meine Playlist“ speichern": "Save to “My playlist”", "Ans Ende der Warteschlange": "Add to end of queue", "Alle kommen der Reihe nach dran": "Everyone takes turns", "Als Nächstes singen": "Sing next", "Nach den Liedern, die schon vorgezogen sind": "After the songs already moved up", "Kommt als Erstes dran": "Will be the first song", "Direkt nach dem laufenden Lied": "Right after the current song", "Song vorgezogen": "Song moved up", "Das Lied vor dir wurde schon vorgezogen.": "The song before yours was already moved up."});
 Object.assign(I18N.vi, {"Wann singen?": "Hát khi nào?", "Zu Favoriten": "Thích", "In deinen Favoriten": "Đã thích", "Zum Entfernen nochmal tippen": "Chạm lần nữa để bỏ", "Unter „Meine Playlist“ speichern": "Lưu vào danh sách của tôi", "Ans Ende der Warteschlange": "Chọn", "Alle kommen der Reihe nach dran": "Vào cuối hàng chờ, mọi người lần lượt hát", "Als Nächstes singen": "Ưu tiên", "Nach den Liedern, die schon vorgezogen sind": "Sau các bài đã được ưu tiên trước", "Kommt als Erstes dran": "Sẽ là bài đầu tiên", "Direkt nach dem laufenden Lied": "Ngay sau bài đang hát", "Song vorgezogen": "Đã ưu tiên bài hát", "Das Lied vor dir wurde schon vorgezogen.": "Bài trước bạn đã được ưu tiên rồi."});
 Object.assign(I18N.en, {"Du bist als Nächstes dran:": "You're up next:", "singt:": "is singing:", "Du kannst nur deine eigenen Songs löschen.": "You can only delete your own songs.", "Du kannst nur deinen eigenen Song überspringen.": "You can only skip your own song.", "Den Zeit-Regler kannst du nur bei deinem eigenen Song benutzen.": "You can only use the time slider for your own song.", "Mehr": "More", "Weniger": "Less", "Nochmal tippen zum Löschen": "Tap again to delete"});
