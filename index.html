@@ -999,7 +999,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-0700';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-0800';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1537,10 +1537,13 @@ const CAT_MORE = [
 ];
 // Alle weiteren vietnamesischen, englischen und deutschen Karaoke-Kanäle, die wir gefunden haben (Kennung⇥Name). In dieser Reihenfolge wird geladen: Deutsch (wenige), dann die größten. Eigene Datei, damit die Handys sie nicht mitladen.
 // Nur für den Laptop, die TV-Box ist mit ihren 50.000 Liedern schon voll. Nach jeder Änderung an der Datei l= hochzählen
-const CAT_LIST = 'kanaele.txt?l=4';
+const CAT_LIST = 'kanaele.txt?l=5';
 // Offizielle Kanäle vietnamesischer Sänger (nur Laptop). Von dort kommen wie überall nur Karaoke-Versionen in die Liste, keine Originale mit Gesang.
 // Ohne Rang, darum vor kanaele.txt dran. Bei Änderung die Zahl hochzählen
 const CAT_SING = 'saenger.txt?l=1';
+// Einzelne Karaoke-Videos für seltenere Lieder, die in den Kanälen fehlen (nur Laptop): je Zeile Video-Kennung und Titel, Neues immer hinten anhängen.
+// Liegen in Päckchen „_l0“, „_l1“ … neben den Kanälen (r.ids = Videos statt Kanal). Kostet 1 Punkt je 50 Lieder
+const CAT_SONGS = 'lieder.txt?l=1', SONG_PACK = 500;
 const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null, own: new Map(), kp: '0.0', ok: false, load: 0, wait: new Map() };   // ok = Liste vollständig eingelesen, load = 1 beim Einlesen, wait = Kanal macht Ärger, bis wann auslassen
 const catUsed = () => { const q = LS.get('kc_catq3', null); return q && q.d === quotaDay() ? q.u : 0; };
 const catSpend = n => LS.set('kc_catq3', { d: quotaDay(), u: catUsed() + n });
@@ -1564,8 +1567,8 @@ const catNorm = t => {
 // Bei Kanälen liegt der Suchtext fertig in der Zeile (x[3]), dann muss er beim nächsten Start nicht neu berechnet werden
 const CAT_KV = 1;   // hochzählen, wenn matchNorm geändert wird
 function catIndex(rec, rows) {
-  for (const x of rows) { const [id, title, n] = x; if (CAT.ids.has(id)) continue; CAT.ids.add(id);
-    CAT.list.push({ id, title, channel: rec.title, n, k: rec.id ? x[3] ||= catNorm(title + ' ' + rec.title) : catNorm(title + ' ' + rec.title) }); }
+  for (const x of rows) { const [id, title, n] = x, channel = rec.ids ? x[4] : rec.title; if (CAT.ids.has(id)) continue; CAT.ids.add(id);
+    CAT.list.push({ id, title, channel, n, k: rec.id ? x[3] ||= catNorm(title + ' ' + channel) : catNorm(title + ' ' + channel) }); }
   CAT.last = null;
 }
 /* KaraPro Datenbank: Lieder, die über YouTube gefunden und wirklich abgespielt wurden, bleiben einzeln in der Liederliste.
@@ -1658,7 +1661,7 @@ function catLoad() {
       // Ältere Liste (noch mit Shorts): Titel sofort filtern, Videos im Hintergrund neu prüfen
       if (r.ver !== CAT_VER) { Object.assign(r, { ver: CAT_VER, skip: false, done: true, v: r.v.filter(x => isKaraoke(x[1])), draft: { t: Date.now(), v: [], raw: 0, kar: 0, next: '', done: false } }); await catPut(r); }
       CAT.recs.set(r.id, r);
-      if (r.kv !== CAT_KV && r.v.length) { r.v.forEach(x => { x.length = 3; }); r.kv = CAT_KV; fresh.push(r); }
+      if (r.kv !== CAT_KV && r.v.length) { r.v.forEach(x => { if (r.ids) x[3] = ''; else x.length = 3; }); r.kv = CAT_KV; fresh.push(r); }
       if (!r.skip) for (let i = 0; i < r.v.length; i += 1000) { catIndex(r, r.v.slice(i, i + 1000)); if (performance.now() - t0 > 25) { await pause(); t0 = performance.now(); } }
      }
     }
@@ -1749,15 +1752,25 @@ function catLearn(chans) {
 }
 async function catFind() {
   // Browser hat die Liste gelöscht (Speicher voll), die Merker aber nicht: alle Kanäle neu eintragen
-  if (!CAT.recs.size) ['kc_catfirst', 'kc_catmore', 'kc_catsing', 'kc_catlist', 'kc_catseed'].forEach(k => LS.set(k, ''));
+  if (!CAT.recs.size) ['kc_catfirst', 'kc_catmore', 'kc_catsing', 'kc_catlist', 'kc_catsongs', 'kc_catseed'].forEach(k => LS.set(k, ''));
   const add = async (l, own, rank) => { for (let i = 0; i < l.length; i += 50) { catSpend(1); await catAddChannels((await catApi('channels', { part: 'snippet,contentDetails,statistics', maxResults: 50, id: l.slice(i, i + 50).join(',') })).items, own, rank); } };
   if (LS.get('kc_catfirst', '') !== CAT_FIRST.join()) { await add(CAT_FIRST, true); LS.set('kc_catfirst', CAT_FIRST.join()); }
   if (LS.get('kc_catmore', '') !== CAT_MORE.join()) { await add(CAT_MORE, !TV); LS.set('kc_catmore', CAT_MORE.join()); }
-  const file = async f => { const r = await fetch(f).catch(() => null); return r?.ok ? (await r.text()).match(/^UC[\w-]{22}(?=\t)/gm) : null; };   // Datei gerade nicht erreichbar: beim nächsten Durchlauf
+  const file = async (f, re = /^UC[\w-]{22}(?=\t)/gm) => { const r = await fetch(f).catch(() => null); return r?.ok ? (await r.text()).match(re) : null; };   // Datei gerade nicht erreichbar: beim nächsten Durchlauf
   if (!TV && LS.get('kc_catsing', '') !== CAT_SING) { const ids = await file(CAT_SING); if (ids) { await add(ids, true); LS.set('kc_catsing', CAT_SING); } }
   if (!TV && LS.get('kc_catlist', '') !== CAT_LIST) {
     const ids = await file(CAT_LIST);
     if (ids) { await add(ids, true, new Map(ids.map((id, i) => [id, i + 1]))); LS.set('kc_catlist', CAT_LIST); }
+  }
+  if (!TV && LS.get('kc_catsongs', '') !== CAT_SONGS) {
+    const ids = await file(CAT_SONGS, /^[\w-]{11}(?=\t)/gm);
+    for (let i = 0; ids && i * SONG_PACK < ids.length; i++) {
+      const id = '_l' + i, l = ids.slice(i * SONG_PACK, (i + 1) * SONG_PACK), r = CAT.recs.get(id) || { id, title: 'Einzelne Lieder', up: '', ver: CAT_VER, own: true, t: Date.now(), v: [], raw: 0, next: '', done: false, skip: false, draft: null, p: 0 };
+      if (r.ids && r.ids.length === l.length) continue;
+      r.ids = l; for (const d of [r, r.draft]) if (d) d.done = false;   // Päckchen ist gewachsen: beim letzten Stand weitermachen
+      CAT.recs.set(id, r); await catPut(r);
+    }
+    if (ids) LS.set('kc_catsongs', CAT_SONGS);
   }
   if (LS.get('kc_catseed', '') !== CAT_SEED.length + CAT_SEED[0]) { await add(CAT_SEED); LS.set('kc_catseed', CAT_SEED.length + CAT_SEED[0]); }
   const learned = LS.get('kc_catnew', []).filter(id => !CAT.recs.has(id));
@@ -1776,6 +1789,12 @@ async function catChunk(r) {
   let err = null;   // Fehler mittendrin (Limit voll, WLAN weg): das schon Geholte trotzdem behalten, sonst fehlen diese Lieder für immer
   try {
   for (let p = 0; p < 10 && !d.done && catUsed() < CAT_DAY; p++) {
+    if (r.ids) {   // einzelne Lieder: Titel, Kanal und Aufrufe direkt holen
+      const ids = r.ids.slice(d.raw, d.raw + 50); catSpend(1);
+      const j = ids.length ? await catApi('videos', { ...VID_PARTS, part: 'snippet,status,' + VID_PARTS.part, maxResults: 50, id: ids.join(',') }) : {};
+      for (const x of j.items || []) { const t = String(x.snippet?.title || '').slice(0, 140); if (isKaraoke(t) && x.status?.embeddable !== false && !isShort(x)) fresh.push([x.id, t, +x.statistics?.viewCount || 0, '', String(x.snippet?.channelTitle || '').slice(0, 80)]); }
+      d.raw += ids.length; d.done = d.raw >= r.ids.length; await new Promise(res => setTimeout(res, 100)); continue;
+    }
     catSpend(2);
     const j = await catApi('playlistItems', { part: 'snippet', maxResults: 50, playlistId: r.up, ...(d.next ? { pageToken: d.next } : {}) });
     const vids = (j.items || []).map(x => [x.snippet?.resourceId?.videoId, String(x.snippet?.title || '').slice(0, 140)]).filter(x => ID_RE.test(x[0] || '')), good = vids.filter(x => isKaraoke(x[1]));
