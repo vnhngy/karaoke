@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
+<!-- Schutz: Die Seite darf nur mit diesen Adressen sprechen. Neuer Dienst = hier eintragen, sonst blockt ihn der Browser -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://mcihdwskqdljescdiinr.supabase.co wss://mcihdwskqdljescdiinr.supabase.co https://www.googleapis.com https://www.youtube.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <script>if (/[?&]remote/.test(location.search)) document.querySelector('link[rel=manifest]').href = 'manifest-remote.webmanifest';</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -13,18 +15,24 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>KaraPro</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Cdefs%3E%3ClinearGradient id=%22bg%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23151a18%22/%3E%3Cstop offset=%221%22 stop-color=%22%2307090a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x=%228%22 y=%228%22 width=%22496%22 height=%22496%22 rx=%22110%22 fill=%22url(%23bg)%22/%3E%3Cg transform=%22translate(256 262) scale(2.3)%22 fill=%22none%22 stroke=%22%23eaf3ee%22 stroke-width=%2215%22 stroke-linecap=%22round%22%3E%3Crect x=%22-26%22 y=%22-70%22 width=%2252%22 height=%2292%22 rx=%2226%22 fill=%22%23eaf3ee%22 stroke=%22none%22/%3E%3Cpath d=%22M-50 -4a50 50 0 0 0 100 0%22/%3E%3Cpath d=%22M0 46v22%22/%3E%3C/g%3E%3Ccircle cx=%22400%22 cy=%22118%22 r=%2234%22 fill=%22%2334e58a%22/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 <!-- Bausteine liegen selbst im Projekt (lib/): kein fremder Server nötig, damit KaraPro startet. Neue Fassung = neuer Dateiname -->
 <script src="lib/supabase-2.45.4.js"></script>
 <script src="lib/jsqr-1.4.0.js" defer></script>
 <script src="lib/qrcode-1.4.4.js"></script>
 <style>
+/* Schrift liegt selbst im Projekt (fonts/): hängt ein fremder Server, bleibt die Seite nicht weiß */
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/dm-sans-17-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/dm-sans-17-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/dm-sans-17-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/dm-sans-17-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/dm-sans-17-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/dm-sans-17-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/dm-sans-17-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/dm-sans-17-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 :root{
   --bg:#070908; --surface:#0e1311; --surface2:#151c18; --line:#22302a;
   --text:#eaf3ee; --muted:#86a095; --accent:#34e58a; --accent-ink:#04180d; --danger:#ff6b6b;
-  --display:'Syne',system-ui,sans-serif; --body:'DM Sans',system-ui,sans-serif; --code:'DM Sans',Arial,sans-serif;
+  --display:'DM Sans',system-ui,sans-serif; --body:'DM Sans',system-ui,sans-serif; --code:'DM Sans',Arial,sans-serif;
   --r:16px;
 }
 *{box-sizing:border-box;margin:0}
@@ -795,6 +803,10 @@ const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
+// Zählliste nach Namen. Ohne eingebaute Eigenschaften, damit auch Namen wie „constructor“ richtig zählen
+const tally = o => Object.assign(Object.create(null), o);
+// Abfrage mit Zeitgrenze: hängt das Netz (WLAN da, Internet weg), wartet nichts endlos
+const tfetch = (u, o = {}, ms = 20000) => fetch(u, { ...o, signal: window.AbortSignal?.timeout?.(ms) });
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const genCode = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), x => ALPHA[x % ALPHA.length]).join('');
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => (x % 36).toString(36)).join('');
@@ -850,13 +862,15 @@ let clientId = rid() + rid();
 function openChannel(code, role, onMsg, onStatus, sec) {
   const sb = supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 20 } } });
   const ch = sb.channel('karaoke-' + code, { config: { broadcast: { self: false } } });
-  let inQ = Promise.resolve(), outQ = Promise.resolve(), n = 0;
+  const inQ = { g: Promise.resolve(), a: Promise.resolve() }; let outQ = Promise.resolve(), n = 0;
   ch.on('broadcast', { event: 'm' }, ({ payload: p }) => {
     if (!p || typeof p !== 'object' || typeof p.b !== 'string' || typeof p.s !== 'string' || p.b.length > 200000) return;
     let m; try { m = JSON.parse(p.b); } catch { return; }
     if (!m || typeof m !== 'object' || Array.isArray(m)) return;
     if (!(role === 'host' ? m.to === 'host' : (m.to === 'all' || m.to === clientId))) return;
-    inQ = inQ.then(() => sec.open(p, m)).then(kind => { if (kind) onMsg(m, kind); }).catch(() => {});
+    // Tablet und Handys getrennt: wartet die Prüfung eines Tablets auf den Server, laufen die Handys weiter
+    const lane = p.a === 1 ? 'a' : 'g';
+    inQ[lane] = inQ[lane].then(() => sec.open(p, m)).then(kind => { if (kind) onMsg(m, kind); }).catch(() => {});
   });
   ch.subscribe(st => onStatus(st));
   return {
@@ -911,8 +925,9 @@ function hostSec(id, getCode) {
   const admKeys = async force => {
     const k = LS.get('kc_hostkey', ''), code = getCode();
     if (k && (force || Date.now() - linkAt > 60e3)) {
-      linkAt = Date.now();
-      linked = await rpc('karapro_linked_keys', { k, dev: LS.get('kc_devid', '') }).then(r => Array.isArray(r) ? r.filter(x => typeof x === 'string').slice(0, 20) : linked, () => linked);
+      const first = !linkAt; linkAt = Date.now();
+      const load = rpc('karapro_linked_keys', { k, dev: LS.get('kc_devid', '') }).then(r => Array.isArray(r) ? r.filter(x => typeof x === 'string').slice(0, 20) : linked, () => linked).then(l => { linked = l; });
+      if (force || first) await load;   // sonst im Hintergrund auffrischen: der Server darf langsam sein, ohne dass das Tablet hakt
     }
     const all = [k, ...linked].filter(Boolean), f = all.join(',') + '|' + code;
     if (f !== admFor) { admFor = f; adm = (await Promise.all(all.map(x => remoteSecret(x, code).catch(() => null)))).filter(Boolean); }
@@ -999,7 +1014,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-1500';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-1800';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1045,11 +1060,11 @@ function watchVersion(onNew, first = 3000) {
   const check = async () => { if (done || document.visibilityState !== 'visible') return;
     try {
       const u = location.pathname + '?v=' + Date.now();
-      const hd = (await fetch(u, { method: 'HEAD', cache: 'no-store' })).headers;
+      const hd = (await tfetch(u, { method: 'HEAD', cache: 'no-store' })).headers;
       if (tag && hd.get('etag') === tag) return;
       // Beim ersten Mal: Diese Seite ist genauso alt wie die im Netz, also schon die neueste (sonst lädt jeder Start die Seite doppelt)
       if (!tag && hd.get('etag') && Date.parse(hd.get('last-modified')) === Date.parse(document.lastModified)) { tag = hd.get('etag'); return; }
-      const r = await fetch(u, { cache: 'no-store' }), m = (await r.text()).match(/const APP_V = '([^']+)'/);
+      const r = await tfetch(u, { cache: 'no-store' }, 60000), m = (await r.text()).match(/const APP_V = '([^']+)'/);
       if (!m || done) return;
       tag = r.headers.get('etag') || '';
       if (m[1] !== APP_V) { done = true; onNew(); }
@@ -1085,7 +1100,7 @@ function parseId(q) {
   return m ? m[1] : null;
 }
 async function oembed(id) {
-  const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id));
+  const r = await tfetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id), {}, 12000);
   if (!r.ok) throw new Error('Video nicht gefunden oder nicht abspielbar.');
   const j = await r.json();
   return { id, title: j.title, channel: j.author_name };
@@ -1258,7 +1273,7 @@ function shortCheck(id) {
 }
 async function shortAsk(id) {
   try {
-    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/shorts/' + id));
+    const r = await tfetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/shorts/' + id), {}, 12000);
     if (r.status === 401 || r.status === 403) { shortBook.set(id, 1); return; }
     if (!r.ok) return;
     const j = await r.json(); if (j.width && j.height) shortBook.set(id, +j.height > +j.width ? 1 : 0);
@@ -1326,7 +1341,7 @@ async function addViews(items, key) {
   const ids = items.filter(v => !v.n).map(v => v.id); if (!ids.length || quotaUsed() > 9800) return items;
   const load = async part => {
     quotaAdd(1);
-    const r = await fetch('https://www.googleapis.com/youtube/v3/videos?' + new URLSearchParams({ ...VID_PARTS, maxResults: 50, id: part.join(','), key })), j = await r.json();
+    const r = await tfetch('https://www.googleapis.com/youtube/v3/videos?' + new URLSearchParams({ ...VID_PARTS, maxResults: 50, id: part.join(','), key })), j = await r.json();
     (j.items || []).forEach(x => { if (isShort(x)) short.add(x.id); });
     const n = new Map((j.items || []).map(x => [x.id, Number(x.statistics?.viewCount) || 0]));
     items.forEach(v => { if (n.get(v.id)) v.n = n.get(v.id); });
@@ -1376,7 +1391,7 @@ async function ytSearchRun(q, page = '', guest = false) {
       + encodeURIComponent(term) + (token ? '&pageToken=' + encodeURIComponent(token) : '') + '&key=' + encodeURIComponent(key);
     if (quotaAdd(100) >= 9000) toast('Achtung: Das Tageslimit der YouTube-Suche ist fast erreicht (' + quotaUsed() + ' von 10.000).');
     let r, j;
-    try { r = await fetch(url); j = await r.json(); } catch { r = { ok: false }; j = null; }
+    try { r = await tfetch(url, {}, 12000); j = await r.json(); } catch { r = { ok: false }; j = null; }
     if (!r.ok) {
       if (items.length) break;
       const msg = j?.error?.message || '';
@@ -1724,7 +1739,7 @@ async function catScan(q) {
 }
 const soonOver = t => /rateLimit|per minute/i.test(t);
 async function catApi(path, p) {
-  const r = await fetch('https://www.googleapis.com/youtube/v3/' + path + '?' + new URLSearchParams({ ...p, key: LS.get('kc_key', '') })), j = await r.json().catch(() => null);
+  const r = await tfetch('https://www.googleapis.com/youtube/v3/' + path + '?' + new URLSearchParams({ ...p, key: LS.get('kc_key', '') })), j = await r.json().catch(() => null);
   if (r.ok) return j || {};
   const why = j?.error?.errors?.[0]?.reason || '', e = new Error(j?.error?.message || 'YouTube antwortet nicht.');
   // „zu viele pro Minute“ ist nur eine kurze Bremse und kein Tageslimit: beim nächsten Durchlauf geht es weiter
@@ -1762,7 +1777,7 @@ async function catFind() {
   const add = async (l, own, rank) => { for (let i = 0; i < l.length; i += 50) { catSpend(1); await catAddChannels((await catApi('channels', { part: 'snippet,contentDetails,statistics', maxResults: 50, id: l.slice(i, i + 50).join(',') })).items, own, rank); } };
   if (LS.get('kc_catfirst', '') !== CAT_FIRST.join()) { await add(CAT_FIRST, true); LS.set('kc_catfirst', CAT_FIRST.join()); }
   if (LS.get('kc_catmore', '') !== CAT_MORE.join()) { await add(CAT_MORE, !TV); LS.set('kc_catmore', CAT_MORE.join()); }
-  const file = async (f, re = /^UC[\w-]{22}(?=\t)/gm) => { const r = await fetch(f).catch(() => null); return r?.ok ? (await r.text()).match(re) : null; };   // Datei gerade nicht erreichbar: beim nächsten Durchlauf
+  const file = async (f, re = /^UC[\w-]{22}(?=\t)/gm) => { const r = await tfetch(f, {}, 60000).catch(() => null); return r?.ok ? (await r.text()).match(re) : null; };   // Datei gerade nicht erreichbar: beim nächsten Durchlauf
   if (!TV && LS.get('kc_catsing', '') !== CAT_SING) { const ids = await file(CAT_SING); if (ids) { await add(ids, true); LS.set('kc_catsing', CAT_SING); } }
   if (!TV && LS.get('kc_catlist', '') !== CAT_LIST) {
     const ids = await file(CAT_LIST);
@@ -2568,7 +2583,7 @@ function startHost() {
     return;
   }
   if (!HID) { makeIdentity(sessionStorage, 'kc_hostid').then(id => { HID = id; startHost(); }, () => { $('#app').innerHTML = '<div class="center"><div class="card"><h1 class="display">Browser zu alt</h1><p class="muted">Bitte Chrome, Edge oder die KaraPro-App in einer aktuellen Version nutzen.</p></div></div>'; }); return; }
-  const H = { resume: null, brk: false, started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: (() => { if (!LS.get('kc_cd10', 0)) { LS.set('kc_cd10', 1); if (LS.get('kc_cd', 20) === 20) LS.set('kc_cd', 10); } return LS.get('kc_cd', 10); })(), vol: LS.get('kc_vol', 100), base: LS.get('kc_vol', 100), base0: 0, off: 0, svol: LS.get('kc_songvol', {}), stats: LS.get('kc_stats', {}), turns: LS.get('kc_turns', {}), nxw: LS.get('kc_nxw', {}), sung: LS.get('kc_sung', {}), pop: LS.get('kc_pop', {}) };
+  const H = { resume: null, brk: false, started: false, queue: [], current: null, status: 'idle', countdown: 0, unlocked: false, fair: LS.get('kc_fair', true) !== false, cd: (() => { if (!LS.get('kc_cd10', 0)) { LS.set('kc_cd10', 1); if (LS.get('kc_cd', 20) === 20) LS.set('kc_cd', 10); } return LS.get('kc_cd', 10); })(), vol: LS.get('kc_vol', 100), base: LS.get('kc_vol', 100), base0: 0, off: 0, svol: LS.get('kc_songvol', {}), stats: tally(LS.get('kc_stats', {})), turns: LS.get('kc_turns', {}), nxw: LS.get('kc_nxw', {}), sung: LS.get('kc_sung', {}), pop: LS.get('kc_pop', {}) };
   const users = new Map();
   // Videos, die sich nicht einbetten lassen: merken (30 Tage), aus der Suche nehmen und nicht nochmal annehmen.
   // Scheitern drei verschiedene hintereinander, liegt es nicht an den Videos: dann nichts davon merken.
@@ -2653,10 +2668,14 @@ function startHost() {
   const admins = new Map();   // Tablet-Fernbedienungen (mit gültigem Schlüssel)
   const sec = hostSec(HID, () => code);
   const searchLog = new Map();   // Bremse: wie oft jeder Gast gesucht hat
-  const searchOk = uid => { const now = Date.now(), a = (searchLog.get(uid) || []).filter(t => now - t < 60000); const ok = a.length < 20; if (ok) a.push(now); searchLog.set(uid, a); return ok; };
+  const flood = new Map();   // Bremse gegen Überflutung: je Handy (nicht je Name) höchstens 150 Nachrichten in 10 Sekunden. Normale Bedienung liegt weit darunter
+  const floodOk = id => { const now = Date.now(); let f = flood.get(id); if (!f || now - f.t > 10000) { if (flood.size > 500) flood.clear(); flood.set(id, f = { t: now, n: 0 }); } return ++f.n <= 150; };
+  // Jedes Neuladen am Handy gibt eine neue Anmeldung: je Handy nur die letzten 8 behalten, damit die Liste nicht endlos wächst
+  function trimUsers(from) { const p = from.split('.')[0], l = [...users.keys()].filter(k => k !== from && k.split('.')[0] === p); l.slice(0, Math.max(0, l.length - 7)).forEach(k => users.delete(k)); }
+  const searchOk = uid => { if (searchLog.size > 500) searchLog.clear(); const now = Date.now(), a = (searchLog.get(uid) || []).filter(t => now - t < 60000); const ok = a.length < 20; if (ok) a.push(now); searchLog.set(uid, a); return ok; };
   // Neuer Raumcode bei jedem Start der App; Neuladen im selben Fenster behält ihn (sonst fliegen Gäste raus)
   // Neuer App-Start (kein Code in diesem Fenster): „Gesungen heute“ beginnt wieder bei 0
-  if (!SS.get('kc_room_s')) { H.stats = {}; LS.set('kc_stats', {}); noTurns(); }
+  if (!SS.get('kc_room_s')) { H.stats = tally(); LS.set('kc_stats', {}); noTurns(); }
   let code = SS.get('kc_room_s') || genCode(); SS.set('kc_room_s', code);
   // „code“ ist der feste Raum im Hintergrund, er steht nirgends auf dem Bildschirm. Angezeigt wird jc, der Beitritts-Code:
   // Er bleibt den ganzen Abend gleich und wird nur alle 30 Minuten beim Server bestätigt (der löscht Codes nach 2 Tagen).
@@ -2861,12 +2880,13 @@ function startHost() {
       if (d.t === 'adm') adminCmd(from, d, reply);
       return;
     }
-    if (kind !== 'guest') return;
+    if (kind !== 'guest' || !floodOk(from.split('.')[0])) return;
+    if (d.rid !== undefined) d.rid = String(d.rid).slice(0, 40);
     let u = users.get(from);
     if (d.t === 'hello') {
       const isNew = !u, ren = String(d.ren || '').slice(0, 20), known = !!ren || met.has(String(d.uid || '').slice(0, 32));
       u = { name: String(d.name || 'Gast').slice(0, 20), uid: String(d.uid || '').slice(0, 32), seen: Date.now(), q2: !!d.q2 };
-      users.set(from, u); met.add(u.uid);
+      users.set(from, u); met.add(u.uid); trimUsers(from);
       if (ren) { renameGuest(from, u, ren); reply({ t: 'renamed' }); full = true; soon(); }
       if ((isNew || d.w) && H.sung[u.uid]) reply({ t: 'sung', l: H.sung[u.uid] });
       // Jede Antwort geht über den Kanal an alle Handys. Darum nicht jedem einzeln antworten: eine Meldung an alle reicht,
@@ -2877,12 +2897,12 @@ function startHost() {
     }
     if (!u && d.uid && d.name) {         // Gast war zwischendurch entfernt (z. B. Standby): automatisch wieder anmelden
       u = { name: String(d.name).slice(0, 20), uid: String(d.uid).slice(0, 32), seen: Date.now(), q2: !!d.q2 };
-      users.set(from, u); met.add(u.uid); full = true; soon();
+      users.set(from, u); met.add(u.uid); trimUsers(from); full = true; soon();
     }
     if (!u) return;                      // sonst erst hello, dann alles andere
     u.seen = Date.now();
     if (d.t === 'search') {
-      if (!searchOk(u.uid)) { reply({ t: 'results', rid: d.rid, error: 'Zu viele Suchen auf einmal. Warte kurz und versuch es dann nochmal.' }); return; }
+      if (!searchOk(phoneOf(u.uid))) { reply({ t: 'results', rid: d.rid, error: 'Zu viele Suchen auf einmal. Warte kurz und versuch es dann nochmal.' }); return; }
       try { const r = await findSongs(String(d.q || '').slice(0, 200), String(d.page || '').slice(0, 120), true); reply({ t: 'results', rid: d.rid, items: r.items, next: r.next }); }
       catch (err) { reply({ t: 'results', rid: d.rid, error: err.message }); }
     } else if (d.t === 'add') {
@@ -3273,6 +3293,9 @@ function startHost() {
             onStateChange: e => {
               if (H.status === 'countdown') { if (e.data === 1 && pre) { try { player.pauseVideo(); } catch {} noCaps(); } return; }
               if (TV) { clearTimeout(slowT); if (e.data === 3) slowT = setTimeout(slowNet, 2500); }
+              // Mitten im Lied hängen geblieben (WLAN weg): ab jetzt zählt die Zeit wie beim Start, siehe stuck und unstick
+              if (e.data === 3 && !loadAt && H.status === 'playing' && posGen === playGen) loadAt = Date.now();
+              if (e.data === 2 && posGen === playGen) loadAt = 0;
               if (e.data === 1) { badRun = []; failed = []; loadAt = 0; try { unhush(); player.setVolume(H.vol); } catch {} noCaps(); setTimeout(noCaps, 1500); }
               if (e.data === 1 && posGen !== playGen) { posGen = playGen; setTimeout(broadcast, 800); kpPlayed(H.current?.video).catch(() => {}); sungNow(H.current); }   // jetzt ist die Länge bekannt: Zeit-Regler an Handy und Tablet
               if (e.data === 0) { if (H.status === 'playing' || H.status === 'paused') startNext(); }   // verspätete Meldung: nicht den Nächsten überspringen
@@ -3283,6 +3306,11 @@ function startHost() {
               // Im Countdown kann es noch eine doppelte Meldung zum alten Video sein: am Laptop dann gleich normal laden, dort zeigt sich, ob es wirklich nicht geht
               if (!H.current || (H.status === 'countdown' && !TV)) { pre = null; return; }
               if ([100, 101, 150].includes(e.data)) { markBad(H.current); failed = []; }
+              else if (e.data !== 2 && posGen === playGen && lastGen === playGen && lastT > 5) {
+                // Lief schon und bricht mittendrin ab (Internet weg): nicht überspringen, sondern anhalten und danach an derselben Stelle weitersingen
+                H.resume = { qid: H.current.qid, t: Math.floor(lastT) };
+                holdSession([H.current], 'YouTube ist gerade gestört. Die Songs bleiben gespeichert. Drück gleich auf „Weiter singen“.'); return;
+              }
               else if (e.data !== 2) {
                 uncount(H.current); failed.push(H.current);
                 if (failed.length >= 3) { const l = failed; failed = []; holdSession(l, 'YouTube ist gerade gestört. Die Songs bleiben gespeichert. Drück gleich auf „Weiter singen“.'); return; }
@@ -3487,10 +3515,22 @@ function startHost() {
   }
   setInterval(seekTick, 500);
   // Video startet nicht: nicht einfach schwarz bleiben, sondern sagen, was los ist (nach 20 s darf übersprungen werden, siehe stuck)
+  // Dazu zwei Sicherungen: hängt ein Lied mittendrin fest, ab 25 s alle 30 s an derselben Stelle neu laden. Und kommt YouTubes Meldung „Lied zu Ende“ nicht an, trotzdem weiter
+  let lastT = 0, lastGen = -1, unstickAt = 0, endN = 0;
+  function unstick(ms) {
+    let st, t = 0; try { st = player.getPlayerState?.(); t = player.getCurrentTime() || 0; } catch { return; }
+    if (H.status !== 'playing' || !H.current || posGen !== playGen) { endN = 0; return; }
+    if (lastGen !== playGen) { lastGen = playGen; lastT = 0; }
+    if (!loadAt && t > 0) lastT = t;
+    endN = st === 0 && !loadAt ? endN + 1 : 0;
+    if (endN >= 4) { endN = 0; startNext(); return; }
+    if (ms > 25000 && navigator.onLine !== false && Date.now() - unstickAt > 30000) { unstickAt = Date.now(); try { player.loadVideoById({ videoId: H.current.video.id, startSeconds: Math.max(0, lastT - 2) }); } catch {} }
+  }
   setInterval(() => {
     const ms = loadAt && H.status === 'playing' ? Date.now() - loadAt : 0, e = $('#vload');
     const t = ms > 20000 ? 'Das Video startet nicht. Ihr könnt es jetzt überspringen.' : ms > 6000 ? 'Das Video wird noch geladen …' : '';
     if (e.dataset.t !== t) { e.dataset.t = t; e.textContent = t; e.hidden = !t; if (ms > 20000) broadcast(); }
+    unstick(ms);
   }, 1000);
   seekEl.addEventListener('input', () => { seekDrag = true; $('#seekrow').classList.add('drag'); $('#seek-cur').textContent = fmtT(+seekEl.value); });
   seekEl.addEventListener('change', () => { seekSong(+seekEl.value); seekDrag = false; $('#seekrow').classList.remove('drag'); setTimeout(seekTick, 150); });
@@ -3548,7 +3588,7 @@ function startHost() {
     document.body.appendChild(ov);
     const esc2 = e => { if (e.key === 'Escape') close2(); }, close2 = () => { ov.remove(); removeEventListener('keydown', esc2, true); };
     ov.querySelector('#st-x').onclick = close2; ov.onclick = e => { if (e.target === ov) close2(); }; addEventListener('keydown', esc2, true);
-    ov.querySelector('#st-reset').onclick = () => { H.stats = {}; LS.set('kc_stats', {}); ov.remove(); toast('Statistik zurückgesetzt'); };
+    ov.querySelector('#st-reset').onclick = () => { H.stats = tally(); LS.set('kc_stats', {}); ov.remove(); toast('Statistik zurückgesetzt'); };
   };
   /* Desktop-App: YouTube-Anmeldung (bleibt gespeichert) */
   async function ytState() { return null; }
@@ -3572,7 +3612,7 @@ function startHost() {
     const b = $('#s-end'); clearTimeout(endT);
     if (Date.now() - endArmed > 4000) { endArmed = Date.now(); b.textContent = 'Nochmal klicken: Warteschlange wird geleert, alle Gäste gehen raus'; endT = setTimeout(() => { b.textContent = 'Abend beenden'; }, 4000); return; }
     endArmed = 0; b.textContent = 'Abend beenden'; dlg.close('cancel');
-    H.queue = []; H.started = false; H.brk = false; H.playedAny = false; H.stats = {}; LS.set('kc_stats', {}); noTurns();
+    H.queue = []; H.started = false; H.brk = false; H.playedAny = false; H.stats = tally(); LS.set('kc_stats', {}); noTurns();
     startNext();
     if (ready && net) net.send({ t: 'ended', to: 'all' });
     toast('Abend beendet. Danke fürs Singen!');
@@ -3584,7 +3624,7 @@ function startHost() {
     // Sicherheitsabfrage: zweimal klicken, sonst müssen alle Gäste ungewollt einen neuen Code eingeben
     if (Date.now() - newArmed > 3000) { newArmed = Date.now(); $('#s-new').textContent = 'Nochmal klicken: alle Gäste brauchen dann den neuen Code'; setTimeout(() => { $('#s-new').textContent = 'Neuen Zufallscode erzeugen'; }, 3000); return; }
     newArmed = 0; $('#s-new').textContent = 'Neuen Zufallscode erzeugen';
-    code = genCode(); SS.set('kc_room_s', code); H.stats = {}; LS.set('kc_stats', {}); noTurns();
+    code = genCode(); SS.set('kc_room_s', code); H.stats = tally(); LS.set('kc_stats', {}); noTurns();
     jcToast = true; openRoom(); dlg.close();
   };
 
@@ -4518,7 +4558,7 @@ function noAutofill(el) {
 function renderAdmin() {
   document.title = 'KaraPro Admin';
   let pw = LS.get('kc_admin_pw', '') || SS.get('kc_admin_pw') || '';
-  const call = (action, extra = {}) => fetch(SB_URL + '/rest/v1/rpc/karapro_admin', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ pw, action, ...extra }) })
+  const call = (action, extra = {}) => tfetch(SB_URL + '/rest/v1/rpc/karapro_admin', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ pw, action, ...extra }) })
     .then(r => { if (!r.ok) throw new Error('net'); return r.json(); });
   const errText = e => e === 'gesperrt' ? 'Zu viele falsche Versuche. Bitte warte 15 Minuten.' : e === 'falsch' ? 'Das Passwort stimmt nicht.' : e === 'name' ? 'Bitte gib einen Namen ein.' : 'Keine Verbindung. Prüfe das Internet.';
   const ago = t => { if (!t) return 'noch nie gestartet'; const m = Math.round((Date.now() - new Date(t)) / 60000); return 'zuletzt gestartet ' + (m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' Min.' : m < 1440 ? 'vor ' + Math.round(m / 60) + ' Std.' : 'am ' + new Date(t).toLocaleDateString('de-DE')); };
@@ -4695,10 +4735,15 @@ function hostGate(start) {
   };
   if (!saved) return lock();
   // Gespeicherter Schlüssel: bei jedem Start im Hintergrund prüfen; ohne Internet bis zu 7 Tage weiter erlaubt
+  // Antwortet der Server nicht gleich, nach 4 Sekunden trotzdem starten und weiter im Hintergrund prüfen
+  const known = Date.now() - okAt < 7 * 864e5; let going = false;
+  const go = () => { if (!going) { going = true; start(); } }, slow = known ? setTimeout(go, 4000) : 0;
   check(saved).then(r => {
-    if (r && r.ok) { LS.set('kc_hostkey_ok', Date.now()); start(); }
-    else { LS.set('kc_hostkey', ''); lock(r && r.reason === 'device' ? DEV_MSG : 'Dein Schlüssel wurde gesperrt oder ist ungültig.'); }
-  }).catch(() => { if (Date.now() - okAt < 7 * 864e5) start(); else lock('Keine Verbindung zur Schlüsselprüfung.'); });
+    clearTimeout(slow);
+    if (r && r.ok) { LS.set('kc_hostkey_ok', Date.now()); go(); }
+    else if (r && r.ok === false) { LS.set('kc_hostkey', ''); if (going) location.reload(); else lock(r.reason === 'device' ? DEV_MSG : 'Dein Schlüssel wurde gesperrt oder ist ungültig.'); }
+    else throw new Error('net');   // keine brauchbare Antwort ist kein Nein
+  }).catch(() => { clearTimeout(slow); if (known) go(); else if (!going) lock('Keine Verbindung zur Schlüsselprüfung.'); });
 }
 </script>
 </body>
