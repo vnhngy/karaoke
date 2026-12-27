@@ -307,8 +307,8 @@ body:has(.topbar) .langchip.fab,body:has(.ghead) .langchip.fab{display:none}
 /* TV-Box (oft nur 960×540 Pixel): QR und Schlüsselfeld nebeneinander, Startbild passt ganz ins Bild */
 .tvgate{grid-template-columns:minmax(0,440px) minmax(0,440px);justify-content:center;gap:24px}
 .tvpad{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}.tvpad .btn{padding:9px 0;font-size:18px}.tvpad [data-d=x]{grid-column:span 2}
-.tv #player,.tv #player iframe{width:var(--pw,100%);height:var(--ph,100%);inset:0 auto auto 0;transform-origin:0 0}
-.tv .stage>#player,.tv .stage>:not(#player)>#player{transform:scale(var(--ps,1))}
+.tv #player,.tv #player iframe,.hd #player,.hd #player iframe{width:var(--pw,100%);height:var(--ph,100%);inset:0 auto auto 0;transform-origin:0 0}
+.tv .stage>#player,.tv .stage>:not(#player)>#player,.hd .stage>#player,.hd .stage>:not(#player)>#player{transform:scale(var(--ps,1))}
 /* TV-Box: Hinweise klein ganz oben rechts, damit sie den Songtext nicht verdecken */
 .tv .upcard,.tv .qnote{width:auto;max-width:clamp(150px,22vw,300px);min-height:0;padding:5px 11px 5px 9px;gap:7px;border-radius:10px;border-left-width:2px}
 .tv .upcard{top:8px;right:8px}.tv .qnote-wrap{top:8px;right:8px;max-width:none;align-items:flex-end;gap:5px}.tv.upon .qnote-wrap{top:54px}
@@ -999,7 +999,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-1200';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-1300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -3272,6 +3272,12 @@ function startHost() {
   if (TV && window.ResizeObserver) {
     const st = $('#stage'), fit = () => { const w = 640 / (devicePixelRatio || 1); st.style.setProperty('--pw', w + 'px'); st.style.setProperty('--ps', st.clientWidth / w); st.style.setProperty('--ph', st.clientHeight / (st.clientWidth / w) + 'px'); };
     new ResizeObserver(fit).observe(st); fit();
+  }
+  // Laptop (Maus): umgekehrt. Der Player ist immer mindestens 1920 echte Pixel breit und wird auf die Bühne verkleinert. Sonst nimmt YouTube außerhalb
+  // des Vollbilds oft nur 360p, auch wenn es 1080p gibt (gemessen). Ist das Internet zu langsam, geht YouTube weiter von selbst herunter.
+  else if (window.ResizeObserver && matchMedia('(pointer:fine)').matches) {
+    const st = $('#stage'), fit = () => { const cw = st.clientWidth; if (!cw) return; const w = Math.max(Math.ceil(1920 / (devicePixelRatio || 1)), cw), k = cw / w; st.style.setProperty('--pw', w + 'px'); st.style.setProperty('--ps', k); st.style.setProperty('--ph', st.clientHeight / k + 'px'); };
+    document.documentElement.classList.add('hd'); new ResizeObserver(fit).observe(st); addEventListener('resize', fit); fit();
   }
 
   // Countdown-Kreis: läuft flüssig mit jedem Bildschirmbild ab (nicht sekundenweise)
