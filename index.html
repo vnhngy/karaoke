@@ -999,7 +999,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-1400';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-1500';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1985,6 +1985,13 @@ async function catXlsx(step, max = 1048575) {   // max = Zeilen je Blatt (Grenze
 }
 
 /* ---------- Controller (Suche / Warteschlange / Playlist) ---------- */
+const favKeyOf = name => 'kc_fav_' + String(name).trim().toLowerCase();
+// „Name ändern“: Favoriten zum neuen Namen mitnehmen (Vinh, 27.12.). Was dort schon steht, bleibt; die Liste unter dem alten Namen auch, falls sich zwei ein Handy teilen
+function favRename(from, to) {
+  const a = favKeyOf(from), b = favKeyOf(to), old = LS.get(a, null); if (a === b || !Array.isArray(old) || !old.length) return;
+  const cur = LS.get(b, null), have = Array.isArray(cur) ? cur : [], ids = new Set(have.map(v => v.id));
+  LS.set(b, [...have, ...old.filter(v => !ids.has(v.id))]);
+}
 function createController(api, { isHost, people = false }) {
   const root = document.createElement('section');
   root.className = 'ctl';
@@ -2030,7 +2037,7 @@ function createController(api, { isHost, people = false }) {
   let state = { queue: [], current: null, status: 'idle', countdown: 0 };
   // Favoriten pro Name auf dem Gerät: bleiben nach dem Schließen erhalten, auch in neuen Räumen.
   // Jede Person am selben Handy hat ihre eigene Liste.
-  const favKey = 'kc_fav_' + (me.name || 'Host').trim().toLowerCase();
+  const favKey = favKeyOf(me.name || 'Host');
   let playlist = LS.get(favKey, null);
   if (!Array.isArray(playlist)) {   // einmalig alte Geräte-Liste übernehmen
     const old = LS.get('kc_pl_' + me.uid, []);
@@ -3678,6 +3685,8 @@ function renderName(room, jc) {
     e.preventDefault();
     const name = $('#jn').value.trim();
     if (!name) return toast('Bitte gib deinen Namen ein.');
+    // Über „Name ändern“ gekommen (nicht neu beigetreten): Favoriten einmal mitnehmen
+    try { const x = JSON.parse(SS.get('kc_ren') || 'null'); if (x && x.fav && x.room === room) { favRename(x.fav, name); delete x.fav; SS.set('kc_ren', JSON.stringify(x)); } } catch {}
     me.name = name; LS.set('kc_name', name);
     renderGuest(room, jc);
   };
@@ -3825,7 +3834,7 @@ function renderGuest(code, jc) {
     ov.innerHTML = `<div class="card" style="text-align:center;gap:14px;max-width:340px;width:100%;margin:auto"><p class="muted">Raumcode</p><div style="font:800 36px/1 var(--code);letter-spacing:.06em;white-space:nowrap">${esc(jc)}</div><img alt="QR-Code" style="width:200px;height:200px;margin:auto;background:#fff;padding:8px;border-radius:12px" src="${qr.createDataURL(6, 0)}"><button class="btn" id="o-share">Teilen</button><button class="btn ghost" id="o-copy">Code kopieren</button><button class="btn ghost" id="o-name">Name ändern (${esc(me.name)})</button><button class="btn ghost" id="o-close">Schließen</button></div>`;
     document.body.appendChild(ov);
     ov.querySelector('#o-close').onclick = () => ov.remove();
-    ov.querySelector('#o-name').onclick = () => { ov.remove(); SS.set('kc_ren', JSON.stringify({ room: code, name: ren || me.name })); me.name = ''; LS.set('kc_name', ''); location.href = '?r=' + jc; };
+    ov.querySelector('#o-name').onclick = () => { ov.remove(); SS.set('kc_ren', JSON.stringify({ room: code, name: ren || me.name, fav: me.name })); me.name = ''; LS.set('kc_name', ''); location.href = '?r=' + jc; };
     ov.onclick = e => { if (e.target === ov) ov.remove(); };
     ov.querySelector('#o-copy').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(jc) : Promise.reject()).then(() => toast('Code kopiert.'), () => toast('Kopieren nicht möglich.')); };
     ov.querySelector('#o-share').onclick = () => { if (navigator.share) navigator.share({ title: 'KaraPro', text: 'KaraPro-Raum ' + jc, url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Link kopiert.')); else toast('Teilen nicht möglich.'); };
