@@ -999,7 +999,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-0901';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-1200';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1399,7 +1399,7 @@ async function ytSearchRun(q, page = '', guest = false) {
 }
 
 /* ---------- Eigene Liederliste: die Bühne holt im Hintergrund die Videolisten vieler Karaoke-Kanäle und sucht zuerst darin ----------
-   Kostet keine YouTube-Suche: 50 Videos = 2 Punkte (Liste + „darf man es einbetten?“). Liegt nur auf diesem Gerät (IndexedDB).
+   Kostet keine YouTube-Suche: 50 Videos = 2 Punkte (Liste + „darf man es einbetten?“), beim Auffrischen nur 1. Liegt nur auf diesem Gerät (IndexedDB).
    Google erlaubt höchstens 30 Tage Speichern: jeder Kanal wird nach 25 Tagen neu geholt, Älteres als 30 Tage nicht mehr benutzt. */
 const CAT_DAY = 9000, CAT_MAX = TV ? 50000 : 100000, CAT_FRESH = 25 * 864e5, CAT_OLD = 30 * 864e5, CAT_PAGE = 60, CAT_YT = 'yt:';
 // Kanäle finden (nur alle 25 Tage, zusammen 5 Suchen)
@@ -1544,7 +1544,7 @@ const CAT_SING = 'saenger.txt?l=2';
 // Einzelne Karaoke-Videos für seltenere Lieder, die in den Kanälen fehlen (nur Laptop): je Zeile Video-Kennung und Titel, Neues immer hinten anhängen.
 // Liegen in Päckchen „_l0“, „_l1“ … neben den Kanälen (r.ids = Videos statt Kanal). Kostet 1 Punkt je 50 Lieder
 const CAT_SONGS = 'lieder.txt?l=1', SONG_PACK = 500;
-const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null, own: new Map(), kp: '0.0', ok: false, load: 0, wait: new Map() };   // ok = Liste vollständig eingelesen, load = 1 beim Einlesen, wait = Kanal macht Ärger, bis wann auslassen
+const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null, own: new Map(), kp: '0.0', ok: false, load: 0, wait: new Map(), total: new Map(), none: '' };   // ok = Liste vollständig eingelesen, load = 1 beim Einlesen, wait = Kanal macht Ärger, bis wann auslassen
 const catUsed = () => { const q = LS.get('kc_catq3', null); return q && q.d === quotaDay() ? q.u : 0; };
 const catSpend = n => LS.set('kc_catq3', { d: quotaDay(), u: catUsed() + n });
 const CAT_VER = 2;   // hochzählen, wenn alle Kanäle neu geprüft werden sollen
@@ -1657,7 +1657,10 @@ function catLoad() {
         else CAT.own = new Map(r.s.map(x => [x[0], x]));
         kpMark(); continue;
       }
-      if (Date.now() - r.t > CAT_OLD) { Object.assign(r, { v: [], raw: 0, next: '', done: false, t: Date.now() }, r.draft && Date.now() - r.draft.t < CAT_OLD ? r.draft : {}, { draft: null }); await catPut(r); }
+      if (Date.now() - r.t > CAT_OLD) {   // zu alt: Titel und Aufrufe weg. Die Video-Kennungen bleiben, damit das Neuladen nur die Hälfte kostet
+        const d = r.draft && Date.now() - r.draft.t < CAT_OLD ? r.draft : { v: [], raw: 0, kar: 0, next: '', done: false, t: Date.now(), ...(r.ids ? {} : { q: catIds(r.v, r.q, r.draft?.v, r.draft?.q), re: r.done ? catRe(r) : null }) };
+        Object.assign(r, d, { draft: null }); await catPut(r);
+      }
       // Ältere Liste (noch mit Shorts): Titel sofort filtern, Videos im Hintergrund neu prüfen
       if (r.ver !== CAT_VER) { Object.assign(r, { ver: CAT_VER, skip: false, done: true, v: r.v.filter(x => isKaraoke(x[1])), draft: { t: Date.now(), v: [], raw: 0, kar: 0, next: '', done: false } }); await catPut(r); }
       CAT.recs.set(r.id, r);
@@ -1772,6 +1775,8 @@ async function catFind() {
     }
     if (ids) LS.set('kc_catsongs', CAT_SONGS);
   }
+  // Laptop mit der festen Kanalliste oder Liste schon voll: weitere fremde Kanäle kämen nie an die Reihe, also auch keine Punkte und Suchen dafür ausgeben
+  if (CAT.list.length >= CAT_MAX || (!TV && LS.get('kc_catlist', '') === CAT_LIST)) return;
   if (LS.get('kc_catseed', '') !== CAT_SEED.length + CAT_SEED[0]) { await add(CAT_SEED); LS.set('kc_catseed', CAT_SEED.length + CAT_SEED[0]); }
   const learned = LS.get('kc_catnew', []).filter(id => !CAT.recs.has(id));
   if (learned.length) { await add(learned); LS.set('kc_catnew', LS.get('kc_catnew', []).filter(id => !learned.includes(id))); }
@@ -1782,36 +1787,105 @@ async function catFind() {
   catch (e) { if (!e.quota) throw e; LS.set('kc_quota', { d: quotaDay(), u: 10000 }); return; }
   await add([...ids]); LS.set('kc_catfind', Date.now());
 }
+/* Sparsam laden (jeder Abruf kostet 1 Punkt, egal ob er 1 oder 50 Videos enthält):
+   1. catList holt die Videoliste eines Kanals. Karaoke-Titel kommen in den Wartekorb d.q = [Video, Titel].
+   2. catCheck prüft den Wartekorb ALLER Kanäle zusammen, immer in vollen 50ern (abspielbar? kein Short? Aufrufe?). Erst dann steht ein Lied in der Liste.
+   Auffrischen nach 25 Tagen (d.re): bekannte Videos direkt prüfen, ohne die Kanalliste neu zu holen. Die Liste wird nur gelesen, wenn sich die Zahl
+   der Videos im Kanal geändert hat, und nur bis zum letzten Stand. Jedes 4. Mal wird sie ganz gelesen, damit auch nachträglich Freigegebenes dazukommt. */
+const CAT_ALL = 4;
+const catIds = (...l) => [...new Set(l.flatMap(x => (x || []).map(y => y[0])))].map(id => [id]);   // ohne Titel = Titel frisch holen
+const catRe = r => ({ l: r.l || r.t, all: (r.c || 0) % CAT_ALL === CAT_ALL - 1, miss: 0 });   // l = Stand der Videoliste, miss = verschwundene Videos
+function catRenew(r) {
+  r.draft = { t: Date.now(), v: [], raw: 0, kar: 0, next: '', done: false };
+  if (!r.ids) { Object.assign(r.draft, { q: catIds(r.v, r.q), re: catRe(r) }); r.q = []; }
+}
+// Wie viele Videos hat der Kanal? 50 Kanäle auf einmal für 1 Punkt. Wird vor der Videoliste geholt: kommt danach etwas dazu, fällt es beim nächsten Mal auf
+async function catTotal(r, todo) {
+  if (!CAT.total.has(r.id)) {
+    const ids = [r, ...todo.filter(x => x !== r && !x.ids && !CAT.total.has(x.id))].slice(0, 50).map(x => x.id); catSpend(1);
+    const j = await catApi('channels', { part: 'statistics', maxResults: 50, id: ids.join(',') }), n = new Map((j.items || []).map(x => [x.id, x.statistics?.videoCount]));
+    ids.forEach(id => CAT.total.set(id, n.has(id) && n.get(id) != null ? +n.get(id) : null));
+  }
+  const n = CAT.total.get(r.id); CAT.total.delete(r.id); return n;
+}
+// Kanal ganz geholt und geprüft
+function catFinish(r) {
+  const d = r.draft || r; if (!d.done || d.q?.length) return;
+  if (r.draft) { catSwap(r, d.v); Object.assign(r, d, { draft: null }); }
+  if (r.re) { r.c = (r.c || 0) + 1; r.re = null; }
+}
 // Bis zu 500 Videos eines Kanals holen, danach ist der nächste dran: so ist schnell von jedem Kanal etwas da
-async function catChunk(r) {
-  const d = r.draft || r, fresh = [];
-  if (!d.raw && !d.next) d.t = Date.now();   // die 30 Tage zählen ab dem ersten Laden, nicht ab dem Eintragen: so werden nie alle Kanäle am selben Tag alt
-  let err = null;   // Fehler mittendrin (Limit voll, WLAN weg): das schon Geholte trotzdem behalten, sonst fehlen diese Lieder für immer
+async function catList(r, todo) {
+  const d = r.draft || r, first = !d.raw && !d.next;
+  if (first && !d.re) d.t = Date.now();   // die 30 Tage zählen ab dem ersten Laden, nicht ab dem Eintragen: so werden nie alle Kanäle am selben Tag alt
+  const now = Date.now(), n = first && !r.ids ? await catTotal(r, todo) : null;
+  if (first && d.re && !d.re.all && !d.re.miss && n !== null && n === r.n) d.done = true;   // nichts Neues im Kanal
+  const fresh = [], had = r.ids ? null : new Set([...d.v, ...(d.q = d.q || [])].map(x => x[0]));
+  let err = null, got = 0;   // Fehler mittendrin (Limit voll, WLAN weg): das schon Geholte trotzdem behalten, sonst fehlen diese Lieder für immer
   try {
   for (let p = 0; p < 10 && !d.done && catUsed() < CAT_DAY; p++) {
     if (r.ids) {   // einzelne Lieder: Titel, Kanal und Aufrufe direkt holen
-      const ids = r.ids.slice(d.raw, d.raw + 50); catSpend(1);
+      const ids = r.ids.slice(d.raw, d.raw + 50); if (ids.length) catSpend(1);
       const j = ids.length ? await catApi('videos', { ...VID_PARTS, part: 'snippet,status,' + VID_PARTS.part, maxResults: 50, id: ids.join(',') }) : {};
       for (const x of j.items || []) { const t = String(x.snippet?.title || '').slice(0, 140); if (isKaraoke(t) && x.status?.embeddable !== false && !isShort(x)) fresh.push([x.id, t, +x.statistics?.viewCount || 0, '', String(x.snippet?.channelTitle || '').slice(0, 80)]); }
-      d.raw += ids.length; d.done = d.raw >= r.ids.length; await new Promise(res => setTimeout(res, 100)); continue;
+      d.raw += ids.length; d.done = d.raw >= r.ids.length; got++; await new Promise(res => setTimeout(res, 100)); continue;
     }
-    catSpend(2);
+    if (!r.own && !d.re && p > 1 && !d.chk) break;   // fremder Kanal: erst prüfen, ob sich die Videos überhaupt abspielen lassen
+    catSpend(1);
     const j = await catApi('playlistItems', { part: 'snippet', maxResults: 50, playlistId: r.up, ...(d.next ? { pageToken: d.next } : {}) });
-    const vids = (j.items || []).map(x => [x.snippet?.resourceId?.videoId, String(x.snippet?.title || '').slice(0, 140)]).filter(x => ID_RE.test(x[0] || '')), good = vids.filter(x => isKaraoke(x[1]));
-    if (good.length) {
-      const s = await catApi('videos', { ...VID_PARTS, part: 'status,' + VID_PARTS.part, maxResults: 50, id: good.map(x => x[0]).join(',') });
-      const ok = new Map((s.items || []).filter(x => x.status?.embeddable !== false && !isShort(x)).map(x => [x.id, +x.statistics?.viewCount || 0]));
-      good.forEach(([id, t]) => { if (ok.has(id)) { fresh.push([id, t, ok.get(id)]); d.ok = (d.ok || 0) + 1; } });
-    }
-    d.raw += vids.length; d.kar = (d.kar || 0) + good.length; d.next = j.nextPageToken || ''; d.done = !d.next;
-    if (!r.own && d.raw >= 100 && (d.kar < d.raw * 0.3 || (d.ok || 0) < d.kar * 0.1)) { r.skip = true; catSwap(r, []); r.draft = null; await catPut(r); return; }   // kein Karaoke-Kanal oder fast alles gesperrt (z. B. Sing King)
+    const vids = (j.items || []).map(x => [x.snippet?.resourceId?.videoId, String(x.snippet?.title || '').slice(0, 140), Date.parse(x.snippet?.publishedAt || '')]).filter(x => ID_RE.test(x[0] || '')), good = vids.filter(x => isKaraoke(x[1]));
+    for (const [id, t] of good) if (!had.has(id)) { had.add(id); d.q.push([id, t]); }
+    d.raw += vids.length; d.kar = (d.kar || 0) + good.length; d.next = j.nextPageToken || '';
+    if (!got++ && first) { d.n = n; d.l = now; }   // erst merken, wenn wirklich gelesen wurde
+    // Neueste stehen oben: beim Auffrischen aufhören, sobald die Seite vor dem letzten Stand liegt (mit einer Woche Reserve)
+    if (d.re && !d.re.all && vids.length && vids[vids.length - 1][2] < d.re.l - 7 * 864e5) d.next = '';
+    d.done = !d.next;
+    if (!r.own && !d.re && d.raw >= 100 && d.kar < d.raw * 0.3) { await catDrop(r); return; }   // kein Karaoke-Kanal
     await new Promise(res => setTimeout(res, 100));
   }
-  } catch (e) { if (!fresh.length) throw e; err = e; }
-  d.v.push(...fresh);
-  if (r.draft && d.done) { catSwap(r, d.v); Object.assign(r, d, { draft: null }); }
-  else if (!r.draft) { if (r.v.length === fresh.length) r.kv = CAT_KV; catIndex(r, fresh); }
-  await catPut(r); if (err) throw err;
+  } catch (e) { if (!got) throw e; err = e; }
+  if (fresh.length) { d.v.push(...fresh); if (!r.draft) { if (r.v.length === fresh.length) r.kv = CAT_KV; catIndex(r, fresh); } }
+  catFinish(r); await catPut(r); if (err) throw err;
+}
+async function catDrop(r) { r.skip = true; catSwap(r, []); r.draft = null; r.q = []; await catPut(r); }
+// Wartekorb prüfen, nur volle 50er. rest = auch den letzten, nicht vollen (wenn sonst nichts mehr zu laden ist). Liefert, ob etwas geprüft wurde
+async function catCheck(rest) {
+  const part = [], touched = new Set(); let err = null, n = 0;
+  try {
+    for (; n < 10 && catUsed() < CAT_DAY; n++) {
+      part.length = 0;
+      for (const r of CAT.recs.values()) {
+        const d = r.draft || r; if (r.skip || !d.q?.length) continue;
+        for (let i = 0; i < d.q.length && part.length < 50; i++) part.push({ r, d, id: d.q[i][0], t: d.q[i][1] });
+        if (part.length === 50) break;
+      }
+      if (!part.length || (part.length < 50 && !rest)) break;
+      catSpend(1);
+      const j = await catApi('videos', { ...VID_PARTS, part: (part.some(x => !x.t) ? 'snippet,' : '') + 'status,' + VID_PARTS.part, maxResults: 50, id: part.map(x => x.id).join(',') });
+      const now = new Map((j.items || []).map(x => [x.id, x]));
+      // Gar keine Antwort zu lauter bekannten Liedern ist eher eine Störung: erst beim zweiten Mal glauben
+      if (!now.size && part.filter(x => !x.t).length > 5 && CAT.none !== part[0].id) { CAT.none = part[0].id; throw Object.assign(new Error('YouTube antwortet leer.'), { soon: true }); }
+      const rows = new Map();
+      for (const { r, d, id, t } of part) {
+        if (!rows.has(r)) rows.set(r, []);
+        const x = now.get(id); d.q.shift(); d.chk = (d.chk || 0) + 1;
+        if (!x) { if (d.re && !t) d.re.miss++; continue; }
+        const title = t || String(x.snippet?.title || '').slice(0, 140);
+        if (x.status?.embeddable !== false && !isShort(x) && isKaraoke(title)) { d.ok = (d.ok || 0) + 1; rows.get(r).push([id, title, +x.statistics?.viewCount || 0]); }
+      }
+      for (const [r, l] of rows) {
+        const d = r.draft || r; touched.add(r);
+        if (!r.draft && !r.v.length) r.kv = CAT_KV;
+        d.v.push(...l); if (!r.draft) catIndex(r, l);
+        if (!r.own && !d.re && d.raw >= 100 && d.chk >= 50 && (d.ok || 0) < d.chk * 0.1) { await catDrop(r); continue; }   // fast alles gesperrt (z. B. Sing King)
+        catFinish(r);
+      }
+      await new Promise(res => setTimeout(res, 100));
+    }
+  } catch (e) { err = e; }
+  for (const r of touched) await catPut(r);
+  if (err) throw err;
+  return n > 0;
 }
 async function catRun() {
   if (CAT.busy || !LS.get('kc_key', '') || !window.indexedDB) return; CAT.busy = true;
@@ -1822,12 +1896,15 @@ async function catRun() {
     let fails = 0;
     while (catUsed() < CAT_DAY) {
       const size = r => (r.draft || r).raw, old = r => r.done && Date.now() - r.t > CAT_FRESH;
-      const todo = [...CAT.recs.values()].filter(r => !r.skip && !(CAT.wait.get(r.id) > Date.now()) && (r.draft || old(r) || (!r.done && (r.own || CAT.list.length < CAT_MAX)))).sort((a, b) => b.own - a.own || size(a) - size(b) || (a.p || 0) - (b.p || 0));
-      const r = todo[0]; if (!r) break;
-      if (old(r) && !r.draft) r.draft = { t: Date.now(), v: [], raw: 0, kar: 0, next: '', done: false };
-      try { await catChunk(r); fails = 0; }
+      if (await catCheck()) continue;
+      // Beim Auffrischen erst die bekannten Lieder prüfen, dann entscheiden, ob die Videoliste nötig ist
+      const open = r => { const d = r.draft || r; return !d.done && !(d.re && !d.raw && !d.next && d.q.length); };
+      const todo = [...CAT.recs.values()].filter(r => !r.skip && !(CAT.wait.get(r.id) > Date.now()) && (r.draft ? open(r) : old(r) || (open(r) && (r.own || CAT.list.length < CAT_MAX)))).sort((a, b) => b.own - a.own || size(a) - size(b) || (a.p || 0) - (b.p || 0));
+      const r = todo[0]; if (!r) { if (await catCheck(true)) continue; break; }
+      if (old(r) && !r.draft) { catRenew(r); if (!r.ids) { catFinish(r); await catPut(r); continue; } }
+      try { await catList(r, todo); fails = 0; }
       catch (e) {
-        if (e.gone) { r.skip = true; await catPut(r); continue; }
+        if (e.gone) { await catDrop(r); continue; }
         if (e.quota || e.soon || !e.status) throw e;
         // Nur dieser Kanal geht nicht (gesperrt, Störung): eine Stunde auslassen, damit er nicht alle anderen aufhält
         CAT.wait.set(r.id, Date.now() + 36e5); if (++fails >= 3) throw e;
