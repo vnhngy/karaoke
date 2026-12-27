@@ -999,7 +999,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-0600';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-0700';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1429,6 +1429,7 @@ const CAT_FIRST = [
   'UCjfGYOad6x35r7rRPBTRWkQ',   // Karaoke Phong Ba Đình
   'UCA8B5wn5qCFDRsFtVMFUXLQ',   // Karaoke Công Trình
   'UCJWs_83R-fFUMHpt95tYdRg',   // Minh Đức Karaoke
+  'UCI4D0TsylrA141D9pAmoCOg',   // AI Karaoke (@xuanhale803)
 ];
 // 100 weitere vietnamesische Karaoke-Kanäle, die größten nach Abonnenten (Stand 26.12.2026). Am Laptop wie Wunschkanäle immer komplett,
 // auf der TV-Box nur, solange dort noch Platz ist (kleiner Speicher)
@@ -1537,6 +1538,9 @@ const CAT_MORE = [
 // Alle weiteren vietnamesischen, englischen und deutschen Karaoke-Kanäle, die wir gefunden haben (Kennung⇥Name). In dieser Reihenfolge wird geladen: Deutsch (wenige), dann die größten. Eigene Datei, damit die Handys sie nicht mitladen.
 // Nur für den Laptop, die TV-Box ist mit ihren 50.000 Liedern schon voll. Nach jeder Änderung an der Datei l= hochzählen
 const CAT_LIST = 'kanaele.txt?l=4';
+// Offizielle Kanäle vietnamesischer Sänger (nur Laptop). Von dort kommen wie überall nur Karaoke-Versionen in die Liste, keine Originale mit Gesang.
+// Ohne Rang, darum vor kanaele.txt dran. Bei Änderung die Zahl hochzählen
+const CAT_SING = 'saenger.txt?l=1';
 const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null, own: new Map(), kp: '0.0', ok: false, load: 0, wait: new Map() };   // ok = Liste vollständig eingelesen, load = 1 beim Einlesen, wait = Kanal macht Ärger, bis wann auslassen
 const catUsed = () => { const q = LS.get('kc_catq3', null); return q && q.d === quotaDay() ? q.u : 0; };
 const catSpend = n => LS.set('kc_catq3', { d: quotaDay(), u: catUsed() + n });
@@ -1745,12 +1749,14 @@ function catLearn(chans) {
 }
 async function catFind() {
   // Browser hat die Liste gelöscht (Speicher voll), die Merker aber nicht: alle Kanäle neu eintragen
-  if (!CAT.recs.size) ['kc_catfirst', 'kc_catmore', 'kc_catlist', 'kc_catseed'].forEach(k => LS.set(k, ''));
+  if (!CAT.recs.size) ['kc_catfirst', 'kc_catmore', 'kc_catsing', 'kc_catlist', 'kc_catseed'].forEach(k => LS.set(k, ''));
   const add = async (l, own, rank) => { for (let i = 0; i < l.length; i += 50) { catSpend(1); await catAddChannels((await catApi('channels', { part: 'snippet,contentDetails,statistics', maxResults: 50, id: l.slice(i, i + 50).join(',') })).items, own, rank); } };
   if (LS.get('kc_catfirst', '') !== CAT_FIRST.join()) { await add(CAT_FIRST, true); LS.set('kc_catfirst', CAT_FIRST.join()); }
   if (LS.get('kc_catmore', '') !== CAT_MORE.join()) { await add(CAT_MORE, !TV); LS.set('kc_catmore', CAT_MORE.join()); }
+  const file = async f => { const r = await fetch(f).catch(() => null); return r?.ok ? (await r.text()).match(/^UC[\w-]{22}(?=\t)/gm) : null; };   // Datei gerade nicht erreichbar: beim nächsten Durchlauf
+  if (!TV && LS.get('kc_catsing', '') !== CAT_SING) { const ids = await file(CAT_SING); if (ids) { await add(ids, true); LS.set('kc_catsing', CAT_SING); } }
   if (!TV && LS.get('kc_catlist', '') !== CAT_LIST) {
-    const r = await fetch(CAT_LIST).catch(() => null), ids = r?.ok ? (await r.text()).match(/^UC[\w-]{22}(?=\t)/gm) : null;   // Datei gerade nicht erreichbar: beim nächsten Durchlauf
+    const ids = await file(CAT_LIST);
     if (ids) { await add(ids, true, new Map(ids.map((id, i) => [id, i + 1]))); LS.set('kc_catlist', CAT_LIST); }
   }
   if (LS.get('kc_catseed', '') !== CAT_SEED.length + CAT_SEED[0]) { await add(CAT_SEED); LS.set('kc_catseed', CAT_SEED.length + CAT_SEED[0]); }
