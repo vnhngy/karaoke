@@ -562,7 +562,8 @@ dialog.pick.old{display:block;position:fixed;z-index:201;top:50%;left:50%;right:
 @media (max-height:600px){.pk-s img{aspect-ratio:21/9}.pk-b{padding:12px 14px 6px}.pk-o{min-height:50px;padding:6px 14px;margin-bottom:8px}}
 /* Handy/Tablet wie eine App: kein Zoomen (auch nicht beim Tippen ins Suchfeld), nur Scrollen und Wischen */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-@media (pointer:coarse){html,body{touch-action:pan-x pan-y;overscroll-behavior-x:none}input,select,textarea,.field{font-size:16px!important}*{-webkit-tap-highlight-color:transparent}}
+html,body{touch-action:pan-x pan-y}   /* kein Zoomen, auch am Laptop mit Touchscreen und am Tablet mit Maus/Tastatur */
+@media (pointer:coarse){html,body{overscroll-behavior-x:none}input,select,textarea,.field{font-size:16px!important}*{-webkit-tap-highlight-color:transparent}}
 /* PC: alle Reiter rechts passen in die Spalte (auch „Teilnehmer“) */
 .ctl .tabs{gap:2px}
 .ctl .tabs .tab{flex:1 1 auto;padding:9px 7px;font-size:13px}
@@ -845,6 +846,9 @@ document.addEventListener('input', e => {
 // Kein Zoomen per zwei Finger (iPhone); Doppeltippen-Zoom verhindert touch-action im CSS
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+// Laptop: kein Reinzoomen per Touchpad, Strg + Mausrad oder Strg + Plus. Rauszoomen und Strg + 0 gehen weiter, damit man eine schon vergrößerte Seite zurückstellen kann
+addEventListener('wheel', e => { if (e.ctrlKey && e.deltaY < 0) e.preventDefault(); }, { passive: false, capture: true });
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd')) e.preventDefault(); }, true);
 // Handy/Tablet: nach links/rechts wischen = nächster/vorheriger Reiter (Suche, Warteschlange, Playlist, …)
 { let sx = 0, sy = 0, st = 0, ok = false;
   document.addEventListener('touchstart', e => {
@@ -1036,7 +1040,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-2300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-2330';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
