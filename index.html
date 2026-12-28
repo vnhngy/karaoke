@@ -1014,7 +1014,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-28-2101';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-28-2200';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1047,7 +1047,9 @@ const GUEST_CTL = 'all';   // Bedienung am Gäste-Handy (Pause, Lautstärke, Ste
 const GUEST_DEL = 'own';   // Löschen und Überspringen am Gäste-Handy: 'own' = nur eigene Songs, 'all' = alle
 const GUEST_SEEK = 'own';   // Zeit-Regler am Gäste-Handy: 'own' = nur beim eigenen Song (sonst ließe sich ein fremder damit beenden), 'all' = bei allen. Laptop und Tablet immer
 const HB = 20;   // so oft (Sekunden) meldet sich ein Handy, solange es die Bühne hört. Bestimmt fast allein, wie viel über den Server geht
-const PAUSE = 'own';   // Pause / Weiter auf allen Geräten: 'own' = nur wessen Song gerade läuft, 'all' = alle
+const PAUSE = 'all';   // Pause / Weiter auf allen Geräten: 'own' = nur wessen Song gerade läuft, 'all' = alle
+// „Jetzt starten“ im Countdown ist derselbe Knopf, geht aber immer nur beim eigenen Song
+const pauseOk = (own, rule, status) => own || (rule === 'all' && status !== 'countdown');
 const HOST_DEL = 'own';   // Löschen und Überspringen an Laptop, TV-Box und Tablet: 'own' = nur dort selbst hinzugefügte Songs, 'all' = alle. Knöpfe bei fremden Songs sind ausgegraut
 // „Sänger ist nicht da“ (Laptop, TV-Box, Tablet): nur anbieten, wenn auch jemand anderes wartet
 const othersWait = (cur, queue) => !!cur && queue.some(x => x.uid !== cur.uid);
@@ -2223,7 +2225,7 @@ function createController(api, { isHost, people = false }) {
   };
   const mayCtl = x => isHost || state.gctl === 'all' || x.uid === me.nid;   // GUEST_CTL der Bühne
   const mayDel = x => x.uid === me.nid || (isHost ? HOST_DEL : state.gdel) === 'all';   // GUEST_DEL der Bühne. Läuft dort noch eine alte Version ohne diese Angabe, bleiben fremde Songs gesperrt
-  const mayPause = x => x.uid === me.nid || (isHost ? PAUSE : state.gpause) === 'all';   // PAUSE der Bühne
+  const mayPause = x => pauseOk(x.uid === me.nid, isHost ? PAUSE : state.gpause, state.status);   // PAUSE der Bühne
   // Gäste-Handy: laufenden Song direkt in der Warteschlange anhalten oder löschen (Löschen zweimal tippen)
   const guestNow = cur => {
     if (isHost) return '<span></span>';
@@ -2931,7 +2933,7 @@ function startHost() {
     }
     if (!GUEST_CTL) return;
     if (a === 'pause') {
-      if (PAUSE !== 'all' && H.current.uid !== u.uid) reply({ t: 'err', msg: 'Nur wer gerade singt, kann den Song steuern.' });
+      if (!pauseOk(H.current.uid === u.uid, PAUSE, H.status)) reply({ t: 'err', msg: 'Nur wer gerade singt, kann den Song steuern.' });
       else if (d.st === H.status) doPause();
     }
     else if (a === 'vol') { if (Number.isFinite(v)) setVol(v); }
@@ -2995,8 +2997,8 @@ function startHost() {
     const a = String(d.a || '');
     if (a === 'ping') return;
     if (a === 'pause') {
-      if (PAUSE !== 'all' && H.current && H.current.uid !== String(d.uid || '').slice(0, 32)) reply({ t: 'err', msg: 'Nur wer gerade singt, kann den Song steuern.' });
-      else doPause();
+      if (H.current && !pauseOk(H.current.uid === String(d.uid || '').slice(0, 32), PAUSE, H.status)) reply({ t: 'err', msg: 'Nur wer gerade singt, kann den Song steuern.' });
+      else if (!d.st || d.st === H.status) doPause();   // zwei tippen gleichzeitig: nur einmal umschalten
     }
     else if (a === 'skip') {
       if (HOST_DEL !== 'all' && !stuck() && H.current && H.current.uid !== String(d.uid || '').slice(0, 32)) reply({ t: 'err', msg: 'Du kannst nur deinen eigenen Song überspringen.' });
@@ -3454,7 +3456,7 @@ function startHost() {
     if (H.status === 'countdown') { H.countdown = 1; return; }
     try { H.status === 'paused' ? player.playVideo() : player.pauseVideo(); } catch {}
   }
-  function mayPause() { return PAUSE === 'all' || !H.current || H.current.uid === me.nid; }
+  function mayPause() { return !H.current || pauseOk(H.current.uid === me.nid, PAUSE, H.status); }
   const userPause = () => { if (mayPause()) doPause(); else toast('Nur wer gerade singt, kann den Song steuern.'); };
   $('#b-pp').onclick = userPause;
   // Leertaste = Pause / Weiter (nicht beim Tippen und nicht, wenn ein Fenster offen ist)
@@ -4154,7 +4156,7 @@ function buildRemote(code, key, net, pending, seen) {
       $('#r-cat2').textContent = !l ? '' : !st.ks ? 'Dort fehlt der YouTube-Schlüssel.' : l[2] && !l[3] ? 'Wird gerade geladen …' : ''; }
     $('#r-singer').textContent = c ? '♪ ' + c.singer : '';
     $('#r-pp').textContent = st.status === 'paused' ? 'Weiter' : st.status === 'countdown' ? 'Jetzt starten' : 'Pause';
-    { const no = live && PAUSE !== 'all' && c.uid !== me.nid; $('#r-pp').disabled = !live || no; $('#r-pp').classList.toggle('off', !live || no); } { const no = c ? HOST_DEL !== 'all' && !st.stk && c.uid !== me.nid : !st.queue.length; $('#r-skip').disabled = no; $('#r-skip').classList.toggle('off', no); }
+    { const no = live && !pauseOk(c.uid === me.nid, PAUSE, st.status); $('#r-pp').disabled = !live || no; $('#r-pp').classList.toggle('off', !live || no); } { const no = c ? HOST_DEL !== 'all' && !st.stk && c.uid !== me.nid : !st.queue.length; $('#r-skip').disabled = no; $('#r-skip').classList.toggle('off', no); }
     const sb = $('#r-start'); sb.hidden = !!st.started || live; sb.textContent = (st.brk ? 'Weiter singen' : 'Session starten') + (st.queue.length ? ` (${st.queue.length} ${st.queue.length === 1 ? 'Song' : 'Songs'})` : '');
     const bb = $('#r-brk'); bb.hidden = !(live && (st.started || st.brk)); bb.textContent = st.brk ? 'Pause aufheben' : 'Pause nach diesem Song';
     $('#r-away').hidden = !(st.away && live && othersWait(c, st.queue)); $('#r-away').classList.toggle('armed', live && awayArm === c.qid);
@@ -4175,7 +4177,7 @@ function buildRemote(code, key, net, pending, seen) {
     if (kickArm !== uid || Date.now() > kickT) { kickArm = uid; kickT = Date.now() + 4000; renderGuestsR(lastUsers); setTimeout(() => { if (kickArm === uid && Date.now() > kickT) { kickArm = ''; renderGuestsR(lastUsers); } }, 4100); return; }
     kickArm = ''; cmd('kick', { uid }); toast('Gast entfernt');
   };
-  $('#r-pp').onclick = () => cmd('pause', { uid: me.nid });
+  $('#r-pp').onclick = () => cmd('pause', { uid: me.nid, st: st.status });
   let skipArm = 0;
   $('#r-skip').onclick = () => {
     if ((st.status === 'playing' || st.status === 'paused') && Date.now() > skipArm) { skipArm = Date.now() + 3000; toast('Nochmal drücken zum Überspringen'); return; }
