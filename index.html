@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#1f1f1f">
 <!-- Schutz: Die Seite darf nur mit diesen Adressen sprechen. Neuer Dienst = hier eintragen, sonst blockt ihn der Browser -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://mcihdwskqdljescdiinr.supabase.co wss://mcihdwskqdljescdiinr.supabase.co https://www.googleapis.com https://www.youtube.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
@@ -816,6 +816,142 @@ dialog select.field{font-family:var(--body)}
 .nmore{position:relative}
 .nmenu{position:absolute;right:0;bottom:calc(100% + 14px);z-index:30;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:20px;background:var(--s2);box-shadow:0 12px 34px rgba(0,0,0,.6)}
 .nmenu .btn{background:var(--s3);min-height:44px;padding:10px 18px}
+/* ---------- Neues Design (nach Vinhs Bildern, 29.12.) ---------- */
+/* Figtree; vietnamesische Buchstaben fehlen dort und kommen passend verkleinert aus Plus Jakarta Sans */
+@font-face{font-family:'Figtree';font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/figtree-6-latin-ext.woff2) format('woff2');unicode-range:U+0100-0101, U+0104-010F, U+0112-0127, U+012A-0167, U+016A-019F, U+0218-021B, U+1E80-1E85, U+1E9E}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:300 900;font-display:swap;size-adjust:96%;src:url(fonts/jakarta-6-vietnamese.woff2) format('woff2');unicode-range:U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/figtree-6-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212}
+:root{--bg:#1f1f1f;--surface:#282828;--surface2:#2f2f2f;--s1:#262626;--s2:#2d2d2d;--s3:#363636;--line:#3a3a3a;--hair:#3d3d3d;--glass:#282828;--glass2:#2f2f2f;--text:#fff;--muted:#a6a6a6;
+  --accent:#67cd67;--accent-ink:#0b140b;--grad:#67cd67;--soft:#2d2d2d;--softt:#d8d8d8;--gt:#67cd67;--tint:#28352a;--edge:linear-gradient(90deg,#3a3a3a,#3f6b43 50%,#3a3a3a);
+  --glow:radial-gradient(70% 55% at 50% 88%,rgba(103,205,103,.075),transparent 72%);
+  --display:'Figtree',system-ui,sans-serif;--body:'Figtree',system-ui,sans-serif;--code:'Figtree',Arial,sans-serif}
+body{background:var(--glow) no-repeat fixed,#1f1f1f}
+.logo-t,.langtitle{font-family:var(--body)}
+.logo-t{font-weight:800;font-size:22px;letter-spacing:-.045em;color:#fff}.logo-t b{font-weight:800}
+:is(.topbar,.ghead)>.logo .logo-i{display:none}
+.eyebrow,.sect{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8f8f8f}
+.guest .ctl,.ghead,.ctl,.overlay,.nowbar,.rcard,.rctl .ctl,.card{background:transparent}
+/* Kopfzeile: feine Linie mit grünem Schimmer */
+.ghead{position:relative;border:0;gap:10px;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top))}
+.ghead::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--edge)}
+.chip{background:#282828;border:1px solid #454545;color:#b5b5b5;font-weight:600;font-size:14px;min-height:32px;display:inline-flex;align-items:center;gap:6px;padding:4px 13px}
+.chip b{color:#fff;font-weight:700}
+.gme{color:#fff;min-width:0;max-width:38vw;overflow:hidden;text-overflow:ellipsis;gap:8px;background:#2f2f2f}
+.mdot,.who::before{content:'';width:10px;height:10px;border-radius:50%;background:#b5e8d5;flex:none}
+.gon b{color:inherit}.gon[class] .status{display:inline!important;padding:0;font-size:14px;color:inherit}
+.gon .dot{margin-right:3px}.dot.ok{background:var(--accent);box-shadow:0 0 0 4px rgba(103,205,103,.22)}
+.icon-btn.gset{background:none;border:0;color:#8c8c8c;width:40px;height:40px;margin-right:-6px}.gset .i{width:24px;height:24px;stroke-width:1.7}
+/* Knöpfe und Felder */
+.btn:not(.ghost){color:var(--accent-ink);background:var(--accent)}
+.btn.armed:not(.ghost){background:var(--danger);color:#fff}
+.btn.ghost,.icon-btn,.remote .btn.sm:not(#r-pause),.rbtns .btn.ghost,.rbtns .btn:not(#r-pp):not(#r-start),.rg .btn.ghost{background:#2f2f2f;border:1px solid #454545;color:#eee}
+.btn.ghost:hover,.icon-btn:hover{background:#3a3a3a;border-color:#5a5a5a}
+.icon-btn.on{color:var(--accent)}
+.field,select.field{background:#2f2f2f;border:1.5px solid #4c4c4c;border-radius:16px;color:#fff}
+.field:focus{background:#2f2f2f;border-color:var(--accent)}
+.field::placeholder{color:#949494}
+/* Suchfeld wie auf dem Bild: eine große Pille, Lupe links, runder Knopf rechts */
+.searchrow,.dbrow,.guest .searchrow,.guest .dbrow,.rctl .searchrow,.rctl .dbrow{background:#1f1f1f;padding:16px 16px 14px;margin:-16px -16px 0;border-bottom:1px solid #363636;top:-16px}
+.searchrow .field,.dbrow .field{border-radius:99px;min-height:58px;padding:0 64px 0 52px;font-size:17px!important;background:#2f2f2f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23909090' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20.5 20.5l-4.5-4.5'/%3E%3C/svg%3E") 18px center/21px no-repeat}
+.searchrow .btn,.dbrow .btn,.searchrow .btn:hover,.dbrow .btn:hover{position:absolute;right:29px;top:calc(50% + 1px);transform:translateY(-50%);width:36px;height:36px;padding:0;border-radius:50%;background:#3d3d3d;border:1px solid #585858;color:#d0d0d0}
+.searchrow .btn .i,.dbrow .btn .i{display:none}
+.searchrow .btn::before,.dbrow .btn::before{content:'';width:17px;height:17px;background:currentColor;-webkit-mask:var(--arr) center/contain no-repeat;mask:var(--arr) center/contain no-repeat;--arr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16M13 5l7 7-7 7'/%3E%3C/svg%3E")}
+:is(.searchrow,.dbrow):focus-within .btn{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tips{left:16px;right:16px;border-color:#4c4c4c;border-radius:18px;box-shadow:0 14px 30px rgba(0,0,0,.5)}.tips,.tips button{background:#2d2d2d}
+/* KaraPro / YouTube */
+.pane .srcsw{margin:6px 0 0;gap:8px}
+.srcsw button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;border-radius:12px;background:#282828;border:1px solid #3d3d3d;color:#a6a6a6;font-size:15.5px;font-weight:600}
+.srcsw button .i{width:17px;height:17px}.srcsw [data-s=search] .i{fill:currentColor;stroke:none}
+.srcsw button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#0b140b}
+.qsw button{border-radius:99px;min-height:38px}
+/* Lieder: Linie zwischen den Zeilen, runder Plus-Knopf rechts */
+.song,.song:hover{border:0;border-bottom:1px solid #303030;border-radius:0;padding:14px 0;background:none}
+.song img{border-radius:10px}
+.song .m b{font-weight:600;font-size:16px;line-height:1.3;letter-spacing:-.005em}
+.song .m span{color:#8f8f8f;font-size:13.5px}
+.song .m .singer,.qwhen{color:var(--gt)!important;font-weight:600}
+.ctl .song:not(.q){grid-template-columns:92px minmax(0,1fr) auto 42px;grid-template-areas:"i t t s" "i n h s";gap:3px 13px}
+.ctl .song:not(.q) .m{display:contents}.ctl .song:not(.q) img{grid-area:i;width:92px;align-self:center}
+.ctl .song:not(.q) .m b{grid-area:t;align-self:end}.ctl .song:not(.q) .m span{grid-area:n;align-self:center}
+.ctl .song:not(.q) .a{display:contents}
+.song .a [data-a=sing],.song .a [data-a=sing]:hover{grid-area:s;align-self:center;width:42px;height:42px;min-height:0!important;padding:0;gap:0;border-radius:50%;font-size:0;background:#2f2f2f;border:1px solid #4a4a4a;color:#b9b9b9}
+.song .a [data-a=sing] .i{width:20px;height:20px}
+@media (hover:hover){.song .a [data-a=sing]:hover{background:var(--accent);border-color:var(--accent);color:#0b140b}}
+.song .a [data-a=sing]:active{background:var(--accent);color:#0b140b}
+.song:not(.q) .a [data-a=pl]{grid-area:h;width:34px;height:34px;background:none;border:0;color:#8f8f8f}
+.song:not(.q) .a [data-a=pl].on{color:var(--accent)}.song:not(.q) .a [data-a=pl].on .i{fill:currentColor}
+.pos{color:#7d7d7d;font-weight:700;font-size:15px}
+.song.q:nth-child(-n+4 of .song) .pos{color:var(--gt)}
+.song.now,.song.now:hover{background:var(--tint);border:1px solid #3f6b43;border-radius:18px;padding:14px;margin:4px 0 8px}
+/* leere Listen */
+.empty{padding:44px 16px 20px}.empty b{color:#c4c4c4;font-weight:600;font-size:18px;margin-bottom:6px}.empty{color:#8f8f8f;font-size:15.5px}
+.eic{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;margin:0 auto 24px;background:#282828;border:1px solid #3d3d3d;color:#666}.eic .i{width:34px;height:34px;stroke-width:1.7}
+.golink{display:flex;align-items:center;gap:9px;margin:6px auto 0;padding:12px 18px;color:var(--gt);font-weight:600;font-size:15.5px}
+/* Warteschlange am Handy: wer im Raum ist, große Überschrift */
+.whos{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:none;margin:-16px -16px 0;padding:12px 16px;border-bottom:1px solid #363636}
+.who{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:32px;padding:4px 13px;border-radius:99px;background:#282828;border:1px solid #404040;color:#b5b5b5;font-weight:600;font-size:14px}
+.who::before{background:hsl(var(--h) 45% 78%)}.who.me{color:var(--gt)}.who.me::before{background:#b5e8d5}
+.qh{font-weight:800;font-size:31px;line-height:1.15;letter-spacing:-.035em;margin:8px 0 2px}
+.guest .status{color:#a6a6a6}
+/* Reiter: Zeichen, Großbuchstaben, nur Farbe statt Fläche */
+.ctl .tabs,.guest .tabs{background:none;border:0;border-radius:0;box-shadow:none;margin:0;padding:8px 8px 6px;gap:0;position:relative;flex:none}
+.ctl .tabs::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--edge)}
+.ctl .tabs .tab{flex:1 1 0;flex-direction:column;gap:5px;min-height:54px;padding:4px;background:none!important;color:#7d7d7d!important;font-size:11.5px!important;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.ctl .tabs .tab[aria-selected=true]{color:var(--gt)!important}
+.ctl .tab::before{content:'';width:25px;height:25px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.ctl .tab[data-t=search]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='M21 21l-4.3-4.3'/%3E%3C/svg%3E")}
+.ctl .tab[data-t=queue]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M8 5.5h13M8 12h13M8 18.5h13M3 5.5h.01M3 12h.01M3 18.5h.01'/%3E%3C/svg%3E")}
+.ctl .tab[data-t=pl]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 20.800S2.5 15.3 2.5 8.900A5.1 5.1 0 0 1 12 6.300a5.1 5.1 0 0 1 9.5 2.600c0 6.4-9.5 11.9-9.5 11.900z'/%3E%3C/svg%3E")}
+.ctl .tab[data-t=people]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='4'/%3E%3Cpath d='M2 20.5c0-4 3-6.5 7-6.5s7 2.5 7 6.5M16 4.300a4 4 0 0 1 0 7.400M18.5 14.600c2.2.8 3.5 2.9 3.5 5.9'/%3E%3C/svg%3E")}
+.ctl .tabs .tab .badge,.guest .tabs .tab .badge{top:0;right:calc(50% - 25px);background:var(--accent)!important;color:#0b140b!important;min-width:17px;line-height:17px;font-size:10.5px;letter-spacing:0}
+.guest #remote,.guest #remote.nx{background:#282828;border:1px solid #3d3d3d;margin:12px 16px 0}.guest #remote.nx{background:var(--tint);border-color:#3f6b43}
+.guest #remote .btn.sm:not(#r-pause){background:#353535}
+.guest #remote .btn.sm.armed{background:var(--danger)}
+@media (max-width:900px){
+  .guest .ctl{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .guest .tabs{position:absolute;left:0;right:0;bottom:0;height:calc(76px + env(safe-area-inset-bottom));padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:#1f1f1f}
+  .guest .tabs::after{bottom:auto;top:0}
+}
+@media (max-width:900px) and (max-height:480px){.guest .ctl{padding-bottom:calc(50px + env(safe-area-inset-bottom))}.guest .tabs{height:calc(50px + env(safe-area-inset-bottom));padding-block:2px env(safe-area-inset-bottom)}.guest .tabs .tab{min-height:0}.guest .tab::before{width:19px;height:19px}}
+@media (max-width:374px){.logo-t{font-size:19px}.ghead{gap:6px;padding-inline:12px}.chip{padding-inline:10px}}
+@media (max-width:359px){.ghead .logo-t{display:inline}.gme{max-width:28vw}}
+/* Fenster */
+.card{background:#262626;border:1px solid #3d3d3d}
+dialog,dialog.pick{background:#242424;border:1px solid #454545}
+dialog .field,dialog select,dialog .btn.ghost{background:#2f2f2f!important;border:1px solid #4c4c4c!important}
+dialog .btn.ghost:hover{background:#3a3a3a!important}
+dialog.pick::backdrop,.pk-dim,dialog::backdrop{background:rgba(10,10,10,.7)}
+.pk-o{background:#2d2d2d;border:1px solid #454545}.pk-o.end{background:var(--tint);border-color:var(--accent)}
+.sgrp{border-color:#454545;background:#282828}.sgsave{background:#242424}
+.langov{background:rgba(20,20,20,.94)}.langchip.fab{background:#2f2f2f}
+.orow{display:flex;gap:10px;align-items:stretch}.orow .btn{flex:1;text-decoration:none}.orow .chip{padding-inline:20px;min-height:44px}
+/* Laptop und TV-Box */
+.stage{border:1px solid #383838;border-radius:22px}
+.stage.idle,.stage.countdown{background:transparent}
+.overlay{background:var(--glow),#232323}
+.stage:not(.idle):not(.countdown){background:#000}
+.bigcode{font-weight:800;letter-spacing:.01em}
+.steps li::before{background:#2f2f2f;border:1px solid #4a4a4a;color:var(--gt)}
+.g-names span{background:#2f2f2f;border:1px solid #454545}
+.nowbar{background:#282828;border:1px solid #383838}.nowbar .t b{font-weight:700}
+#b-vsave{background:#282828;box-shadow:0 0 10px 10px #282828}
+#b-pp:not(.off){color:var(--accent-ink)}
+.host .ctl{background:#232323;border:1px solid #383838;border-radius:22px}
+.host .searchrow,.host .dbrow{background:#232323}
+.nmenu{background:#2d2d2d;border:1px solid #454545}.nmenu .btn{background:#383838}
+.cdring .cd-bg{stroke:#3a3a3a}
+.unlock{border-radius:99px}
+.qnote,.upcard{background:#282828;border-color:#454545;border-left-color:var(--accent)}
+.notice{background:#33291a;border-color:#6b4a1e}
+.person{border-bottom:1px solid #303030;border-radius:0;padding:12px 0}.person .pav{background:#2f2f2f;border:1px solid #454545;color:var(--gt)}
+.rcard{background:#262626;border:1px solid #383838;border-radius:22px}
+.rctl .ctl{background:#232323;border:1px solid #383838;border-radius:22px;overflow:hidden}
+.rctl .searchrow,.rctl .dbrow{background:#232323}
+.rg{background:#2d2d2d;border:1px solid #404040}
+.adm-res{background:var(--tint)}
+.guest #pl>.sect:first-child{display:none}.guest [data-p=pl]>.sect{margin:0}
+#toast{background:#f2f2f2;color:#1f1f1f;max-width:88vw;text-align:center}
+.guest .ctl{min-height:0;height:auto}
 </style>
 </head>
 <body>
@@ -1024,6 +1160,8 @@ const ID_RE = /^[\w-]{11}$/;
 // Zwei Leute am selben Handy (verschiedene Namen) zählen als zwei Personen: Kennung = Handy + Name
 const nameTag = n => { let h = 2166136261; for (const c of String(n || '').trim().toLowerCase()) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return '~' + h.toString(36); };
 const I = {
+  db:'<ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/>',
+  note:'<circle cx="7" cy="18" r="3"/><circle cx="17.5" cy="16" r="3"/><path d="M10 18V6l10.5-2v12"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', heart:'<path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>',
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', skip:'<path d="M5 5l10 7-10 7zM19 5v14"/>',
   play:'<path d="M7 4l13 8-13 8z"/>', pause:'<path d="M7 5v14M17 5v14"/>', full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
@@ -2058,9 +2196,9 @@ function createController(api, { isHost, people = false }) {
       <button class="tab" role="tab" data-a="tab" data-t="search" aria-selected="true">Suche</button>
       <button class="tab" role="tab" data-a="tab" data-t="queue" aria-selected="false">Warteschlange<span class="badge" hidden>0</span></button>
       ${people ? '<button class="tab" role="tab" data-a="tab" data-t="people" aria-selected="false">Gäste<span class="badge pbadge" hidden>0</span></button>'
-        : '<button class="tab" role="tab" data-a="tab" data-t="join" aria-selected="false">Beitreten</button>'}
+        : '<button class="tab" role="tab" data-a="tab" data-t="pl" aria-selected="false">Playlist</button>'}
     </nav>
-    <div class="srcsw" role="group" aria-label="Wo suchen?"><button type="button" data-a="src" data-s="db" aria-pressed="true">KaraPro Datenbank</button><button type="button" data-a="src" data-s="search" aria-pressed="false">YouTube</button><button type="button" data-a="src" data-s="pl" aria-pressed="false">Meine Playlist</button></div>
+    <div class="srcsw" role="group" aria-label="Wo suchen?"><button type="button" data-a="src" data-s="db" aria-pressed="true">${ico('db')}<span>KaraPro</span></button><button type="button" data-a="src" data-s="search" aria-pressed="false">${ico('play')}<span>YouTube</span></button>${people ? `<button type="button" data-a="src" data-s="pl" aria-pressed="false">${ico('heart')}<span>Playlist</span></button>` : ''}</div>
     <div class="pane" data-p="search">
       <form class="searchrow" autocomplete="off">
         <input class="field" type="search" placeholder="Auf YouTube suchen …" aria-label="Auf YouTube suchen" enterkeyhint="search"${!smart ? '' : ' autocorrect="off" autocapitalize="off" spellcheck="false"'}>
@@ -2069,8 +2207,8 @@ function createController(api, { isHost, people = false }) {
       <div class="notice" id="notice" hidden></div>
       <div class="list" id="results"></div>
     </div>
-    <div class="pane" data-p="queue">${isHost ? '' : '<div class="srcsw qsw" role="group" aria-label="Welche Lieder zeigen?"><button type="button" data-a="qv" data-v="all" aria-pressed="true">Alle Lieder</button><button type="button" data-a="qv" data-v="mine" aria-pressed="false">Meine Lieder</button></div>'}<div class="list" id="queue"></div></div>
-    <div class="pane" data-p="pl"><div class="list" id="pl"></div></div>
+    <div class="pane" data-p="queue">${isHost ? '' : '<div class="whos" id="whos" data-notr hidden></div><h2 class="qh">Warteschlange</h2><div class="srcsw qsw" role="group" aria-label="Welche Lieder zeigen?"><button type="button" data-a="qv" data-v="all" aria-pressed="true">Alle Lieder</button><button type="button" data-a="qv" data-v="mine" aria-pressed="false">Meine Lieder</button></div>'}<div class="list" id="queue"></div></div>
+    <div class="pane" data-p="pl">${people ? '' : '<div class="sect">Meine Playlist</div>'}<div class="list" id="pl"></div></div>
     <div class="pane on" data-p="db">
       <form class="dbrow" id="db-form" autocomplete="off">
         <input class="field" type="search" placeholder="In der Datenbank suchen …" aria-label="In der Datenbank suchen" enterkeyhint="search" autocorrect="off" autocapitalize="off" spellcheck="false">
@@ -2290,8 +2428,8 @@ function createController(api, { isHost, people = false }) {
     h += q.map((x, i) => only && !own(x) ? '' : `<div class="song q${isHost && HOST_MOVE ? ' drag' : ''}"${isHost && HOST_MOVE ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos"${isHost && HOST_MOVE ? ' title="Zum Verschieben ziehen"' : ''}>${i + 1}</span><img loading="lazy" alt="" draggable="false" src="${thumb(x.video.id)}"><div class="m"><b title="${esc(x.video.title)}">${esc(listTitle(x.video.title))}</b>${only ? `<span class="qwhen">${!i ? 'Du bist als Nächstes dran' : `Platz ${i + 1}` + (state.started ? `, in etwa ${mins(i)} Minuten` : '')}</span>` : `<span class="singer">${esc(x.singer)}</span>`}</div>
       <div class="a">${canTop(x) && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button>` : ''}${canMove(x) && i > (canTop(x) ? 0 : mine) ? `<button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${canMove(x) && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${mayDel(x) ? rmArm === x.qid ? `<button class="btn sm armed" type="button" data-a="rm" data-qid="${x.qid}">Wirklich?</button>` : `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : `<button class="icon-btn sm off" type="button" disabled data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>`}</div></div>`).join('');
     if (isHost && HOST_MOVE && q.length > 1) h += `<p class="qhint">Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.</p>`;
-    if (only && !h) h = '<div class="empty"><b>Du hast noch kein Lied in der Warteschlange</b>Such dir ein Lied aus und tippe auf „Singen“.</div><button class="btn ghost" type="button" data-a="tab" data-t="search" style="margin:0 auto">Lied aussuchen</button>';
-    else if (!cur && !q.length) h = `<div class="empty"><b>Noch niemand dran</b>Such dir einen Song aus, du kannst gleich loslegen.</div>`;
+    if (only && !h) h = '<div class="empty"><b>Du hast noch kein Lied in der Warteschlange</b>Such dir ein Lied aus und tippe auf das Plus.</div><button class="btn ghost" type="button" data-a="tab" data-t="search" style="margin:0 auto">Lied aussuchen</button>';
+    else if (!cur && !q.length) h = `<div class="empty"><span class="eic">${ico('note')}</span><b>Noch niemand dran</b>Such dir einen Song aus, du kannst gleich loslegen.</div>${isHost ? '' : `<button class="golink" type="button" data-a="tab" data-t="search">${ico('search')}<span>Lied suchen</span></button>`}`;
     // Nur bei Änderungen neu aufbauen: sonst verschwindet ein Knopf genau unter dem Finger (Countdown, Herzschlag) und der Tipp geht verloren
     if (h !== queueH) { queueH = h; el.innerHTML = h; }
     const nl = $('.nowl', el); if (nl && nl.dataset.t !== label) { nl.dataset.t = label; nl.textContent = label; }
@@ -2311,15 +2449,26 @@ function createController(api, { isHost, people = false }) {
       <p class="muted" style="font-size:13px">Oder <b>vnhngy.github.io/karaoke/?j=1</b> öffnen und den Code eingeben.</p>${api.rename ? `<button class="btn ghost" type="button" id="jp-name">Name ändern (${esc(me.name)})</button>` : ''}`;
     if (api.rename) $('#jp-name', jp).onclick = api.rename;
   };
+  // Umschalter KaraPro/YouTube steht unter dem Suchfeld der offenen Seite. Beim Umhängen bleibt der gewählte Knopf ausgewählt (Fernbedienung der TV-Box)
+  const placeSw = t => {
+    const sw = $('.srcsw:not(.qsw)', root), pane = $(`.pane[data-p=${t}]`, root), f = $('form', pane), act = document.activeElement;
+    if (sw.parentNode === pane) return;
+    f ? f.after(sw) : pane.prepend(sw);
+    if (sw.contains(act)) act.focus({ preventScroll: true });
+  };
   const showTab = t => {
     if (t === 'join' || t === 'people') renderJoinPane();
-    const find = t === 'db' || t === 'search' || t === 'pl'; if (find) src = t; if (find && t !== 'pl') { carry(lastQ, t); lastQ = t; }
-    $('.srcsw', root).hidden = !find; root.querySelectorAll('[data-a=src]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === t));
+    const find = t === 'db' || t === 'search' || (t === 'pl' && people); if (find) src = t; if (find && t !== 'pl') { carry(lastQ, t); lastQ = t; }
+    $('.srcsw:not(.qsw)', root).hidden = !find; root.querySelectorAll('[data-a=src]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === t));
     db.on = t === 'db';
-    root.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === (find ? 'search' : t)));
+    if (find) placeSw(t);
+    const tabOf = t === 'pl' && !people ? 'pl' : find ? 'search' : t;
+    root.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tabOf));
     root.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.p === t));
     if (db.on) openDb();
   };
+
+  placeSw('db');
 
   /* Host: Songs in der Warteschlange per Ziehen umsortieren */
   let dragging = null, pendingState = null;
@@ -2573,7 +2722,13 @@ function createController(api, { isHost, people = false }) {
     if (pplKick !== uid || Date.now() > pplKickT) { pplKick = uid; pplKickT = Date.now() + 4000; renderPeople(); setTimeout(() => { if (pplKick === uid && Date.now() > pplKickT) { pplKick = ''; renderPeople(); } }, 4100); return; }
     pplKick = ''; api.kick(uid); toast('Gast entfernt');
   });
-  function applyState(s) { if (dragging) { pendingState = s; return; } state = s; gAt = Date.now(); renderQueue(); renderJoinPane(); updateRemote(); if (db.on) dbState(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }
+  function drawWhos() {
+    const el = $('#whos', root); if (!el || !Array.isArray(state.nm)) return;
+    const l = [me.name, ...state.nm.map(x => String(x).slice(0, 20)).filter(x => x !== me.name)], k = l.join('\n') + LANG; if (el.dataset.k === k) return;
+    el.dataset.k = k; el.hidden = false;
+    el.innerHTML = l.map((x, i) => `<span class="who${i ? '' : ' me'}" style="--h:${[...x].reduce((a, c) => (a * 31 + c.codePointAt(0)) % 360, 7)}">${esc(x)}${i ? '' : ' (' + esc(tr('Du')) + ')'}</span>`).join('');
+  }
+  function applyState(s) { if (dragging) { pendingState = s; return; } state = s; drawWhos(); gAt = Date.now(); renderQueue(); renderJoinPane(); updateRemote(); if (db.on) dbState(); const nt = root.querySelector('#notice'); if (nt && !isHost) { const bad = s && s.ks === false; nt.hidden = !bad; if (bad) nt.textContent = 'Am Host fehlt der YouTube-Schlüssel: Die Textsuche geht erst nach Eintragen in den Host-Einstellungen. Einen YouTube-Link kannst du schon einfügen.'; } }
   return { el: root, codeChanged() { if ($('#joinpane', root).closest('.pane').classList.contains('on')) renderJoinPane(); }, sung(l) { l.map(cleanVideo).filter(Boolean).forEach(pushHist); }, badVideo(t) { badSong = String(t).slice(0, 140); updateRemote(); }, setPeople(list) { const k = JSON.stringify(list); if (k === JSON.stringify(ppl)) return; ppl = list; renderPeople(); }, update(s) { if (holdT) holdS = s; else applyState(s); }, showTab };
 }
 
@@ -3004,7 +3159,7 @@ function startHost() {
   }
 
   function snapshot() {
-    return { jc, hb: HB, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, gpause: PAUSE, gseek: GUEST_SEEK, pos: playPos(), vs: canSaveVol(), stk: stuck(), many: 1, away: 1, qv, pick: 1, nxb: Object.keys(H.nxw).filter(u => nxWaits(H.nxw, H.queue, u)), cat: [...catCount(), CAT.busy ? 1 : 0, CAT.load], kp: CAT.kp, pop: Object.values(H.pop).filter(x => shortBook.get(x.v.id) !== 1).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
+    return { jc, hb: HB, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, nm: [...new Map([...users.values()].map(u => [u.uid || u.name, u.name])).values()].slice(0, 30), ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, gpause: PAUSE, gseek: GUEST_SEEK, pos: playPos(), vs: canSaveVol(), stk: stuck(), many: 1, away: 1, qv, pick: 1, nxb: Object.keys(H.nxw).filter(u => nxWaits(H.nxw, H.queue, u)), cat: [...catCount(), CAT.busy ? 1 : 0, CAT.load], kp: CAT.kp, pop: Object.values(H.pop).filter(x => shortBook.get(x.v.id) !== 1).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
   }
   /* Tablet-Fernbedienung: meldet sich mit dem KaraPro-Schlüssel an, danach darf sie alles steuern */
   function adminHello(from) {
@@ -3911,15 +4066,14 @@ function renderGuest(code, jc) {
   if (!GID) { makeIdentity(localStorage, 'kc_gid').then(id => { GID = id; me.nid = id.uid + nameTag(me.name); clientId = id.uid + '.' + rid(); renderGuest(code, jc); }, () => { $('#app').innerHTML = '<div class="center"><div class="card"><h1 class="display">Browser zu alt</h1><p class="muted">Bitte aktualisiere deinen Browser (Safari oder Chrome) und versuch es nochmal.</p></div></div>'; }); return; }
   // Veraltete Seite (z. B. alter Safari-Tab): beim Zurückkehren neu laden, dann greift auch die Namensabfrage
   watchVersion(freshReload);
-  $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><button class="chip" id="gcode" aria-label="Raumcode zeigen">Raum <b>${esc(jc || '······')}</b> ▾</button><span class="spacer"></span><span class="status" id="gs">Verbinde …</span><span class="dot" id="gd"></span><span id="langslot"></span><a class="icon-btn" href="${esc(location.pathname)}?j=1" aria-label="Raum verlassen">✕</a></header><div class="notice" id="gconn" hidden style="margin:8px 12px 0"></div></div>`;
-  $('#langslot')?.replaceWith(langButton());
+  $('#app').innerHTML = `<div class="guest"><header class="ghead"><span class="logo" role="img" aria-label="KaraPro">${LOGO}</span><button class="chip gme" id="gme" type="button" aria-label="Raum und Einstellungen" data-notr><i class="mdot"></i>${esc(me.name)}</button><span class="spacer"></span><button class="chip gon" id="gcode" type="button" aria-label="Raumcode zeigen"><span class="dot" id="gd"></span><b id="gn" data-notr hidden></b><span class="status" id="gs">Verbinde …</span></button><button class="icon-btn gset" id="gset" type="button" aria-label="Raum und Einstellungen">${ico('gear')}</button></header><div class="notice" id="gconn" hidden style="margin:8px 12px 0"></div></div>`;
   // Neuer Beitritts-Code vom Host: nur die Anzeige (und die Adresse zum Neuladen) ändert sich, der Raum bleibt
   const setJc = c => {
     if (!/^[A-Z0-9]{6}$/.test(String(c || ''))) return;
     const fresh = c !== jc; jc = c; rememberRoom(c, code); LS.set('kc_last_room', c);
     try { history.replaceState(null, '', location.pathname + '?r=' + c); } catch {}
     if (!fresh) return;
-    $('#gcode b').textContent = c; ctl.codeChanged();
+    ctl.codeChanged();
     if (document.getElementById('gcode-ov')) { document.getElementById('gcode-ov').remove(); $('#gcode').onclick(); }
   };
   // Gerade umbenannt: der Bühne den alten Namen mitschicken, bis sie es bestätigt
@@ -3927,15 +4081,16 @@ function renderGuest(code, jc) {
   let jcSeen = '';
   if (jc) LS.set('kc_last_room', jc);
   const rename = () => { SS.set('kc_ren', JSON.stringify({ room: code, name: ren || me.name, fav: me.name })); me.name = ''; LS.set('kc_name', ''); location.href = '?r=' + jc; };
+  $('#gme').onclick = $('#gset').onclick = () => $('#gcode').onclick();
   $('#gcode').onclick = () => {
     if (!jc) return;
     const url = joinUrl(jc);
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const ov = document.createElement('div'); ov.id = 'gcode-ov';
     ov.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.8);display:flex;overflow-y:auto;padding:20px';
-    ov.innerHTML = `<div class="card" style="text-align:center;gap:14px;max-width:340px;width:100%;margin:auto"><p class="muted">Raumcode</p><div style="font:800 36px/1 var(--code);letter-spacing:.06em;white-space:nowrap">${esc(jc)}</div><img alt="QR-Code" style="width:200px;height:200px;margin:auto;background:#fff;padding:8px;border-radius:12px" src="${qr.createDataURL(6, 0)}"><button class="btn" id="o-share">Teilen</button><button class="btn ghost" id="o-copy">Code kopieren</button><button class="btn ghost" id="o-name">Name ändern (${esc(me.name)})</button><button class="btn ghost" id="o-close">Schließen</button></div>`;
+    ov.innerHTML = `<div class="card" style="text-align:center;gap:14px;max-width:340px;width:100%;margin:auto"><p class="muted">Raumcode</p><div style="font:800 36px/1 var(--code);letter-spacing:.06em;white-space:nowrap">${esc(jc)}</div><img alt="QR-Code" style="width:200px;height:200px;margin:auto;background:#fff;padding:8px;border-radius:12px" src="${qr.createDataURL(6, 0)}"><button class="btn" id="o-share">Teilen</button><button class="btn ghost" id="o-copy">Code kopieren</button><button class="btn ghost" id="o-name">Name ändern (${esc(me.name)})</button><div class="orow"><span id="o-lang"></span><a class="btn ghost" id="o-leave" href="${esc(location.pathname)}?j=1">Raum verlassen</a></div><button class="btn ghost" id="o-close">Schließen</button></div>`;
     document.body.appendChild(ov);
-    ov.querySelector('#o-close').onclick = () => ov.remove();
+    ov.querySelector('#o-lang').replaceWith(langButton()); ov.querySelector('#o-close').onclick = () => ov.remove();
     ov.querySelector('#o-name').onclick = () => { ov.remove(); rename(); };
     ov.onclick = e => { if (e.target === ov) ov.remove(); };
     ov.querySelector('#o-copy').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(jc) : Promise.reject()).then(() => toast('Code kopiert.'), () => toast('Kopieren nicht möglich.')); };
@@ -4045,10 +4200,11 @@ function renderGuest(code, jc) {
     if (gc) {
       const bad = !ok && subscribed && Date.now() - since > 8000;
       gc.hidden = !bad;
-      if (bad && !gc.firstChild) { gc.innerHTML = 'Keine Verbindung zum Raum. Läuft KaraPro am Bildschirm noch? Sonst tipp oben auf ✕ und gib den Code ein, der dort steht. <button class="btn ghost" id="gretry" style="margin-top:8px;padding:8px 14px">Erneut verbinden</button>'; gc.querySelector('#gretry').onclick = () => { tries = 0; hello(); toast('Verbinde …'); }; }
+      if (bad && !gc.firstChild) { gc.innerHTML = 'Keine Verbindung zum Raum. Läuft KaraPro am Bildschirm noch? Sonst tipp oben auf das Zahnrad, dann „Raum verlassen“, und gib den Code ein, der dort steht. <button class="btn ghost" id="gretry" style="margin-top:8px;padding:8px 14px">Erneut verbinden</button>'; gc.querySelector('#gretry').onclick = () => { tries = 0; hello(); toast('Verbinde …'); }; }
       if (!bad) gc.textContent = '';
     }
-    $('#gs').textContent = ok ? 'Verbunden' : !subscribed ? 'Verbinde …' : Date.now() - since > 12000 ? 'Raum nicht gefunden' : 'Suche Raum …';
+    { const n = $('#gn'), c = Math.max(1, +lastS?.n || 1); n.hidden = !ok; if (n.textContent !== String(c)) n.textContent = c; }
+    $('#gs').textContent = ok ? 'online' : !subscribed ? 'Verbinde …' : Date.now() - since > 12000 ? 'Raum nicht gefunden' : 'Suche Raum …';
     if (ok) since = Date.now();
   }, 1000);
 }
@@ -4356,8 +4512,8 @@ Object.assign(I18N.en, {"Dein Song lässt sich nicht abspielen. Bitte such eine 
 Object.assign(I18N.vi, {"Dein Song lässt sich nicht abspielen. Bitte such eine andere Version.": "Không phát được bài của bạn. Hãy chọn phiên bản khác.", "Dieses Video lässt sich nicht abspielen. Bitte such eine andere Version.": "Không phát được video này. Hãy chọn phiên bản khác.", "Lässt sich nicht abspielen:": "Không phát được:", "Bitte such eine andere Version.": "Hãy chọn phiên bản khác."});
 Object.assign(I18N.en, {"Wie am Fernseher": "Same as TV", "Am Laptop abspielen": "Play on laptop", "Nochmal klicken: Laptop bekommt eigenen Raumcode": "Click again: laptop gets its own room code", "TV-Box ist an. Nach diesem Song geht es dort weiter.": "TV box is on. It continues there after this song.", "Fernbedienung verbunden": "Remote connected"});
 Object.assign(I18N.vi, {"Wie am Fernseher": "Giống TV", "Am Laptop abspielen": "Phát trên laptop", "Nochmal klicken: Laptop bekommt eigenen Raumcode": "Nhấn lần nữa: laptop sẽ có mã phòng riêng", "TV-Box ist an. Nach diesem Song geht es dort weiter.": "TV box đã bật. Sau bài này sẽ tiếp tục ở đó.", "Fernbedienung verbunden": "Đã kết nối điều khiển"});
-Object.assign(I18N.en, {"Prüfe Code …": "Checking code …", "Dieser Code gilt nicht mehr. Auf dem Bildschirm steht der neue.": "This code has expired. The new one is on the screen.", "Diesen Code gibt es nicht. Schau nochmal auf den Bildschirm.": "This code doesn't exist. Check the screen again.", "Keine Verbindung zum Raum. Läuft KaraPro am Bildschirm noch? Sonst tipp oben auf ✕ und gib den Code ein, der dort steht.": "No connection to the room. Is KaraPro still running on the screen? If not, tap ✕ above and enter the code shown there."});
-Object.assign(I18N.vi, {"Prüfe Code …": "Đang kiểm tra mã …", "Dieser Code gilt nicht mehr. Auf dem Bildschirm steht der neue.": "Mã này đã hết hạn. Mã mới đang hiện trên màn hình.", "Diesen Code gibt es nicht. Schau nochmal auf den Bildschirm.": "Không có mã này. Hãy xem lại trên màn hình.", "Keine Verbindung zum Raum. Läuft KaraPro am Bildschirm noch? Sonst tipp oben auf ✕ und gib den Code ein, der dort steht.": "Mất kết nối với phòng. KaraPro trên màn hình còn chạy không? Nếu không, nhấn ✕ ở trên và nhập mã đang hiện ở đó."});
+Object.assign(I18N.en, {"Prüfe Code …": "Checking code …", "Dieser Code gilt nicht mehr. Auf dem Bildschirm steht der neue.": "This code has expired. The new one is on the screen.", "Diesen Code gibt es nicht. Schau nochmal auf den Bildschirm.": "This code doesn't exist. Check the screen again.", "Keine Verbindung zum Raum. Läuft KaraPro am Bildschirm noch? Sonst tipp oben auf das Zahnrad, dann „Raum verlassen“, und gib den Code ein, der dort steht.": "No connection to the room. Is KaraPro still running on the screen? If not, tap ✕ above and enter the code shown there."});
+Object.assign(I18N.vi, {"Prüfe Code …": "Đang kiểm tra mã …", "Dieser Code gilt nicht mehr. Auf dem Bildschirm steht der neue.": "Mã này đã hết hạn. Mã mới đang hiện trên màn hình.", "Diesen Code gibt es nicht. Schau nochmal auf den Bildschirm.": "Không có mã này. Hãy xem lại trên màn hình.", "Keine Verbindung zum Raum. Läuft KaraPro am Bildschirm noch? Sonst tipp oben auf das Zahnrad, dann „Raum verlassen“, und gib den Code ein, der dort steht.": "Mất kết nối với phòng. KaraPro trên màn hình còn chạy không? Nếu không, nhấn ✕ ở trên và nhập mã đang hiện ở đó."});
 Object.assign(I18N.en, {"Die Warteschlange ist voll.": "The queue is full.", "Tageslimit erreicht: Treffer aus früheren Suchen.": "Daily limit reached: showing results from earlier searches.", "YouTube antwortet nicht: Treffer aus früheren Suchen.": "YouTube isn't responding: showing results from earlier searches.", "Bitte gib zuerst deinen Namen ein.": "Please enter your name first.", "Dein Schlüssel wurde gesperrt oder ist ungültig.": "Your key was blocked or is invalid.", "KaraPro-Schlüssel": "KaraPro key", "YouTube-API-Schlüssel": "YouTube API key", "QR-Code zum Einrichten": "QR code for setup", "YouTube ist gerade nicht erreichbar. Prüfe das Internet. Die Songs bleiben gespeichert.": "YouTube can't be reached right now. Check the internet. The songs are kept.", "YouTube ist gerade gestört. Die Songs bleiben gespeichert. Drück gleich auf „Weiter singen“.": "YouTube is having problems right now. The songs are kept. Press “Continue singing” in a moment."});
 Object.assign(I18N.vi, {"Die Warteschlange ist voll.": "Hàng chờ đã đầy.", "Tageslimit erreicht: Treffer aus früheren Suchen.": "Đã hết giới hạn hôm nay: hiển thị kết quả tìm trước đây.", "YouTube antwortet nicht: Treffer aus früheren Suchen.": "YouTube không phản hồi: hiển thị kết quả tìm trước đây.", "Bitte gib zuerst deinen Namen ein.": "Hãy nhập tên của bạn trước.", "Dein Schlüssel wurde gesperrt oder ist ungültig.": "Khóa của bạn đã bị chặn hoặc không hợp lệ.", "KaraPro-Schlüssel": "Khóa KaraPro", "YouTube-API-Schlüssel": "Khóa API YouTube", "QR-Code zum Einrichten": "Mã QR để cài đặt", "YouTube ist gerade nicht erreichbar. Prüfe das Internet. Die Songs bleiben gespeichert.": "Hiện không kết nối được YouTube. Hãy kiểm tra mạng. Các bài hát vẫn được giữ.", "YouTube ist gerade gestört. Die Songs bleiben gespeichert. Drück gleich auf „Weiter singen“.": "YouTube đang gặp sự cố. Các bài hát vẫn được giữ. Lát nữa hãy nhấn “Hát tiếp”."});
 I18N_RX.push([/^Eigene Liederliste: (\d+) Lieder aus (\d+) Kanälen\. Suchen darin kosten nichts\.$/, { en: 'Own song list: $1 songs from $2 channels. Searching it is free.', vi: 'Danh sách riêng: $1 bài từ $2 kênh. Tìm trong đó không tốn lượt.' }]);
@@ -4369,8 +4525,8 @@ Object.assign(I18N.en, {"Gerade nicht verbunden": "Not connected right now", "Da
 Object.assign(I18N.vi, {"Gerade nicht verbunden": "Hiện không kết nối", "Das Video wird noch geladen …": "Video đang tải …", "Das Video startet nicht. Ihr könnt es jetzt überspringen.": "Video không chạy. Bây giờ có thể bỏ qua."});
 I18N_RX.push([/^(\d+) Lieder\. Suchen kostet hier nichts\.$/, { en: '$1 songs. Searching here is free.', vi: '$1 bài. Tìm ở đây không tốn lượt.' }]);
 I18N_RX.push([/^Excel-Datei mit (\d+) Liedern ist fertig\.$/, { en: 'Excel file with $1 songs is ready.', vi: 'File Excel với $1 bài đã xong.' }], [/^Excel-Datei wird erstellt … (\d+) %$/, { en: 'Creating Excel file … $1 %', vi: 'Đang tạo file Excel … $1 %' }], [/^Excel-Datei mit (\d+) Liedern gespeichert\. Sie liegt bei deinen Downloads\.$/, { en: 'Excel file with $1 songs saved. It is in your downloads.', vi: 'Đã lưu file Excel với $1 bài. File nằm trong mục Tải xuống.' }]);
-Object.assign(I18N.en, {"Welche Lieder zeigen?": "Which songs to show?", "Alle Lieder": "All songs", "Meine Lieder": "My songs", "Du bist als Nächstes dran": "You're up next", "Du hast noch kein Lied in der Warteschlange": "You have no song in the queue yet", "Such dir ein Lied aus und tippe auf „Singen“.": "Pick a song and tap “Sing”.", "Lied aussuchen": "Pick a song", "Neues Handy": "New phone", "Vom alten Handy holen": "Get from old phone", "Titel wird geladen …": "Loading title …", "Bei YouTube nicht gefunden": "Not found on YouTube", "Dieses Lied gibt es bei YouTube nicht mehr.": "This song is no longer on YouTube.", "Der Titel wird noch geladen. Versuch es gleich nochmal.": "The title is still loading. Try again in a moment.", "Diese Favoriten hast du schon alle.": "You already have all of these favorites.", "1 Favorit übernommen": "1 favorite added", "1 Favorit ist da. Er wartet im Raum unter „Meine Playlist“.": "1 favorite is here. You'll find it in the room under “My playlist”.", "Favoriten mitnehmen": "Take your favorites with you", "Scanne diesen Code mit der Kamera vom neuen Handy.": "Scan this code with the new phone's camera.", "QR-Code mit deinen Favoriten": "QR code with your favorites", "Nächster Code": "Next code", "Für die weiteren Codes am neuen Handy: „Meine Playlist“, „Neues Handy“, „Vom alten Handy holen“.": "For the other codes on the new phone: “My playlist”, “New phone”, “Get from old phone”.", "Lieber als Link schicken": "Send as a link instead", "Auf diesem Handy bleiben deine Favoriten auch.": "Your favorites also stay on this phone.", "Am alten Handy: „Meine Playlist“, dann „Neues Handy“. Halte die Kamera auf den Code dort.": "On the old phone: “My playlist”, then “New phone”. Point the camera at the code there.", "Das ist kein Favoriten-Code.": "This is not a favorites code.", "Kamera nicht verfügbar. Schick die Favoriten vom alten Handy als Link.": "Camera not available. Send the favorites from the old phone as a link.", "Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder schick die Favoriten als Link.": "Camera access not allowed. Allow the camera in the settings or send the favorites as a link."});
-Object.assign(I18N.vi, {"Welche Lieder zeigen?": "Hiện bài nào?", "Alle Lieder": "Tất cả bài", "Meine Lieder": "Bài của tôi", "Du bist als Nächstes dran": "Tiếp theo là bạn", "Du hast noch kein Lied in der Warteschlange": "Bạn chưa có bài nào trong hàng chờ", "Such dir ein Lied aus und tippe auf „Singen“.": "Chọn một bài rồi nhấn “Hát”.", "Lied aussuchen": "Chọn bài", "Neues Handy": "Điện thoại mới", "Vom alten Handy holen": "Lấy từ điện thoại cũ", "Titel wird geladen …": "Đang tải tên bài …", "Bei YouTube nicht gefunden": "Không tìm thấy trên YouTube", "Dieses Lied gibt es bei YouTube nicht mehr.": "Bài này không còn trên YouTube.", "Der Titel wird noch geladen. Versuch es gleich nochmal.": "Tên bài đang tải. Hãy thử lại sau giây lát.", "Diese Favoriten hast du schon alle.": "Bạn đã có tất cả các bài yêu thích này.", "1 Favorit übernommen": "Đã thêm 1 bài yêu thích", "1 Favorit ist da. Er wartet im Raum unter „Meine Playlist“.": "Có 1 bài yêu thích. Bài nằm trong phòng, ở mục “Danh sách của tôi”.", "Favoriten mitnehmen": "Mang theo bài yêu thích", "Scanne diesen Code mit der Kamera vom neuen Handy.": "Quét mã này bằng camera của điện thoại mới.", "QR-Code mit deinen Favoriten": "Mã QR chứa bài yêu thích của bạn", "Nächster Code": "Mã tiếp theo", "Für die weiteren Codes am neuen Handy: „Meine Playlist“, „Neues Handy“, „Vom alten Handy holen“.": "Với các mã còn lại, trên điện thoại mới: “Danh sách của tôi”, “Điện thoại mới”, “Lấy từ điện thoại cũ”.", "Lieber als Link schicken": "Gửi bằng liên kết", "Auf diesem Handy bleiben deine Favoriten auch.": "Bài yêu thích vẫn còn trên điện thoại này.", "Am alten Handy: „Meine Playlist“, dann „Neues Handy“. Halte die Kamera auf den Code dort.": "Trên điện thoại cũ: mở “Danh sách của tôi”, nhấn “Điện thoại mới”. Hướng camera vào mã ở đó.", "Das ist kein Favoriten-Code.": "Đây không phải mã bài yêu thích.", "Kamera nicht verfügbar. Schick die Favoriten vom alten Handy als Link.": "Không dùng được camera. Hãy gửi bài yêu thích từ điện thoại cũ bằng liên kết.", "Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder schick die Favoriten als Link.": "Chưa cho phép dùng camera. Hãy cho phép trong cài đặt hoặc gửi bài yêu thích bằng liên kết."});
+Object.assign(I18N.en, {"Welche Lieder zeigen?": "Which songs to show?", "Alle Lieder": "All songs", "Meine Lieder": "My songs", "Du bist als Nächstes dran": "You're up next", "Du hast noch kein Lied in der Warteschlange": "You have no song in the queue yet", "Such dir ein Lied aus und tippe auf das Plus.": "Pick a song and tap the plus.", "Lied suchen": "Find a song", "Du": "You", "Playlist": "Playlist", "Raum verlassen": "Leave room", "Sprache": "Language", "Raum und Einstellungen": "Room and settings", "Lied aussuchen": "Pick a song", "Neues Handy": "New phone", "Vom alten Handy holen": "Get from old phone", "Titel wird geladen …": "Loading title …", "Bei YouTube nicht gefunden": "Not found on YouTube", "Dieses Lied gibt es bei YouTube nicht mehr.": "This song is no longer on YouTube.", "Der Titel wird noch geladen. Versuch es gleich nochmal.": "The title is still loading. Try again in a moment.", "Diese Favoriten hast du schon alle.": "You already have all of these favorites.", "1 Favorit übernommen": "1 favorite added", "1 Favorit ist da. Er wartet im Raum unter „Meine Playlist“.": "1 favorite is here. You'll find it in the room under “My playlist”.", "Favoriten mitnehmen": "Take your favorites with you", "Scanne diesen Code mit der Kamera vom neuen Handy.": "Scan this code with the new phone's camera.", "QR-Code mit deinen Favoriten": "QR code with your favorites", "Nächster Code": "Next code", "Für die weiteren Codes am neuen Handy: „Meine Playlist“, „Neues Handy“, „Vom alten Handy holen“.": "For the other codes on the new phone: “My playlist”, “New phone”, “Get from old phone”.", "Lieber als Link schicken": "Send as a link instead", "Auf diesem Handy bleiben deine Favoriten auch.": "Your favorites also stay on this phone.", "Am alten Handy: „Meine Playlist“, dann „Neues Handy“. Halte die Kamera auf den Code dort.": "On the old phone: “My playlist”, then “New phone”. Point the camera at the code there.", "Das ist kein Favoriten-Code.": "This is not a favorites code.", "Kamera nicht verfügbar. Schick die Favoriten vom alten Handy als Link.": "Camera not available. Send the favorites from the old phone as a link.", "Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder schick die Favoriten als Link.": "Camera access not allowed. Allow the camera in the settings or send the favorites as a link."});
+Object.assign(I18N.vi, {"Welche Lieder zeigen?": "Hiện bài nào?", "Alle Lieder": "Tất cả bài", "Meine Lieder": "Bài của tôi", "Du bist als Nächstes dran": "Tiếp theo là bạn", "Du hast noch kein Lied in der Warteschlange": "Bạn chưa có bài nào trong hàng chờ", "Such dir ein Lied aus und tippe auf das Plus.": "Chọn một bài rồi nhấn dấu cộng.", "Lied suchen": "Tìm bài hát", "Du": "Bạn", "online": "trực tuyến", "Playlist": "Playlist", "Raum verlassen": "Rời phòng", "Sprache": "Ngôn ngữ", "Raum und Einstellungen": "Phòng và cài đặt", "Lied aussuchen": "Chọn bài", "Neues Handy": "Điện thoại mới", "Vom alten Handy holen": "Lấy từ điện thoại cũ", "Titel wird geladen …": "Đang tải tên bài …", "Bei YouTube nicht gefunden": "Không tìm thấy trên YouTube", "Dieses Lied gibt es bei YouTube nicht mehr.": "Bài này không còn trên YouTube.", "Der Titel wird noch geladen. Versuch es gleich nochmal.": "Tên bài đang tải. Hãy thử lại sau giây lát.", "Diese Favoriten hast du schon alle.": "Bạn đã có tất cả các bài yêu thích này.", "1 Favorit übernommen": "Đã thêm 1 bài yêu thích", "1 Favorit ist da. Er wartet im Raum unter „Meine Playlist“.": "Có 1 bài yêu thích. Bài nằm trong phòng, ở mục “Danh sách của tôi”.", "Favoriten mitnehmen": "Mang theo bài yêu thích", "Scanne diesen Code mit der Kamera vom neuen Handy.": "Quét mã này bằng camera của điện thoại mới.", "QR-Code mit deinen Favoriten": "Mã QR chứa bài yêu thích của bạn", "Nächster Code": "Mã tiếp theo", "Für die weiteren Codes am neuen Handy: „Meine Playlist“, „Neues Handy“, „Vom alten Handy holen“.": "Với các mã còn lại, trên điện thoại mới: “Danh sách của tôi”, “Điện thoại mới”, “Lấy từ điện thoại cũ”.", "Lieber als Link schicken": "Gửi bằng liên kết", "Auf diesem Handy bleiben deine Favoriten auch.": "Bài yêu thích vẫn còn trên điện thoại này.", "Am alten Handy: „Meine Playlist“, dann „Neues Handy“. Halte die Kamera auf den Code dort.": "Trên điện thoại cũ: mở “Danh sách của tôi”, nhấn “Điện thoại mới”. Hướng camera vào mã ở đó.", "Das ist kein Favoriten-Code.": "Đây không phải mã bài yêu thích.", "Kamera nicht verfügbar. Schick die Favoriten vom alten Handy als Link.": "Không dùng được camera. Hãy gửi bài yêu thích từ điện thoại cũ bằng liên kết.", "Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder schick die Favoriten als Link.": "Chưa cho phép dùng camera. Hãy cho phép trong cài đặt hoặc gửi bài yêu thích bằng liên kết."});
 I18N_RX.push([/^Meine Lieder \((\d+)\)$/, { en: "My songs ($1)", vi: "Bài của tôi ($1)" }], [/^Platz (\d+)$/, { en: "Position $1", vi: "Vị trí $1" }], [/^Platz (\d+), in etwa (\d+) Minuten$/, { en: "Position $1, in about $2 minutes", vi: "Vị trí $1, khoảng $2 phút nữa" }], [/^(\d+) Favoriten übernommen$/, { en: "$1 favorites added", vi: "Đã thêm $1 bài yêu thích" }], [/^(\d+) Favoriten sind da\. Sie warten im Raum unter „Meine Playlist“\.$/, { en: "$1 favorites are here. You will find them in the room under “My playlist”.", vi: "Có $1 bài yêu thích. Các bài nằm trong phòng, ở mục “Danh sách của tôi”." }], [/^Code (\d+) von (\d+)$/, { en: "Code $1 of $2", vi: "Mã $1 / $2" }], [/^Code (\d+) von (\d+) ist da\. Für den Rest: „Neues Handy“, dann „Vom alten Handy holen“\.$/, { en: "Code $1 of $2 is here. For the rest: “New phone”, then “Get from old phone”.", vi: "Đã nhận mã $1 / $2. Phần còn lại: “Điện thoại mới”, rồi “Lấy từ điện thoại cũ”." }], [/^(\d+) von (\d+) Codes gelesen\. Tippe am alten Handy auf „Nächster Code“\.$/, { en: "$1 of $2 codes read. On the old phone, tap “Next code”.", vi: "Đã đọc $1 / $2 mã. Trên điện thoại cũ, nhấn “Mã tiếp theo”." }]);
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
