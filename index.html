@@ -1045,7 +1045,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-29-0356';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-29-1400';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1081,7 +1081,8 @@ const HB = 20;   // so oft (Sekunden) meldet sich ein Handy, solange es die Büh
 const PAUSE = 'all';   // Pause / Weiter auf allen Geräten: 'own' = nur wessen Song gerade läuft, 'all' = alle
 // „Jetzt starten“ im Countdown ist derselbe Knopf, geht aber immer nur beim eigenen Song
 const pauseOk = (own, rule, status) => own || (rule === 'all' && status !== 'countdown');
-const HOST_DEL = 'own';   // Löschen und Überspringen an Laptop, TV-Box und Tablet: 'own' = nur dort selbst hinzugefügte Songs, 'all' = alle. Knöpfe bei fremden Songs sind ausgegraut
+const HOST_DEL = 'all';   // Löschen an Laptop, TV-Box und Tablet: 'own' = nur dort selbst hinzugefügte Songs, 'all' = alle, fremde erst nach Nachfrage (zweimal tippen)
+const HOST_SKIP = 'own';   // Überspringen an Laptop, TV-Box und Tablet: 'own' = nur dort selbst hinzugefügte Songs (sonst ausgegraut), 'all' = alle
 // „Sänger ist nicht da“ (Laptop, TV-Box, Tablet): nur anbieten, wenn auch jemand anderes wartet
 const othersWait = (cur, queue) => !!cur && queue.some(x => x.uid !== cur.uid);
 const HOST_MOVE = true;   // Verschieben an Laptop, TV-Box und Tablet (Pfeile, Ziehen)
@@ -2293,7 +2294,12 @@ function createController(api, { isHost, people = false }) {
     if (only && !h) h = '<div class="empty"><b>Du hast noch kein Lied in der Warteschlange</b>Such dir ein Lied aus und tippe auf „Singen“.</div><button class="btn ghost" type="button" data-a="tab" data-t="search" style="margin:0 auto">Lied aussuchen</button>';
     else if (!cur && !q.length) h = `<div class="empty"><b>Noch niemand dran</b>Such dir einen Song aus, du kannst gleich loslegen.</div>`;
     // Nur bei Änderungen neu aufbauen: sonst verschwindet ein Knopf genau unter dem Finger (Countdown, Herzschlag) und der Tipp geht verloren
-    if (h !== queueH) { queueH = h; el.innerHTML = h; }
+    if (h !== queueH) {
+      // TV-Fernbedienung: der ausgewählte Knopf bleibt nach dem Neuaufbau ausgewählt (z. B. für das zweite OK bei „Wirklich?“)
+      const f = isHost && el.contains(document.activeElement) ? document.activeElement.dataset : null;
+      queueH = h; el.innerHTML = h;
+      if (f?.qid) [...el.querySelectorAll('button')].find(b => b.dataset.qid === f.qid && b.dataset.a === f.a && b.dataset.dir === f.dir)?.focus({ preventScroll: true });
+    }
     const nl = $('.nowl', el); if (nl && nl.dataset.t !== label) { nl.dataset.t = label; nl.textContent = label; }
     const badge = $('.badge', root), n = q.length;
     badge.hidden = !n; badge.textContent = n;
@@ -2386,8 +2392,8 @@ function createController(api, { isHost, people = false }) {
     else if (a === 'ytgo') runSearch($('form.searchrow input', root).value.trim());
     else if (a === 'ytdb') goDb($('form.searchrow input', root).value.trim());
     else if (a === 'rm' || a === 'rmnow') {
-      const qid = b.dataset.qid;   // fremder oder laufender Song am Gäste-Handy: zweimal tippen
-      if (!isHost && rmArm !== qid && (a === 'rmnow' || state.queue.find(x => x.qid === qid)?.uid !== me.nid)) {
+      const qid = b.dataset.qid;   // fremder Song (alle Geräte) oder laufender am Gäste-Handy: zweimal tippen
+      if (rmArm !== qid && (a === 'rmnow' || state.queue.find(x => x.qid === qid)?.uid !== me.nid)) {
         rmArm = qid; clearTimeout(rmArmT); rmArmT = setTimeout(() => { rmArm = ''; renderQueue(); }, 4000); renderQueue(); toast('Nochmal tippen zum Löschen'); return;
       }
       clearTimeout(rmArmT); rmArm = ''; renderQueue();
@@ -3046,7 +3052,7 @@ function startHost() {
       else if (!d.st || d.st === H.status) doPause();   // zwei tippen gleichzeitig: nur einmal umschalten
     }
     else if (a === 'skip') {
-      if (HOST_DEL !== 'all' && !stuck() && H.current && H.current.uid !== String(d.uid || '').slice(0, 32)) reply({ t: 'err', msg: 'Du kannst nur deinen eigenen Song überspringen.' });
+      if (HOST_SKIP !== 'all' && !stuck() && H.current && H.current.uid !== String(d.uid || '').slice(0, 32)) reply({ t: 'err', msg: 'Du kannst nur deinen eigenen Song überspringen.' });
       else startNext();
     }
     else if (a === 'away') { if (H.current?.qid === d.qid) singerAway(); }   // Song hat inzwischen gewechselt: nichts tun
@@ -3458,7 +3464,7 @@ function startHost() {
   }
   addEventListener('keydown', e => { if ((e.key === 'q' || e.key === 'Q') && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') && !$('#dlg').open) showBigQR(); });
   let skipArm = 0;
-  function maySkip() { return HOST_DEL === 'all' || stuck() || !H.current || H.current.uid === me.nid; }
+  function maySkip() { return HOST_SKIP === 'all' || stuck() || !H.current || H.current.uid === me.nid; }
   $('#b-skip').onclick = () => {
     if (!(H.current || H.queue.length) || !maySkip()) return;
     if ((H.status === 'playing' || H.status === 'paused') && Date.now() > skipArm) {
@@ -4222,7 +4228,7 @@ function buildRemote(code, key, net, pending, seen) {
       $('#r-cat2').textContent = !l ? '' : !st.ks ? 'Dort fehlt der YouTube-Schlüssel.' : l[2] && !l[3] ? 'Wird gerade geladen …' : ''; }
     $('#r-singer').textContent = c ? '♪ ' + c.singer : '';
     $('#r-pp').textContent = st.status === 'paused' ? 'Weiter' : st.status === 'countdown' ? 'Jetzt starten' : 'Pause';
-    { const no = live && !pauseOk(c.uid === me.nid, PAUSE, st.status); $('#r-pp').disabled = !live || no; $('#r-pp').classList.toggle('off', !live || no); } { const no = c ? HOST_DEL !== 'all' && !st.stk && c.uid !== me.nid : !st.queue.length; $('#r-skip').disabled = no; $('#r-skip').classList.toggle('off', no); }
+    { const no = live && !pauseOk(c.uid === me.nid, PAUSE, st.status); $('#r-pp').disabled = !live || no; $('#r-pp').classList.toggle('off', !live || no); } { const no = c ? HOST_SKIP !== 'all' && !st.stk && c.uid !== me.nid : !st.queue.length; $('#r-skip').disabled = no; $('#r-skip').classList.toggle('off', no); }
     const sb = $('#r-start'); sb.hidden = !!st.started || live; sb.textContent = (st.brk ? 'Weiter singen' : 'Session starten') + (st.queue.length ? ` (${st.queue.length} ${st.queue.length === 1 ? 'Song' : 'Songs'})` : '');
     const bb = $('#r-brk'); bb.hidden = !(live && (st.started || st.brk)); bb.textContent = st.brk ? 'Pause aufheben' : 'Pause nach diesem Song';
     $('#r-away').hidden = !(st.away && live && othersWait(c, st.queue)); $('#r-away').classList.toggle('armed', live && awayArm === c.qid);
