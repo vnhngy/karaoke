@@ -1055,7 +1055,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-29-2330';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-29-2345';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -2892,8 +2892,12 @@ function startHost() {
     saveQueue(); LS.set('kc_eve', null); if (net) net.send({ t: 'moved', to: 'all', code: room });
     setTimeout(() => location.reload(), 900);
   }
+  // Alle 10 Sekunden fragen. Läuft ein Song oder ist das Fenster im Hintergrund, reichen 30 Sekunden
+  let tvAsk = 0;
   if (!TV) setInterval(() => {
     if (tvGone || !tvAllowed()) return;
+    const busy = document.hidden || (H.current && (H.status === 'playing' || H.status === 'paused'));
+    if (busy && Date.now() - tvAsk < 29000) return; tvAsk = Date.now();
     tvFind(LS.get('kc_hostkey', '')).then(r => {
       const was = tvNext; tvNext = r && r.ok ? r.room : ''; if (!tvNext) return;
       if (H.current && H.status !== 'countdown' && H.status !== 'idle') { if (!was) toast('TV-Box ist an. Nach diesem Song geht es dort weiter.'); }
