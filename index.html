@@ -816,6 +816,16 @@ dialog select.field{font-family:var(--body)}
 .nmore{position:relative}
 .nmenu{position:absolute;right:0;bottom:calc(100% + 14px);z-index:30;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:20px;background:var(--s2);box-shadow:0 12px 34px rgba(0,0,0,.6)}
 .nmenu .btn{background:var(--s3);min-height:44px;padding:10px 18px}
+/* Design-Prüfung: gut treffbare Knöpfe am Handy, hellere Hinweistexte, am Fernseher vom Sofa aus lesbar */
+input::placeholder,textarea::placeholder{color:rgba(255,255,255,.62)!important;opacity:1}
+.guest .song .a [data-a=sing]{min-height:44px}
+.guest .song:not(.q) .a .icon-btn{width:44px;height:44px}
+.tv .nowbar .t b{font-size:clamp(18px,1.4vw,27px)}
+.tv .nowbar .t span{font-size:clamp(15px,1.1vw,21px)}
+.tv .codebar{gap:clamp(8px,.6vw,12px);padding-right:14px;opacity:1;background:rgba(0,0,0,.7)!important}
+.tv .codebar b,.tv .codebar .cb-s{font-size:clamp(16px,1.25vw,24px)}
+.tv .codebar .cb-l{font-size:clamp(14px,1vw,19px);color:#cfd8d3}
+.tv .codebar img{width:clamp(30px,2.3vw,44px);height:clamp(30px,2.3vw,44px)}
 </style>
 </head>
 <body>
@@ -1045,7 +1055,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-29-1400';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-29-2330';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -2059,7 +2069,7 @@ function createController(api, { isHost, people = false }) {
       <button class="tab" role="tab" data-a="tab" data-t="search" aria-selected="true">Suche</button>
       <button class="tab" role="tab" data-a="tab" data-t="queue" aria-selected="false">Warteschlange<span class="badge" hidden>0</span></button>
       ${people ? '<button class="tab" role="tab" data-a="tab" data-t="people" aria-selected="false">Gäste<span class="badge pbadge" hidden>0</span></button>'
-        : '<button class="tab" role="tab" data-a="tab" data-t="join" aria-selected="false">Beitreten</button>'}
+        : '<button class="tab" role="tab" data-a="tab" data-t="join" aria-selected="false">Einladen</button>'}
     </nav>
     <div class="srcsw" role="group" aria-label="Wo suchen?"><button type="button" data-a="src" data-s="db" aria-pressed="true">KaraPro Datenbank</button><button type="button" data-a="src" data-s="search" aria-pressed="false">YouTube</button><button type="button" data-a="src" data-s="pl" aria-pressed="false">Meine Playlist</button></div>
     <div class="pane" data-p="search">
@@ -2180,7 +2190,7 @@ function createController(api, { isHost, people = false }) {
   // Reiter „KaraPro Datenbank“: sucht nur in der eigenen Liederliste der Bühne, nie bei YouTube. Leeres Feld = keine Lieder, nur der Hinweis zum Suchen (Wunsch von Vinh)
   const db = { q: '', items: [], next: '', v: null, n: 0, on: true, err: '' };
   const dbInfo = () => {
-    const cat = Array.isArray(state.cat) ? Math.max(0, Math.round(+state.cat[0]) || 0) : 0, info = $('#db-info', root), t = state.kp && state.cat?.[3] ? catLoadText : state.kp && cat ? `${cat} Lieder. Suchen kostet hier nichts.` : '';
+    const cat = Array.isArray(state.cat) ? Math.max(0, Math.round(+state.cat[0]) || 0) : 0, info = $('#db-info', root), t = state.kp && state.cat?.[3] ? catLoadText : state.kp && cat ? `${cat.toLocaleString(LANG)} ${cat === 1 ? 'Lied' : 'Lieder'}` : '';
     if (info.dataset.t !== t) { info.dataset.t = t; info.textContent = t; }
   };
   const renderDb = () => {
@@ -2258,12 +2268,13 @@ function createController(api, { isHost, people = false }) {
   const mayCtl = x => isHost || state.gctl === 'all' || x.uid === me.nid;   // GUEST_CTL der Bühne
   const mayDel = x => x.uid === me.nid || (isHost ? HOST_DEL : state.gdel) === 'all';   // GUEST_DEL der Bühne. Läuft dort noch eine alte Version ohne diese Angabe, bleiben fremde Songs gesperrt
   const mayPause = x => pauseOk(x.uid === me.nid, isHost ? PAUSE : state.gpause, state.status);   // PAUSE der Bühne
-  // Gäste-Handy: laufenden Song direkt in der Warteschlange anhalten oder löschen (Löschen zweimal tippen)
+  // Gäste-Handy: laufenden Song direkt in der Warteschlange löschen (Löschen zweimal tippen)
   const guestNow = cur => {
     if (isHost) return '<span></span>';
     if (!mayCtl(cur)) return '<div class="a"></div>';
-    const pp = state.status === 'paused' ? 'Weiter' : state.status === 'countdown' ? 'Jetzt starten' : 'Pause', arm = rmArm === cur.qid;
-    return `<div class="a">${state.gctl ? `<button class="btn sm ghost${mayPause(cur) ? '' : ' off'}" ${mayPause(cur) ? '' : 'disabled'} type="button" data-a="r-pause">${pp}</button>` : ''}<button class="btn sm ${arm ? 'armed' : 'ghost'}${mayDel(cur) ? '' : ' off'}" ${mayDel(cur) ? '' : 'disabled'} type="button" data-a="rmnow" data-qid="${cur.qid}">${arm ? 'Wirklich?' : 'Löschen'}</button></div>`;
+    // Pause steht schon in der Leiste darüber, hier nur Löschen
+    const arm = rmArm === cur.qid;
+    return `<div class="a">${mayDel(cur) ? `<button class="btn sm ${arm ? 'armed' : 'ghost'}" type="button" data-a="rmnow" data-qid="${cur.qid}">${arm ? 'Wirklich?' : 'Löschen'}</button>` : ''}</div>`;
   };
   let queueH = null, qMine = false;   // qMine: Gäste-Handy zeigt nur die eigenen Lieder
   // Liegt gerade ein Finger auf einem Knopf, kommt Neues vom Raum erst danach auf den Bildschirm (höchstens 1,5 s):
@@ -2289,7 +2300,7 @@ function createController(api, { isHost, people = false }) {
     const mine = q.findIndex(own), mins = i => i * 4 + (cur ? 2 : 0);
     if (!isHost && !only && mine >= 0) h += `<p class="status">Dein nächster Song ist an Position ${mine + 1}${mine && state.started ? ', in etwa ' + mins(mine) + ' Minuten' : ''}.</p>`;
     h += q.map((x, i) => only && !own(x) ? '' : `<div class="song q${isHost && HOST_MOVE ? ' drag' : ''}"${isHost && HOST_MOVE ? ` draggable="true" data-qid="${x.qid}"` : ''}><span class="pos"${isHost && HOST_MOVE ? ' title="Zum Verschieben ziehen"' : ''}>${i + 1}</span><img loading="lazy" alt="" draggable="false" src="${thumb(x.video.id)}"><div class="m"><b title="${esc(x.video.title)}">${esc(listTitle(x.video.title))}</b>${only ? `<span class="qwhen">${!i ? 'Du bist als Nächstes dran' : `Platz ${i + 1}` + (state.started ? `, in etwa ${mins(i)} Minuten` : '')}</span>` : `<span class="singer">${esc(x.singer)}</span>`}</div>
-      <div class="a">${canTop(x) && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button>` : ''}${canMove(x) && i > (canTop(x) ? 0 : mine) ? `<button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${canMove(x) && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${mayDel(x) ? rmArm === x.qid ? `<button class="btn sm armed" type="button" data-a="rm" data-qid="${x.qid}">Wirklich?</button>` : `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : `<button class="icon-btn sm off" type="button" disabled data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>`}</div></div>`).join('');
+      <div class="a">${canTop(x) && i > 0 ? `<button class="icon-btn sm" data-a="mv" data-dir="top" data-qid="${x.qid}" aria-label="Als nächstes">${ico('top')}</button>` : ''}${canMove(x) && i > (canTop(x) ? 0 : mine) ? `<button class="icon-btn sm" data-a="mv" data-dir="up" data-qid="${x.qid}" aria-label="Nach oben">${ico('up')}</button>` : ''}${canMove(x) && i < q.length - 1 ? `<button class="icon-btn sm" data-a="mv" data-dir="down" data-qid="${x.qid}" aria-label="Nach unten">${ico('down')}</button>` : ''}${mayDel(x) ? rmArm === x.qid ? `<button class="btn sm armed" type="button" data-a="rm" data-qid="${x.qid}">Wirklich?</button>` : `<button class="icon-btn sm" data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : isHost ? `<button class="icon-btn sm off" type="button" disabled data-a="rm" data-qid="${x.qid}" aria-label="Entfernen">${ico('trash')}</button>` : ''}</div></div>`).join('');
     if (isHost && HOST_MOVE && q.length > 1) h += `<p class="qhint">Zum Sortieren einen Song mit der Maus ziehen oder die Pfeile benutzen.</p>`;
     if (only && !h) h = '<div class="empty"><b>Du hast noch kein Lied in der Warteschlange</b>Such dir ein Lied aus und tippe auf „Singen“.</div><button class="btn ghost" type="button" data-a="tab" data-t="search" style="margin:0 auto">Lied aussuchen</button>';
     else if (!cur && !q.length) h = `<div class="empty"><b>Noch niemand dran</b>Such dir einen Song aus, du kannst gleich loslegen.</div>`;
@@ -2311,7 +2322,7 @@ function createController(api, { isHost, people = false }) {
     let img = '';
     try { const qr = qrcode(0, 'M'); qr.addData(joinUrl(code)); qr.make(); img = qr.createDataURL(8, 2); } catch {}
     jp.dataset.code = code;
-    jp.innerHTML = `<h2 class="display">Beitreten</h2><p class="muted">QR-Code mit der Handykamera scannen</p>
+    jp.innerHTML = `<h2 class="display">Einladen</h2><p class="muted">QR-Code mit der Handykamera scannen</p>
       ${img ? `<img class="jp-qr" alt="QR-Code zum Beitreten" src="${img}">` : ''}
       <div class="muted" style="font-size:12px;letter-spacing:.12em;text-transform:uppercase">Raumcode</div><div class="jp-code">${esc(code)}</div>
       <p class="muted" style="font-size:13px">Oder <b>vnhngy.github.io/karaoke/?j=1</b> öffnen und den Code eingeben.</p>${api.rename ? `<button class="btn ghost" type="button" id="jp-name">Name ändern (${esc(me.name)})</button>` : ''}`;
@@ -3447,7 +3458,7 @@ function startHost() {
     $('#now-s').textContent = c ? `${c.singer} singt${s.queue.length ? ' · danach ' + s.queue[0].singer : ''}` : 'Scannt den QR-Code und sucht euch Songs aus.';
     { const no = !maySkip(), b = $('#b-skip'); b.disabled = no; b.classList.toggle('off', no); }
     { const pp = $('#b-pp'), lb = s.status === 'countdown' ? 'Jetzt starten' : s.status === 'paused' ? 'Weiter' : 'Pause';
-      pp.innerHTML = ico(s.status === 'paused' || s.status === 'countdown' ? 'play' : 'pause'); pp.setAttribute('aria-label', lb); pp.title = lb; const no = !mayPause(); pp.disabled = no; pp.classList.toggle('off', no); }
+      pp.innerHTML = ico(s.status === 'paused' || s.status === 'countdown' ? 'play' : 'pause'); pp.setAttribute('aria-label', lb); pp.title = lb; const no = !mayPause(); pp.disabled = no; pp.classList.toggle('off', no); pp.hidden = !c; }   // läuft nichts, lenkt der große Knopf nur ab
   }
 
   // Bedienung
@@ -4373,7 +4384,8 @@ Object.assign(I18N.en, {"Die Datenbank wird gerade geladen. Gleich sind alle Lie
 Object.assign(I18N.vi, {"Die Datenbank wird gerade geladen. Gleich sind alle Lieder da.": "Đang tải kho nhạc. Lát nữa sẽ có đủ tất cả bài hát."});
 Object.assign(I18N.en, {"Gerade nicht verbunden": "Not connected right now", "Das Video wird noch geladen …": "The video is still loading …", "Das Video startet nicht. Ihr könnt es jetzt überspringen.": "The video won't start. You can skip it now."});
 Object.assign(I18N.vi, {"Gerade nicht verbunden": "Hiện không kết nối", "Das Video wird noch geladen …": "Video đang tải …", "Das Video startet nicht. Ihr könnt es jetzt überspringen.": "Video không chạy. Bây giờ có thể bỏ qua."});
-I18N_RX.push([/^(\d+) Lieder\. Suchen kostet hier nichts\.$/, { en: '$1 songs. Searching here is free.', vi: '$1 bài. Tìm ở đây không tốn lượt.' }]);
+Object.assign(I18N.en, {"Einladen": "Invite"}); Object.assign(I18N.vi, {"Einladen": "Mời bạn"});
+I18N_RX.push([/^1 Lied$/, { en: '1 song', vi: '1 bài' }], [/^([\d.,]+) Lieder$/, { en: '$1 songs', vi: '$1 bài' }]);
 I18N_RX.push([/^Excel-Datei mit (\d+) Liedern ist fertig\.$/, { en: 'Excel file with $1 songs is ready.', vi: 'File Excel với $1 bài đã xong.' }], [/^Excel-Datei wird erstellt … (\d+) %$/, { en: 'Creating Excel file … $1 %', vi: 'Đang tạo file Excel … $1 %' }], [/^Excel-Datei mit (\d+) Liedern gespeichert\. Sie liegt bei deinen Downloads\.$/, { en: 'Excel file with $1 songs saved. It is in your downloads.', vi: 'Đã lưu file Excel với $1 bài. File nằm trong mục Tải xuống.' }]);
 Object.assign(I18N.en, {"Welche Lieder zeigen?": "Which songs to show?", "Alle Lieder": "All songs", "Meine Lieder": "My songs", "Du bist als Nächstes dran": "You're up next", "Du hast noch kein Lied in der Warteschlange": "You have no song in the queue yet", "Such dir ein Lied aus und tippe auf „Singen“.": "Pick a song and tap “Sing”.", "Lied aussuchen": "Pick a song", "Neues Handy": "New phone", "Vom alten Handy holen": "Get from old phone", "Titel wird geladen …": "Loading title …", "Bei YouTube nicht gefunden": "Not found on YouTube", "Dieses Lied gibt es bei YouTube nicht mehr.": "This song is no longer on YouTube.", "Der Titel wird noch geladen. Versuch es gleich nochmal.": "The title is still loading. Try again in a moment.", "Diese Favoriten hast du schon alle.": "You already have all of these favorites.", "1 Favorit übernommen": "1 favorite added", "1 Favorit ist da. Er wartet im Raum unter „Meine Playlist“.": "1 favorite is here. You'll find it in the room under “My playlist”.", "Favoriten mitnehmen": "Take your favorites with you", "Scanne diesen Code mit der Kamera vom neuen Handy.": "Scan this code with the new phone's camera.", "QR-Code mit deinen Favoriten": "QR code with your favorites", "Nächster Code": "Next code", "Für die weiteren Codes am neuen Handy: „Meine Playlist“, „Neues Handy“, „Vom alten Handy holen“.": "For the other codes on the new phone: “My playlist”, “New phone”, “Get from old phone”.", "Lieber als Link schicken": "Send as a link instead", "Auf diesem Handy bleiben deine Favoriten auch.": "Your favorites also stay on this phone.", "Am alten Handy: „Meine Playlist“, dann „Neues Handy“. Halte die Kamera auf den Code dort.": "On the old phone: “My playlist”, then “New phone”. Point the camera at the code there.", "Das ist kein Favoriten-Code.": "This is not a favorites code.", "Kamera nicht verfügbar. Schick die Favoriten vom alten Handy als Link.": "Camera not available. Send the favorites from the old phone as a link.", "Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder schick die Favoriten als Link.": "Camera access not allowed. Allow the camera in the settings or send the favorites as a link."});
 Object.assign(I18N.vi, {"Welche Lieder zeigen?": "Hiện bài nào?", "Alle Lieder": "Tất cả bài", "Meine Lieder": "Bài của tôi", "Du bist als Nächstes dran": "Tiếp theo là bạn", "Du hast noch kein Lied in der Warteschlange": "Bạn chưa có bài nào trong hàng chờ", "Such dir ein Lied aus und tippe auf „Singen“.": "Chọn một bài rồi nhấn “Hát”.", "Lied aussuchen": "Chọn bài", "Neues Handy": "Điện thoại mới", "Vom alten Handy holen": "Lấy từ điện thoại cũ", "Titel wird geladen …": "Đang tải tên bài …", "Bei YouTube nicht gefunden": "Không tìm thấy trên YouTube", "Dieses Lied gibt es bei YouTube nicht mehr.": "Bài này không còn trên YouTube.", "Der Titel wird noch geladen. Versuch es gleich nochmal.": "Tên bài đang tải. Hãy thử lại sau giây lát.", "Diese Favoriten hast du schon alle.": "Bạn đã có tất cả các bài yêu thích này.", "1 Favorit übernommen": "Đã thêm 1 bài yêu thích", "1 Favorit ist da. Er wartet im Raum unter „Meine Playlist“.": "Có 1 bài yêu thích. Bài nằm trong phòng, ở mục “Danh sách của tôi”.", "Favoriten mitnehmen": "Mang theo bài yêu thích", "Scanne diesen Code mit der Kamera vom neuen Handy.": "Quét mã này bằng camera của điện thoại mới.", "QR-Code mit deinen Favoriten": "Mã QR chứa bài yêu thích của bạn", "Nächster Code": "Mã tiếp theo", "Für die weiteren Codes am neuen Handy: „Meine Playlist“, „Neues Handy“, „Vom alten Handy holen“.": "Với các mã còn lại, trên điện thoại mới: “Danh sách của tôi”, “Điện thoại mới”, “Lấy từ điện thoại cũ”.", "Lieber als Link schicken": "Gửi bằng liên kết", "Auf diesem Handy bleiben deine Favoriten auch.": "Bài yêu thích vẫn còn trên điện thoại này.", "Am alten Handy: „Meine Playlist“, dann „Neues Handy“. Halte die Kamera auf den Code dort.": "Trên điện thoại cũ: mở “Danh sách của tôi”, nhấn “Điện thoại mới”. Hướng camera vào mã ở đó.", "Das ist kein Favoriten-Code.": "Đây không phải mã bài yêu thích.", "Kamera nicht verfügbar. Schick die Favoriten vom alten Handy als Link.": "Không dùng được camera. Hãy gửi bài yêu thích từ điện thoại cũ bằng liên kết.", "Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder schick die Favoriten als Link.": "Chưa cho phép dùng camera. Hãy cho phép trong cài đặt hoặc gửi bài yêu thích bằng liên kết."});
