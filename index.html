@@ -781,6 +781,8 @@ dialog select.field{font-family:var(--body)}
 .tab[aria-selected=true],.guest .tab[aria-selected=true],.searchrow .btn,.dbrow .btn{background:var(--accent);color:#000}
 .searchrow .btn:hover,.dbrow .btn:hover{background:#22c55e;color:#000}
 .srcsw button[aria-pressed=true],.song.now,.guest #remote.nx,.pk-o.end{background:#11301c}
+/* Stimmlage in der Datenbank-Suche: sieht aus wie der Umschalter darüber */
+#tonesw{margin:0}
 .guest .tabs{background:#1d2420}
 /* ---------- Countdown (von Vinh freigegeben 26.12.): Name und Lied groß in der Mitte. --u = 1 % der Bühnenhöhe, Schriftgrößen setzt cdFit ---------- */
 #ov-count,.ov-fade{--u:7px;padding:calc(var(--u)*3) 0;gap:0;overflow:hidden;isolation:isolate}
@@ -1058,7 +1060,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-30-0015';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-30-0100';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1742,22 +1744,25 @@ function catLoad() {
 // Läuft in Häppchen von etwa 10 ms: Bild, Knöpfe und Handys kommen dazwischen dran, auch bei einer Million Liedern. Immer nur eine Suche gleichzeitig
 const breather = () => new Promise(res => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); res(); }; c.port2.postMessage(0); });
 const catWait = new Map(); let catTail = Promise.resolve();
-function catSearch(q) {
-  if (CAT.last && CAT.last.q === q) return Promise.resolve(CAT.last.hits);
-  if (catWait.has(q)) return catWait.get(q);   // zwei Handys suchen dasselbe: nur einmal rechnen
-  const p = catTail.then(() => CAT.last && CAT.last.q === q ? CAT.last.hits : catScan(q)).finally(() => catWait.delete(q));
-  catWait.set(q, p); catTail = p.catch(() => {}); return p;
+function catSearch(q, tone = '') {
+  const id = tone + '|' + q;
+  if (CAT.last && CAT.last.id === id) return Promise.resolve(CAT.last.hits);
+  if (catWait.has(id)) return catWait.get(id);   // zwei Handys suchen dasselbe: nur einmal rechnen
+  const p = catTail.then(() => CAT.last && CAT.last.id === id ? CAT.last.hits : catScan(q, tone)).finally(() => catWait.delete(id));
+  catWait.set(id, p); catTail = p.catch(() => {}); return p;
 }
-async function catScan(q) {
+async function catScan(q, tone) {
   const all = matchNorm(q).split(' ').filter(Boolean), some = all.filter(w => !SEARCH_SKIP.has(w)), words = some.length ? some : all;
   if (!words.length) return [];
   const list = CAT.list, size = list.length, tips = tipBook.words.length;
   let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 10) { await breather(); t0 = performance.now(); } };
   const each = async (l, n, fn) => { for (let i = 0; i < n; i++) { fn(l[i], i); if (i % 32 === 31) await rest(); } };
+  let other = false;   // Lied ist da, nur nicht in dieser Stimmlage: dann keine ähnlich geschriebenen Lieder anbieten
+  const inTone = e => !tone || toneFits(e.title, tone) || !(other = true);
   // Die 2000 meistgesehenen passenden Lieder, davon die besten nach vorne
   const best = async (fits, tier) => {
     let top = [], low = -1; const cut = () => { top.sort((a, b) => (b.n || 0) - (a.n || 0)); if (top.length > 2000) { top.length = 2000; low = top[1999].n || 0; } };
-    await each(list, size, e => { if ((e.n || 0) > low && fits(e.k)) { top.push(e); if (top.length >= 6000) cut(); } });
+    await each(list, size, e => { if ((e.n || 0) > low && fits(e.k) && inTone(e)) { top.push(e); if (top.length >= 6000) cut(); } });
     cut(); await rest();
     top = top.map(({ id, title, channel, n }) => ({ id, title, channel, n }));
     const m = matcher(q, tier); if (!m) return top;
@@ -1766,7 +1771,7 @@ async function catScan(q) {
   const keys = words.map(w => /^[a-z0-9]+$/.test(w) ? ' ' + w : w);
   let hits = await best(k => keys.every(w => k.includes(w)), 1);
   // Nichts gefunden: auch zusammengeschrieben („mtp“ = „M-TP“) und mit kleinem Tippfehler suchen, höchstens ein Wort darf abweichen
-  if (!hits.length) {
+  if (!hits.length && !other) {
     const pick = (l, may, tier) => best(k => { let miss = 0; for (const x of l) if (!x.test(k) && ++miss > may) return false; return true; }, tier);
     const same = i => ({ test: k => k.includes(keys[i]) }), abc = w => /^[a-z]{3,20}$/.test(w), glue = w => [...w].join(' ?');
     hits = await pick(words.map((w, i) => abc(w) ? new RegExp(' ' + glue(w)) : same(i)), words.length > 1 ? 1 : 0, 2);
@@ -1781,9 +1786,17 @@ async function catScan(q) {
     }
   }
   // Nur merken, wenn sich die Liste inzwischen nicht geändert hat
-  if (CAT.list === list && list.length === size && tipBook.words.length === tips) CAT.last = { q, hits };
+  if (CAT.list === list && list.length === size && tipBook.words.length === tips) CAT.last = { id: tone + '|' + q, hits };
   return hits;
 }
+// Stimmlage (Vinh-Wunsch 29.12.): „Tone Nam“, „Tone Nữ“, „Song Ca“. Zählt nur, was im Titel steht, mit vietnamesischen Zeichen („Năm“ = Jahr ist kein „Nam“).
+// „Thiếu giọng nữ“ (Frauenstimme fehlt) und „Có giọng nữ“ (Frauenstimme singt mit) singt man zu zweit: gehört zu Song Ca. Kein „(?<“ benutzen, daran scheitern ältere iPhones
+const TONES = { nam: 'Tone Nam', nu: 'Tone Nữ', ca: 'Song Ca' };
+const TONE_PRE = '(?:^|[^\\p{L}])(?:tone|ton|tông|tong|giọng|giong|beat)[^\\p{L}\\p{N}]*(?:[a-g][#b♭]?m?[^\\p{L}\\p{N}]+)?', TONE_END = '(?![\\p{L}\\p{M}])';
+const TONE_NAM = new RegExp(TONE_PRE + '(?:n[ữưuửũ][\\s/,&+-]{1,3})?nam' + TONE_END + '|(?:^|[^\\p{L}])male (?:lower |higher )?(?:key|tone|version)' + TONE_END, 'iu');
+const TONE_NU = new RegExp(TONE_PRE + '(?:nam[\\s/,&+-]{1,3})?n[ữưuửũ]' + TONE_END + '|(?:^|[^\\p{L}])female (?:lower |higher )?(?:key|tone|version)' + TONE_END, 'iu');
+const TONE_MISS = /(?:thi[ếe]u|mời|có)\s+gi[ọo]ng(?:\s+ca)?[\s(]+(?:nam|n[ữưuửũ])/giu, TONE_CA = /(?:^|[^\p{L}])(?:song[\s-]*ca|duett?|thi[ếe]u\s+gi[ọo]ng|(?:mời|có)\s+gi[ọo]ng\s+(?:nam|n[ữưuửũ]))(?![\p{L}\p{M}])/iu;
+const toneFits = (title, tone) => { const t = String(title).normalize('NFC'); return tone === 'ca' ? TONE_CA.test(t) : (tone === 'nam' ? TONE_NAM : TONE_NU).test(t.replace(TONE_MISS, ' ')); };
 const soonOver = t => /rateLimit|per minute/i.test(t);
 async function catApi(path, p) {
   const r = await tfetch('https://www.googleapis.com/youtube/v3/' + path + '?' + new URLSearchParams({ ...p, key: LS.get('kc_key', '') })), j = await r.json().catch(() => null);
@@ -2090,6 +2103,7 @@ function createController(api, { isHost, people = false }) {
         <input class="field" type="search" placeholder="In der Datenbank suchen …" aria-label="In der Datenbank suchen" enterkeyhint="search" autocorrect="off" autocapitalize="off" spellcheck="false">
         <button class="btn" type="submit" aria-label="Suchen">${ico('search')}</button>
       </form>
+      ${TV ? '' : `<div class="srcsw" id="tonesw" role="group" aria-label="Stimmlage" hidden>${Object.entries(TONES).map(([k, t]) => `<button type="button" data-a="tone" data-v="${k}" aria-pressed="false">${t}</button>`).join('')}</div>`}
       <div class="muted dbinfo" id="db-info"></div>
       ${api.xlsx ? '<button class="btn sm ghost" type="button" id="db-xlsx" style="align-self:flex-start">Als Excel-Datei speichern</button>' : ''}
       <div class="list" id="db"></div>
@@ -2191,8 +2205,10 @@ function createController(api, { isHost, people = false }) {
   };
 
   // Reiter „KaraPro Datenbank“: sucht nur in der eigenen Liederliste der Bühne, nie bei YouTube. Leeres Feld = keine Lieder, nur der Hinweis zum Suchen (Wunsch von Vinh)
-  const db = { q: '', items: [], next: '', v: null, n: 0, on: true, err: '' };
+  const db = { q: '', items: [], next: '', v: null, n: 0, on: true, err: '', tone: '' };
+  const dbTone = () => state.tone ? db.tone : '';   // ältere Bühne kennt die Stimmlage nicht: Knöpfe bleiben weg
   const dbInfo = () => {
+    const sw = $('#tonesw', root); if (sw) sw.hidden = !state.kp || !state.tone;
     const cat = Array.isArray(state.cat) ? Math.max(0, Math.round(+state.cat[0]) || 0) : 0, info = $('#db-info', root), t = state.kp && state.cat?.[3] ? catLoadText : state.kp && cat ? `${cat.toLocaleString(LANG)} ${cat === 1 ? 'Lied' : 'Lieder'}` : '';
     if (info.dataset.t !== t) { info.dataset.t = t; info.textContent = t; }
   };
@@ -2203,6 +2219,7 @@ function createController(api, { isHost, people = false }) {
       : db.v === null ? '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'
       : !db.q ? '<div class="empty"><b>Was singst du heute?</b>Gib oben einen Titel oder Sänger ein. Dann erscheinen hier die passenden Lieder.</div>'
       : db.items.length ? '<div class="sect">Treffer</div>' + db.items.map(songRow).join('') + (db.next ? '<button class="btn ghost" type="button" data-a="dbmore" style="margin:14px auto">Mehr Ergebnisse laden</button>' : '')
+      : dbTone() ? '<div class="empty"><b>Nicht in dieser Stimmlage gefunden</b>Gezeigt wird nur, was die Stimmlage im Titel stehen hat.</div><button class="btn ghost" type="button" data-a="tone" data-v="" style="margin:0 auto 10px">Ohne Stimmlage suchen</button><button class="btn ghost" type="button" data-a="dbyt" style="margin:0 auto">Auf YouTube suchen</button>'
       : '<div class="empty"><b>Noch nicht in der Datenbank</b>Such das Lied auf YouTube. Sobald es abgespielt wird, kommt es automatisch hier hinein.</div><button class="btn ghost" type="button" data-a="dbyt" style="margin:0 auto">Auf YouTube suchen</button>';
   };
   // page leer = von vorn
@@ -2211,7 +2228,7 @@ function createController(api, { isHost, people = false }) {
     const my = ++db.n, v = state.kp; if (!page) { db.items = []; db.next = ''; db.v = db.q ? null : v; } db.err = '';
     if (!page) renderDb(); if (!db.q) return;
     try {
-      const r = await api.search(db.q, page || 'kp:0'); if (my !== db.n) return;
+      const r = await api.search(db.q, page || 'kp:' + (dbTone() && dbTone() + ':') + '0'); if (my !== db.n) return;
       const l = r.items.map(cleanHit).filter(Boolean), have = new Set(db.items.map(x => x.id)), neu = l.filter(x => !have.has(x.id));
       db.items.push(...neu); db.next = r.next || ''; db.v = v;
     } catch (e) { if (my !== db.n) return; if (page) toast(e.message); else db.err = e.message; }
@@ -2248,8 +2265,10 @@ function createController(api, { isHost, people = false }) {
     results.innerHTML = `<div class="empty"><b data-notr>${esc(q)}</b>Dieses Lied auf YouTube suchen?</div><button class="btn ghost" type="button" data-a="ytgo" style="margin:0 auto">Auf YouTube suchen</button>`;
   };
   const dbBtn = '<button class="btn ghost" type="button" data-a="ytdb" style="margin:0 auto">In der KaraPro Datenbank suchen</button>';
+  const ytTone = q => dbTone() ? q + ' ' + TONES[dbTone()] : q;   // YouTube kennt die Knöpfe nicht: Stimmlage dazuschreiben
   const carry = (from, to) => {
     const y = $('form.searchrow input', root), d = $('#db-form input', root), yv = y.value.trim(), dv = d.value.trim();
+    if (from === 'search' && to === 'db' && db.tone && yv === ytTone(db.q)) return;   // Stimmlage kam vom Knopf, steht dort schon
     if (from === 'search' && to === 'db' && yv && yv !== db.q && !parseId(yv)) { d.value = yv; db.q = yv; db.v = null; db.err = ''; }
     if (from === 'db' && to === 'search' && dv && dv !== yv) { y.value = dv; ytAsk(dv); }
   };
@@ -2402,7 +2421,9 @@ function createController(api, { isHost, people = false }) {
     }
     else if (a === 'all') loadAll(b);
     else if (a === 'dbmore') { b.disabled = true; b.textContent = 'Lade …'; loadDb(db.next); }
-    else if (a === 'dbyt') goYt(db.q);
+    else if (a === 'dbyt') goYt(ytTone(db.q));
+    // Stimmlage: nochmal tippen = wieder alle
+    else if (a === 'tone') { db.tone = db.tone === b.dataset.v ? '' : b.dataset.v; root.querySelectorAll('#tonesw button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === db.tone)); if (db.q) loadDb(); }
     else if (a === 'ytgo') runSearch($('form.searchrow input', root).value.trim());
     else if (a === 'ytdb') goDb($('form.searchrow input', root).value.trim());
     else if (a === 'rm' || a === 'rmnow') {
@@ -2679,13 +2700,14 @@ function startHost() {
   const okHits = l => l.filter(v => !isBad(v.id) && shortBook.get(v.id) !== 1);
   const findSongs = async (q, page = '', guest) => {
     // Reiter „KaraPro Datenbank“: nur eigene Lieder, fragt nie YouTube
-    if (/^kp:\d+$/.test(page)) {
+    const kp = /^kp:(?:(nam|nu|ca):)?(\d+)$/.exec(page);
+    if (kp) {
       // Wird die Liste gerade eingelesen, nicht länger warten als das Handy (15 s): dann mit dem suchen, was schon da ist
-      await Promise.race([catLoad(), new Promise(res => setTimeout(res, 8000))]); const at = +page.slice(3);
-      if (q.trim() && !tipBook.words.length && !(await catSearch(q)).length) { await Promise.race([loadTips(), new Promise(res => setTimeout(res, 4000))]); CAT.last = null; }   // für Tippfehler, lädt nur bei Bedarf
-      const l = okHits(q.trim() ? await catSearch(q) : kpRows().sort((a, b) => b[5] - a[5]).map(([id, title, n, channel]) => ({ id, title, channel, n })));
+      await Promise.race([catLoad(), new Promise(res => setTimeout(res, 8000))]); const at = +kp[2], tone = kp[1] || '';
+      if (q.trim() && !tipBook.words.length && !(await catSearch(q, tone)).length) { await Promise.race([loadTips(), new Promise(res => setTimeout(res, 4000))]); CAT.last = null; }   // für Tippfehler, lädt nur bei Bedarf
+      const l = okHits(q.trim() ? await catSearch(q, tone) : kpRows().sort((a, b) => b[5] - a[5]).map(([id, title, n, channel]) => ({ id, title, channel, n })));
       if (CAT.load && !l.length) throw new Error(catLoadText);
-      return { items: q.trim() ? await dropShorts(l.slice(at, at + CAT_PAGE)) : l.slice(at, at + CAT_PAGE), next: at + CAT_PAGE < l.length ? 'kp:' + (at + CAT_PAGE) : '' };
+      return { items: q.trim() ? await dropShorts(l.slice(at, at + CAT_PAGE)) : l.slice(at, at + CAT_PAGE), next: at + CAT_PAGE < l.length ? 'kp:' + (tone && tone + ':') + (at + CAT_PAGE) : '' };
     }
     if (parseId(q)) return ytSearch(q, page, guest);
     // Zuerst in der eigenen Liederliste suchen. YouTube nur fragen, wenn dort zu wenig ist oder jemand mehr laden will
@@ -3028,7 +3050,7 @@ function startHost() {
   }
 
   function snapshot() {
-    return { jc, hb: HB, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, gpause: PAUSE, gseek: GUEST_SEEK, pos: playPos(), vs: canSaveVol(), stk: stuck(), many: 1, away: 1, qv, pick: 1, nxb: Object.keys(H.nxw).filter(u => nxWaits(H.nxw, H.queue, u)), cat: [...catCount(), CAT.busy ? 1 : 0, CAT.load], kp: CAT.kp, pop: Object.values(H.pop).filter(x => shortBook.get(x.v.id) !== 1).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
+    return { jc, hb: HB, queue: H.queue, current: H.current, status: H.status, countdown: H.countdown, n: new Set([...users.values()].map(u => u.uid || u.name)).size, ks: !!LS.get('kc_key', ''), vol: H.vol, started: H.started, brk: H.brk, gmove: GUEST_MOVE, gctl: GUEST_CTL, gdel: GUEST_DEL, gpause: PAUSE, gseek: GUEST_SEEK, pos: playPos(), vs: canSaveVol(), stk: stuck(), many: 1, away: 1, qv, pick: 1, nxb: Object.keys(H.nxw).filter(u => nxWaits(H.nxw, H.queue, u)), cat: [...catCount(), CAT.busy ? 1 : 0, CAT.load], kp: CAT.kp, tone: 1, pop: Object.values(H.pop).filter(x => shortBook.get(x.v.id) !== 1).sort((a, b) => b.c - a.c).slice(0, 12).map(x => x.v) };
   }
   /* Tablet-Fernbedienung: meldet sich mit dem KaraPro-Schlüssel an, danach darf sie alles steuern */
   function adminHello(from) {
@@ -4393,6 +4415,8 @@ Object.assign(I18N.vi, {"Die Datenbank wird gerade geladen. Gleich sind alle Lie
 Object.assign(I18N.en, {"Gerade nicht verbunden": "Not connected right now", "Das Video wird noch geladen …": "The video is still loading …", "Das Video startet nicht. Ihr könnt es jetzt überspringen.": "The video won't start. You can skip it now."});
 Object.assign(I18N.vi, {"Gerade nicht verbunden": "Hiện không kết nối", "Das Video wird noch geladen …": "Video đang tải …", "Das Video startet nicht. Ihr könnt es jetzt überspringen.": "Video không chạy. Bây giờ có thể bỏ qua."});
 Object.assign(I18N.en, {"Anzeigen": "Show", "Verbergen": "Hide"}); Object.assign(I18N.vi, {"Anzeigen": "Hiện", "Verbergen": "Ẩn"});
+Object.assign(I18N.en, {"Stimmlage": "Voice", "Nicht in dieser Stimmlage gefunden": "Not found for this voice", "Gezeigt wird nur, was die Stimmlage im Titel stehen hat.": "Only songs with the voice in the title are shown.", "Ohne Stimmlage suchen": "Search all voices"});
+Object.assign(I18N.vi, {"Stimmlage": "Tone giọng", "Nicht in dieser Stimmlage gefunden": "Không tìm thấy với tone này", "Gezeigt wird nur, was die Stimmlage im Titel stehen hat.": "Chỉ hiện bài có ghi tone trong tên.", "Ohne Stimmlage suchen": "Tìm tất cả các tone"});
 Object.assign(I18N.en, {"Einladen": "Invite"}); Object.assign(I18N.vi, {"Einladen": "Mời bạn"});
 I18N_RX.push([/^1 Lied$/, { en: '1 song', vi: '1 bài' }], [/^([\d.,]+) Lieder$/, { en: '$1 songs', vi: '$1 bài' }]);
 I18N_RX.push([/^Excel-Datei mit (\d+) Liedern ist fertig\.$/, { en: 'Excel file with $1 songs is ready.', vi: 'File Excel với $1 bài đã xong.' }], [/^Excel-Datei wird erstellt … (\d+) %$/, { en: 'Creating Excel file … $1 %', vi: 'Đang tạo file Excel … $1 %' }], [/^Excel-Datei mit (\d+) Liedern gespeichert\. Sie liegt bei deinen Downloads\.$/, { en: 'Excel file with $1 songs saved. It is in your downloads.', vi: 'Đã lưu file Excel với $1 bài. File nằm trong mục Tải xuống.' }]);
