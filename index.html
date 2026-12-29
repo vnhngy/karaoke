@@ -636,6 +636,9 @@ html,body{touch-action:pan-x pan-y}   /* kein Zoomen, auch am Laptop mit Touchsc
 dialog{margin:auto}
 dialog label.chk{flex-direction:row;align-items:center;gap:10px;font-size:14px}
 dialog label.chk input{flex:none}
+/* Schlüssel verdeckt, der Hinweis im leeren Feld bleibt lesbar */
+.geheim:not(:placeholder-shown){-webkit-text-security:disc}
+.keyrow{display:flex;gap:8px;align-items:center;width:100%}.keyrow .field{flex:1;min-width:0}.keyrow .btn{flex:none}
 dialog select.field{font-family:var(--body)}
 /* ---------- Feinschliff 5: Handy und Tablet – gleichmäßige Abstände, keine Lücken ---------- */
 .guest .status{padding:0 4px 2px}
@@ -1055,7 +1058,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-29-2345';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-30-0015';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -2808,7 +2811,7 @@ function startHost() {
   <dialog id="dlg"><form method="dialog">
     <h2 class="display">Einstellungen</h2>
     <label>Dein Name im Raum<input class="field" id="s-name" maxlength="20"></label>
-    <label>YouTube-API-Schlüssel (nur für die Suche, bleibt auf diesem Gerät)<input class="field" id="s-key" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
+    <label>YouTube-API-Schlüssel (nur für die Suche, bleibt auf diesem Gerät)<span class="keyrow"><input class="field geheim" id="s-key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…"><button class="btn sm ghost" type="button" data-zeig aria-pressed="false">Anzeigen</button></span></label>
     <label>An TV-Box senden (Code steht auf dem Fernseher)<span style="display:flex;gap:8px"><input class="field" id="s-tv" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH" maxlength="9" autocapitalize="characters" style="text-transform:uppercase;font-family:var(--code)"><button class="btn sm ghost" type="button" id="s-tvsend">Senden</button></span><span class="muted" id="s-tvmsg" style="font-size:13px"></span></label>
     <label class="chk"><input type="checkbox" id="s-fair"> Fairer Wechsel zwischen Sängern</label>
     <p class="muted" style="font-size:13px">Fernbedienung fürs Tablet: <b>vnhngy.github.io/karaoke/?remote=1</b> öffnen und mit demselben Schlüssel wie hier anmelden. Ein Raumcode ist nicht nötig.</p>
@@ -3638,7 +3641,7 @@ function startHost() {
   $('#settings').onclick = async () => {
     const pin = LS.get('kc_pin', '');
     if (pin) { const v = await askPin(); if (v === null) return; if ((await sha(v)) !== pin) { toast('Falsche PIN.'); return; } }
-    $('#s-name').value = me.name; $('#s-key').value = LS.get('kc_key', ''); $('#s-fair').checked = H.fair;
+    $('#s-name').value = me.name; $('#s-key').value = LS.get('kc_key', ''); keyShow($('#s-key'), false); $('#s-fair').checked = H.fair;
     $('#s-cd').value = String(H.cd); $('#s-pin').value = ''; $('#s-pin-rm').hidden = !pin;
     $('#s-quota').textContent = 'Suchlimit heute: etwa ' + quotaUsed() + ' von 10.000 genutzt (eine Suche kostet 100).';
     $('#s-cat').textContent = catInfo(); $('#s-catmsg').textContent = '';
@@ -3680,6 +3683,7 @@ function startHost() {
     $('#s-yt-btn').onclick = () => { dlg.close('cancel'); window.open('https://accounts.google.com/ServiceLogin?service=youtube&continue=' + encodeURIComponent('https://www.youtube.com/'), '_blank', 'popup,width=520,height=760'); };
   }
   dlg.addEventListener('close', () => {
+    keyShow($('#s-key'), false);
     if (dlg.returnValue !== 'ok') return;
     me.name = $('#s-name').value.trim(); LS.set('kc_name', me.name);
     { const k = $('#s-key').value.trim(); if (k !== LS.get('kc_key', '')) { LS.set('kc_key', k); LS.set('kc_catq3', null); CAT.wait.clear(); catRun(); } }   // neuer Schlüssel: Liederliste gleich weiterladen
@@ -4388,6 +4392,7 @@ Object.assign(I18N.en, {"Die Datenbank wird gerade geladen. Gleich sind alle Lie
 Object.assign(I18N.vi, {"Die Datenbank wird gerade geladen. Gleich sind alle Lieder da.": "Đang tải kho nhạc. Lát nữa sẽ có đủ tất cả bài hát."});
 Object.assign(I18N.en, {"Gerade nicht verbunden": "Not connected right now", "Das Video wird noch geladen …": "The video is still loading …", "Das Video startet nicht. Ihr könnt es jetzt überspringen.": "The video won't start. You can skip it now."});
 Object.assign(I18N.vi, {"Gerade nicht verbunden": "Hiện không kết nối", "Das Video wird noch geladen …": "Video đang tải …", "Das Video startet nicht. Ihr könnt es jetzt überspringen.": "Video không chạy. Bây giờ có thể bỏ qua."});
+Object.assign(I18N.en, {"Anzeigen": "Show", "Verbergen": "Hide"}); Object.assign(I18N.vi, {"Anzeigen": "Hiện", "Verbergen": "Ẩn"});
 Object.assign(I18N.en, {"Einladen": "Invite"}); Object.assign(I18N.vi, {"Einladen": "Mời bạn"});
 I18N_RX.push([/^1 Lied$/, { en: '1 song', vi: '1 bài' }], [/^([\d.,]+) Lieder$/, { en: '$1 songs', vi: '$1 bài' }]);
 I18N_RX.push([/^Excel-Datei mit (\d+) Liedern ist fertig\.$/, { en: 'Excel file with $1 songs is ready.', vi: 'File Excel với $1 bài đã xong.' }], [/^Excel-Datei wird erstellt … (\d+) %$/, { en: 'Creating Excel file … $1 %', vi: 'Đang tạo file Excel … $1 %' }], [/^Excel-Datei mit (\d+) Liedern gespeichert\. Sie liegt bei deinen Downloads\.$/, { en: 'Excel file with $1 songs saved. It is in your downloads.', vi: 'Đã lưu file Excel với $1 bài. File nằm trong mục Tải xuống.' }]);
@@ -4536,7 +4541,7 @@ function renderSetup(code) {
     <label class="muted" style="font-size:13px">KaraPro-Schlüssel für die TV-Box</label>
     <input class="field" id="sk" maxlength="20" placeholder="KARA-0000-0000-0000" aria-label="KaraPro-Schlüssel" autocapitalize="characters" spellcheck="false" style="text-align:center;font:700 18px var(--code);letter-spacing:.05em;text-transform:uppercase">
     <label class="muted" style="font-size:13px">YouTube-API-Schlüssel (für die Suche)</label>
-    <input class="field" id="sy" placeholder="AIza…" aria-label="YouTube-API-Schlüssel" autocomplete="off" spellcheck="false" value="${esc(LS.get('kc_key', ''))}">
+    <span class="keyrow"><input class="field geheim" id="sy" placeholder="AIza…" aria-label="YouTube-API-Schlüssel" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(LS.get('kc_key', ''))}"><button class="btn sm ghost" type="button" data-zeig aria-pressed="false">Anzeigen</button></span>
     <p class="muted" id="smsg"></p>
     <button class="btn" type="submit">An die TV-Box senden</button>
     <p class="muted" style="font-size:13px">Einrichtungs-Code: <b data-notr>${esc(fmtSetup(code))}</b></p>
@@ -4548,13 +4553,16 @@ function renderSetup(code) {
     k = k.replace(/^(KARA)(\d{4})(\d{4})(\d{4})$/, '$1-$2-$3-$4');
     const yt = $('#sy').value.trim();
     if (!k && !yt) { $('#smsg').textContent = 'Bitte mindestens einen Schlüssel eintragen.'; return; }
-    const b = $('#sf button'); b.disabled = true; b.textContent = 'Sende …'; $('#smsg').textContent = '';
+    const b = $('#sf button[type=submit]'); b.disabled = true; b.textContent = 'Sende …'; $('#smsg').textContent = '';
     const r = await setupSend(code, { k, yt });
     b.disabled = false; b.textContent = 'An die TV-Box senden';
     $('#smsg').style.color = r && r.ok ? 'var(--accent)' : 'var(--danger)';
     showMsgs($('#smsg'), r ? r.msgs : ['Die TV-Box antwortet nicht. Ist KaraPro TV dort geöffnet?']);
   };
 }
+// YouTube-Schlüssel nur als Punkte zeigen, „Anzeigen“ macht ihn lesbar. Kein type=password: sonst füllt der Browser dort gespeicherte Passwörter ein
+function keyShow(inp, on) { inp.classList.toggle('geheim', !on); const b = inp.parentElement.querySelector('[data-zeig]'); b.textContent = on ? 'Verbergen' : 'Anzeigen'; b.setAttribute('aria-pressed', on); }
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-zeig]'); if (b) { const i = b.parentElement.querySelector('input'); keyShow(i, i.classList.contains('geheim')); } });
 function route() {
   startI18n();
   if (params.has('admin')) renderAdmin();
