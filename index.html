@@ -1060,7 +1060,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2026-12-30-0100';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2026-12-31-1400';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1607,7 +1607,7 @@ const CAT_MORE = [
 const CAT_LIST = 'kanaele.txt?l=6';
 // Offizielle Kanäle vietnamesischer Sänger (nur Laptop). Von dort kommen wie überall nur Karaoke-Versionen in die Liste, keine Originale mit Gesang.
 // Ohne Rang, darum vor kanaele.txt dran. Bei Änderung die Zahl hochzählen
-const CAT_SING = 'saenger.txt?l=3';
+const CAT_SING = 'saenger.txt?l=4';
 // Einzelne Karaoke-Videos für seltenere Lieder, die in den Kanälen fehlen (nur Laptop): je Zeile Video-Kennung und Titel, Neues immer hinten anhängen.
 // Liegen in Päckchen „_l0“, „_l1“ … neben den Kanälen (r.ids = Videos statt Kanal). Kostet 1 Punkt je 50 Lieder
 const CAT_SONGS = 'lieder.txt?l=3', SONG_PACK = 500;
