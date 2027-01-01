@@ -1058,7 +1058,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2027-01-01-1700';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2027-01-01-1800';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1983,6 +1983,44 @@ async function catReport() {
   try { const r = await rpc('karapro_count_set', { k, dev: LS.get('kc_devid', ''), songs, channels }); if (r?.ok) catSent = now; } catch {}   // klappt es nicht: beim nächsten Mal
 }
 
+/* ---------- Excel-Datei einbauen (Vinh, 01.01.2027) ----------
+   Liest aus einer früher gespeicherten Liste (.xlsx oder Text) nur die Video-Kennungen aus den Links. Was in der Liste schon steht, bleibt
+   unberührt; was fehlt, kommt in Päckchen „_x…“ dazu. Titel holt catRun frisch bei YouTube (1 Punkt je 50): alte Titel aus der Datei
+   dürfen wegen der 30-Tage-Regel nicht benutzt werden. */
+async function fileIds(file, step) {
+  const ids = new Set(), scan = async (stream, size) => {
+    const rd = stream.pipeThrough(new TextDecoderStream()).getReader(); let tail = '', n = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; const t = tail + value; n += value.length;
+      for (const m of t.matchAll(/(?:youtu\.be\/|[?&;]v=)([\w-]{11})(?![\w-])/g)) ids.add(m[1]);
+      tail = t.slice(-60); step(Math.min(99, Math.floor(n / size * 100))); await breather(); }
+  };
+  const view = async (a, b) => new DataView(await file.slice(a, b).arrayBuffer());
+  if (file.size < 4 || (await view(0, 4)).getUint32(0, true) !== 0x04034b50) { await scan(file.stream(), file.size); return ids; }   // keine .xlsx: als Text lesen
+  const off = Math.max(0, file.size - 65557), e = await view(off, file.size); let i = e.byteLength - 22;
+  while (i >= 0 && e.getUint32(i, true) !== 0x06054b50) i--;
+  if (i < 0) throw new Error('Diese Datei lässt sich nicht lesen.');
+  const at = e.getUint32(i + 16, true), d = await view(at, at + e.getUint32(i + 12, true));
+  for (let o = 0; o + 46 <= d.byteLength && d.getUint32(o, true) === 0x02014b50;) {
+    const how = d.getUint16(o + 10, true), size = d.getUint32(o + 20, true), raw = d.getUint32(o + 24, true), nl = d.getUint16(o + 28, true), pos = d.getUint32(o + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(d.buffer, o + 46, nl)); o += 46 + nl + d.getUint16(o + 30, true) + d.getUint16(o + 32, true);
+    if (!/^xl\/(worksheets\/.*|sharedStrings)\.(xml|rels)$/.test(name) || (how && how !== 8)) continue;
+    const h = await view(pos, pos + 30), from = pos + 30 + h.getUint16(26, true) + h.getUint16(28, true), part = file.slice(from, from + size).stream();
+    await scan(how ? part.pipeThrough(new DecompressionStream('deflate-raw')) : part, raw || 1);
+  }
+  return ids;
+}
+// Liefert { all, neu }: Lieder in der Datei und wie viele davon in der Liste fehlten
+async function catFile(file, step) {
+  await catLoad(); if (!CAT.ok) throw new Error('Die gespeicherten Lieder sind gerade nicht lesbar. Öffne KaraPro neu und versuch es nochmal.');
+  const ids = await fileIds(file, step), have = new Set([...CAT.ids, ...CAT.own.keys(), ...kpGone()]);
+  if (!ids.size) throw new Error('In dieser Datei sind keine YouTube-Lieder.');
+  for (const r of CAT.recs.values()) { (r.ids || []).forEach(x => have.add(x)); for (const d of [r, r.draft]) for (const l of [d?.v, d?.q]) (l || []).forEach(x => have.add(x[0])); }   // auch was noch geprüft wird
+  const neu = [...ids].filter(x => !have.has(x)), recs = [], t = Date.now();
+  for (let i = 0; i < neu.length; i += SONG_PACK) recs.push({ id: '_x' + t.toString(36) + '_' + i / SONG_PACK, title: 'Aus Excel-Datei', up: '', ver: CAT_VER, own: true, t, v: [], raw: 0, next: '', done: false, skip: false, draft: null, p: 0, ids: neu.slice(i, i + SONG_PACK) });
+  if (recs.length) { await catStore('readwrite', s => recs.map(r => s.put(r)).pop()); recs.forEach(r => CAT.recs.set(r.id, r)); catRun(); }
+  return { all: ids.size, neu: neu.length };
+}
+
 /* ---------- Controller (Suche / Warteschlange / Playlist) ---------- */
 const favKeyOf = name => 'kc_fav_' + String(name).trim().toLowerCase();
 // „Name ändern“: Favoriten zum neuen Namen mitnehmen (Vinh, 27.12.). Was dort schon steht, bleibt; die Liste unter dem alten Namen auch, falls sich zwei ein Handy teilen
@@ -2689,6 +2727,7 @@ function startHost() {
     <label>Host-PIN (optional, schützt die Einstellungen; leer lassen = unverändert)<input class="field" id="s-pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="z. B. 1234"></label>
     <button class="btn ghost" type="button" id="s-pin-rm" hidden>PIN entfernen</button>
     <span class="muted" id="s-quota"></span>
+    ${TV ? '' : '<button class="btn ghost" type="button" id="s-xls">Excel-Datei einbauen</button><input type="file" id="s-xlsf" accept=".xlsx,.csv,.txt" hidden><span class="muted" id="s-xlsm"></span>'}
     <button class="btn ghost" type="button" id="s-stats">Wer hat wie oft gesungen?</button>
     <a class="btn ghost" href="?admin=1" style="text-decoration:none">Schlüssel verwalten (Admin)</a>
     <div id="s-yt" hidden style="display:grid;gap:8px"><span class="muted" id="s-yt-state"></span><button class="btn ghost" type="button" id="s-yt-btn">Bei YouTube anmelden</button></div>
@@ -3484,7 +3523,7 @@ function startHost() {
     const lang = document.createElement('button'); lang.type = 'button'; lang.className = 'btn ghost'; lang.id = 's-lang'; lang.textContent = 'Sprache ändern'; lang.onclick = () => langPicker();
     const tablet = form.querySelector('p.muted'), groups = [
       ['Heute Abend', 'Countdown, fairer Wechsel, Abend beenden', ['s-cd', 's-fair', 's-stats', 's-end']],
-      ['Lieder und Suche', 'YouTube-Schlüssel, Suchlimit', ['s-key', 's-quota', 's-yt']],
+      ['Lieder und Suche', 'YouTube-Schlüssel, Suchlimit, Excel-Datei', ['s-key', 's-quota', 's-xls', 's-xlsf', 's-xlsm', 's-yt']],
       ['Tablet und TV-Box', 'Weitere Geräte verbinden', [tablet, 's-tv']],
       ['Name, Sprache und Schlüssel', 'Dein Name, PIN, Sprache, Schlüssel verwalten', ['s-name', lang, 's-pin', 's-pin-rm', form.querySelector('a[href="?admin=1"]')]]];
     $('#s-new').remove();   // „Abend beenden“ gibt auch einen neuen Code
@@ -3513,6 +3552,17 @@ function startHost() {
     dlg.querySelectorAll('.sgrp[open]').forEach(d => { d.open = false; });
     dlg.showModal(); ytState();
   };
+  if (!TV) {
+    const b = $('#s-xls'), f = $('#s-xlsf'), m = $('#s-xlsm');
+    b.onclick = () => f.click();
+    f.onchange = async () => {
+      const file = f.files[0]; f.value = ''; if (!file) return; b.disabled = true; m.textContent = 'Die Datei wird gelesen …';
+      try { const { all, neu } = await catFile(file, p => { m.textContent = `Die Datei wird gelesen … ${p} %`; });
+        m.textContent = neu ? `${neu.toLocaleString('de-DE')} von ${all.toLocaleString('de-DE')} Liedern haben gefehlt und kommen jetzt dazu. Lass KaraPro dafür offen.` : `Alle ${all.toLocaleString('de-DE')} Lieder aus der Datei sind schon da.`; }
+      catch (e) { m.textContent = /^(Die gesp|In dieser|Diese Datei)/.test(e.message) ? e.message : 'Diese Datei lässt sich nicht lesen.'; }
+      b.disabled = false;
+    };
+  }
   $('#s-tvsend').onclick = async () => {
     const c = $('#s-tv').value.toUpperCase().replace(/[^A-Z0-9]/g, ''), yt = $('#s-key').value.trim(), m = $('#s-tvmsg');
     if (!SETUP_RE.test(c)) { m.textContent = 'Der Code hat 8 Zeichen, z. B. ABCD-EFGH.'; return; }
@@ -4249,6 +4299,9 @@ Object.assign(I18N.en, {"Suchlimit für heute erreicht": "Search limit reached f
 Object.assign(I18N.vi, {"Suchlimit für heute erreicht": "Hôm nay đã hết lượt tìm kiếm", "Für heute sind alle YouTube-Suchen aufgebraucht. Neue Suchen gehen wieder ab etwa 9 Uhr morgens.": "Hôm nay đã dùng hết lượt tìm kiếm trên YouTube. Khoảng 9 giờ sáng sẽ tìm lại được.", "Für heute sind alle YouTube-Suchen aufgebraucht. Das hier sind Lieder aus früheren Suchen. Neue Suchen gehen wieder ab etwa 9 Uhr morgens.": "Hôm nay đã dùng hết lượt tìm kiếm trên YouTube. Đây là các bài từ những lần tìm trước. Khoảng 9 giờ sáng sẽ tìm lại được.", "Gerade wird sehr viel gesucht. Das hier sind Lieder aus früheren Suchen.": "Hiện có quá nhiều lượt tìm. Đây là các bài từ những lần tìm trước.", "YouTube antwortet gerade nicht. Das hier sind Lieder aus früheren Suchen.": "YouTube hiện không phản hồi. Đây là các bài từ những lần tìm trước.", "YouTube antwortet gerade nicht. Warte ein paar Minuten und such dann nochmal.": "YouTube hiện không phản hồi. Chờ vài phút rồi tìm lại.", "YouTube-Schlüssel, Suchlimit": "Khóa YouTube, giới hạn tìm kiếm"});
 Object.assign(I18N.en, {"Dein Lied ist nicht dabei?": "Is your song not here?", "Titel oder Sänger …": "Title or artist …", "Lied suchen": "Search for a song", "Auf YouTube gibt es dazu nichts anderes.": "YouTube has nothing else for this.", "Für heute sind alle YouTube-Suchen aufgebraucht. Das hier ist nur ähnlich geschrieben.": "All YouTube searches for today are used up. These only have similar spelling.", "YouTube antwortet gerade nicht. Das hier ist nur ähnlich geschrieben.": "YouTube is not responding right now. These only have similar spelling."});
 Object.assign(I18N.vi, {"Dein Lied ist nicht dabei?": "Không có bài của bạn?", "Titel oder Sänger …": "Tên bài hoặc ca sĩ …", "Lied suchen": "Tìm bài hát", "Auf YouTube gibt es dazu nichts anderes.": "YouTube không có kết quả nào khác.", "Für heute sind alle YouTube-Suchen aufgebraucht. Das hier ist nur ähnlich geschrieben.": "Hôm nay đã dùng hết lượt tìm kiếm trên YouTube. Đây chỉ là các bài có tên gần giống.", "YouTube antwortet gerade nicht. Das hier ist nur ähnlich geschrieben.": "YouTube hiện không phản hồi. Đây chỉ là các bài có tên gần giống."});
+Object.assign(I18N.en, {"Excel-Datei einbauen": "Add Excel file", "YouTube-Schlüssel, Suchlimit, Excel-Datei": "YouTube key, search limit, Excel file", "Die Datei wird gelesen …": "Reading the file …", "Diese Datei lässt sich nicht lesen.": "This file can't be read.", "In dieser Datei sind keine YouTube-Lieder.": "This file has no YouTube songs.", "Die gespeicherten Lieder sind gerade nicht lesbar. Öffne KaraPro neu und versuch es nochmal.": "The saved songs can't be read right now. Reopen KaraPro and try again."});
+Object.assign(I18N.vi, {"Excel-Datei einbauen": "Thêm file Excel", "YouTube-Schlüssel, Suchlimit, Excel-Datei": "Khóa YouTube, giới hạn tìm kiếm, file Excel", "Die Datei wird gelesen …": "Đang đọc file …", "Diese Datei lässt sich nicht lesen.": "Không đọc được file này.", "In dieser Datei sind keine YouTube-Lieder.": "File này không có bài hát YouTube nào.", "Die gespeicherten Lieder sind gerade nicht lesbar. Öffne KaraPro neu und versuch es nochmal.": "Hiện không đọc được các bài đã lưu. Mở lại KaraPro rồi thử lại."});
+I18N_RX.push([/^Die Datei wird gelesen … (\d+) %$/, { en: 'Reading the file … $1 %', vi: 'Đang đọc file … $1 %' }], [/^([\d.]+) von ([\d.]+) Liedern haben gefehlt und kommen jetzt dazu\. Lass KaraPro dafür offen\.$/, { en: '$1 of $2 songs were missing and are being added now. Keep KaraPro open.', vi: '$1 trong $2 bài còn thiếu và đang được thêm vào. Hãy để KaraPro mở.' }], [/^Alle ([\d.]+) Lieder aus der Datei sind schon da\.$/, { en: 'All $1 songs from the file are already there.', vi: 'Tất cả $1 bài trong file đã có sẵn.' }]);
 I18N_RX.push([/^Meine Lieder \((\d+)\)$/, { en: "My songs ($1)", vi: "Bài của tôi ($1)" }], [/^Platz (\d+)$/, { en: "Position $1", vi: "Vị trí $1" }], [/^Platz (\d+), in etwa (\d+) Minuten$/, { en: "Position $1, in about $2 minutes", vi: "Vị trí $1, khoảng $2 phút nữa" }], [/^(\d+) Favoriten übernommen$/, { en: "$1 favorites added", vi: "Đã thêm $1 bài yêu thích" }], [/^(\d+) Favoriten sind da\. Sie warten im Raum unter „Meine Playlist“\.$/, { en: "$1 favorites are here. You will find them in the room under “My playlist”.", vi: "Có $1 bài yêu thích. Các bài nằm trong phòng, ở mục “Danh sách của tôi”." }], [/^Code (\d+) von (\d+)$/, { en: "Code $1 of $2", vi: "Mã $1 / $2" }], [/^Code (\d+) von (\d+) ist da\. Für den Rest: „Neues Handy“, dann „Vom alten Handy holen“\.$/, { en: "Code $1 of $2 is here. For the rest: “New phone”, then “Get from old phone”.", vi: "Đã nhận mã $1 / $2. Phần còn lại: “Điện thoại mới”, rồi “Lấy từ điện thoại cũ”." }], [/^(\d+) von (\d+) Codes gelesen\. Tippe am alten Handy auf „Nächster Code“\.$/, { en: "$1 of $2 codes read. On the old phone, tap “Next code”.", vi: "Đã đọc $1 / $2 mã. Trên điện thoại cũ, nhấn “Mã tiếp theo”." }]);
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
