@@ -806,6 +806,7 @@ dialog select.field{font-family:var(--body)}
 .sgrp summary::after{content:'';grid-area:1/2/3/3;width:9px;height:9px;margin-right:4px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .sgrp[open] summary::after{transform:rotate(-135deg)}
 .sgin{display:flex;flex-direction:column;gap:14px;padding:4px 16px 16px}
+.ytask{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;font-size:13px;color:var(--muted)}.ytask .btn{flex:none}
 .sgin>[hidden],.sgin>:empty{display:none!important}
 .sgin .btn,.sgin a.btn{text-align:center}
 .sgsave .btn{flex:1}
@@ -1057,7 +1058,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2027-01-01-1500';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2027-01-01-1700';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1433,6 +1434,7 @@ async function ytSearchRun(q, page = '', guest = false) {
   let items = []; const seen = new Set();
   let token = page, pages = 0;
   // Eine Seite (50 Treffer) reicht fast immer; eine zweite nur, wenn kaum Karaoke-Videos dabei sind
+  const chans = new Set();
   while (pages < (page ? 1 : 2) && items.length < 8) {
     const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoSyndicated=true' + (vi ? '&relevanceLanguage=vi' : '') + '&maxResults=50&q='
       + encodeURIComponent(term) + (token ? '&pageToken=' + encodeURIComponent(token) : '') + '&key=' + encodeURIComponent(key);
@@ -1451,21 +1453,535 @@ async function ytSearchRun(q, page = '', guest = false) {
     }
     for (const i of j.items || []) {
       const v = { id: i.id?.videoId, title: decodeHtml(i.snippet?.title || ''), channel: decodeHtml(i.snippet?.channelTitle || '') };
-      if (v.id && !seen.has(v.id) && isKaraoke(v.title)) { seen.add(v.id); items.push(v); }
+      if (v.id && !seen.has(v.id) && isKaraoke(v.title)) { seen.add(v.id); items.push(v); if (i.snippet?.channelId) chans.add(i.snippet.channelId); }
     }
     token = j.nextPageToken || ''; pages++;
     if (!token) break;
   }
+  catLearn(chans);
   if (items.length) { dropShorts(items); items = await addViews(items, key); }   // Shorts-Prüfung läuft gleichzeitig, findSongs wartet darauf
   const out = { items, next: token, seen: 1 };
   if (items.length) { cacheSet(ck, out); const hk = LS.get('kc_hostkey', ''); if (hk) rpc('karapro_cache_put', { k: hk, q: ck, data: out }).catch(() => {}); }
   return out;
 }
 
-const YT_ONLY = 'yt:';   // Seiten-Kennung „gleich YouTube fragen“: eine Bühne mit älterer Version sucht sonst zuerst in ihrer früheren Datenbank
+/* ---------- Eigene Liederliste: die Bühne holt im Hintergrund die Videolisten vieler Karaoke-Kanäle und sucht zuerst darin ----------
+   Kostet keine YouTube-Suche: 50 Videos = 2 Punkte (Liste + „darf man es einbetten?“), beim Auffrischen nur 1. Liegt nur auf diesem Gerät (IndexedDB).
+   Google erlaubt höchstens 30 Tage Speichern: jeder Kanal wird nach 25 Tagen neu geholt, Älteres als 30 Tage nicht mehr benutzt. */
+const CAT_DAY = 9000, CAT_MAX = TV ? 50000 : 100000, CAT_FRESH = 25 * 864e5, CAT_OLD = 30 * 864e5, CAT_PAGE = 60, CAT_YT = 'yt:';
+// Kanäle finden (nur alle 25 Tage, zusammen 5 Suchen)
+const CAT_FIND = ['karaoke', 'karaoke tiếng việt', 'karaoke nhạc sống tone nam nữ', 'karaoke version english songs', 'karaoke deutsch'];
+// Startkanäle (ohne „UC“ davor), damit die Liste auch bei verbrauchtem Suchlimit losläuft. Wer kaum Karaoke hat oder Einbetten verbietet, fliegt beim Laden raus
+const CAT_SEED = 'wTRjvjVge51X-ILJ4i22ew bqcG1rdt9LMwOJN4PyGTKg WEYgC77_ZlbDxStQyzOwfA Ik6z4gxI5ADYK7HmNiJvNg Jw1qyMF4m3ZIBWdhogkcsw G6nTGFxbG_9WLvuYM6VtKw BW8X07cld5Np-B2zk4WppQ NbFgUCJj2Ls6LVzBbL8fqA AHBMfOYOBJb7zCbK1bd-QA jHmG2W8VcqVBK6xMWvw2dA S4Q7GGXKdZW9uZ6YySe34Q ix9RqsouoE9RXf90XYXX4A io3oxf8xkBnmdOhf7sp4sg utZyApGOjqhOS-pp7yAj4Q zEav_eOAmp23-s_cqBDpbA PxDmJBnF04qaN_Jt5Qew_g LJCy5X1XZVTqakxLdYUfEQ fLzipK0VqoC9DXO_3yTdQA nA_FUm_xRWb5vDOASaXehg sQEBUYZjxSFNqC7bc-VqBg i-2SWwS0zvyO8tzp3JAC8w YAvNXNX-oLKulubAHvfvhQ 7eyB0dkDZlsp5lsLX9eWog IMP9AS5MlyBae2C82wtV4A S0jhgsHks_15pL1CdAKy8Q _kWPehuDez75F4NfQ35Jdw j8MrQPTFj08bCg_G0WLFVg IHb5RnsZ25Ot1TMI_7SDSA xY0UMsuwNbL04z5VBo6G6g 5KvbmLC1CKbMCSc65SN8bw YhvRG-qJJZpczG4zSdRv9A 6Wd5dqbxx-7fREMd-yI96Q l02mhLD9J0d6gzQoisBkwA V-mGn1GMLMJDLWibF7K6rw 01mixR4rFeXB8aGItf9fZw 1CV16YOnKxoVNiu1mkmUyg HnjyHQP7IooPGurb_S5A6w LibmOHbJSf1EAke-seSp8A uqkv3fn-ZKb7b2HAusbv6Q INdawVK6amv9VQOIgvqxxA ckZhO5A3YI0IYPoMuxIg8w athSGF4dpmAsDtPlKMvMbA YSFPZjo0y5SEBVbLXDRIdQ XmAsrwLhR2io0YS6xcD54A zt13PL_LDvJzC3lJYM6gMA 54hQ1m3XLWYvL0TG-1J_gA NLL7oTcn3dOG6J5d9nmCrg E8YBGnZOi76GDKkuOiNfJw DMqd03DRtcRcKCZgV-L39Q WLqO9ztz16a_Ko4YB9PnFQ MQzYwPk64SY9tipROg52iQ g7P82Xf6nThg3fDGsExR_A lcNOoATfSfoE3vGMm1zSig YoyJMIAbcQtZCi04rRfknQ RoAoGqqLuOIWztkcxUiYoA r5r3oBo5h_Uw9oMozy9r-g SFodA1vaoCqa6DFDASQiaQ E7jXFfxOwt5D8oovEo5taw GWt-bo-U-6gzQDnCN8rkKg HgXbgZYn1yKrweu9UHsA-Q yqXe9LxGxB8pRsbRMpIqSA vGYpmXfVvBJYv456Q1RM4A xH28XShIkxVqtzNZCCt4Zw wApywj96dAdTCfbup0VWNw PfyvGiN_OiJRg-swv9sFHg gyLte-rZgLrT8bEUSJ-jAQ DNYlYbvdvpW7-McTyCDJLg IFpFD-WQaVFYEE1aRTcr1w OvDN-TRD9tnltPsqcH8mtA xFoINrmEZxOgWMofuWsQcg Qm7k6xTFXAzD5tqgflWAwg bmR6-b5GYdnffgdIhmzHUg RwecqBmJxyT9dm2S_36owg YEwuzTizSdgd-EE2uSGSxw hLqQAuVRDRJW99cPW6Q6-w 8U4Yoo3w-v9aTtU4Py2tuA mmZ9wPFUp-v7U_jQEKnp4g -3rhOpK0QUbHPm45GX_TLA swFqXPBn8_6AvBfULn7YUw JqT2D4WZ2Cf93RqX6mWnxA feYPkKuC5dW4qqxr4Vm6gw d6w2JTn1T5dgh7-bhyMrPQ 5cq0iCTSq8i_32COLNoeZQ L2dcc_OrhQhnHLCynoSDwg TdLSO5B8zYfeig4yO72wsg OadOBz3ZFiRdOu1uxbMNzg Pr94gEP09WeEHl6z8KMtQw TdJPyL25MB7hkFH25PXIjA MW99X-NLlc0vJKvm3gzjTw oISHZnrIOn4SunyqjrRt4w Ju5ym-YLU9nRyR1E6MJNUg lnIMJEY47IAIzXcYyUEcEg mfihV8N7Zbl_CRgN3N0XGA K-8euks959nRaq7LeIcsFA _-GwfEXlYz-sBLU4EfLRPQ RAQsj0ihM4UAOnNCkdf8KQ SBYO8NPJoLYsBUg8lGYuIA rUDwrh3IBNZ2d-v4_KvgkQ X9bAaBLOV2hgf0vTx4e1pw 57kh1559KMQcVZEabtKwkQ XjeCC7vWqGFt8f-tsx6WRw bATJ2TC8uvyWpzNiXL69fQ HjoV4VAZS4-wz1fuGJy_3g ABNVtsR9z0QxSTvxRa1weg ch86gqSKotcxNW_jXpYeiQ ZlGHpoXO7EAq9WLelfbf5Q i0p86beE23SLUxldGJDiyw 1pxqfH3jkKC1LfV2n3cUJw WeswAMc5SVqjuUKgsYNG5Q elnP2sMytTQDIqjhjGvj8Q JcFQKxd81MY4QNpZ-GTDKA aE_6m6ga4fV98O0-QKx35g czPNyl3I3h8N4wK8-56VIg Q-OalJ5Cad7z3GgkHYXP1w VM7soBtqXNoVUWoJwy4XsQ pXHzHTmHkT4MsWUCn9RUQQ GRJSr_3d8nxQpD8Xd-aLBQ vAvejSBZFg8SY7HJrY6Bzw FMjTpaOFAwSvLsnG7iyJmg 89u8T2JjgjAo1G37dXLLWw rEhcIfKTg3VqVZP59nfI1Q ameh8UjSOBXmj8axXat8bA J91O39BkY63a9Pc-csXfvg 5O5BS9VzVlP4cvmXyju8cA Cj-vKwDIX1TizN8Bev9B9A Y_0l0AngUurGCwAqF4NkzA -c9Dpe_M3rmdZ1CTuaCGFw VU2CkMmB-MLSxy9nlOlE1g jTy63SkaYTJ5I1tJbGdYsA 5OYTi-o5eJBzL9yk_u46tg TQHT1Gj_D_Bc7P1REuMoAg vtLVf1qXFe_hmxlaB4Gh8Q rk8mp-ugqtAbjif6JARjlw MwfVWNRCZcxvvQBXrHclyg hmCLhJF1hx_TBlflBCXtGQ KRAGrBPMw4Mo1KEbqhycPQ dS8DKHNsJ2dsj9h7jPs9iA 26Axlr692sa0kW9zyTuf1Q d2EeIFyvtuucQzvE5k1Gwg kXlOeVdPJmrlmkglHu-u8A YR9lBJF3im-93kvY5mC4GA nZRbeKxkL6A8RLT_1wB4Eg J00gubgxmUh5xBgYcK4xGw TzeUZJesRAvw-zCBk9bldg JAA4bJziAHLXMbJe80yKpA kQsPtsNg9H9YcKyMvh0wVg -ObXTY0AZfutv2PZ206Euw Q6Pl5cI_eRNQEICp3aeYqw npJeP2rgtaF0wBF6b5iRNA kQU8BUaM4hFbVaw9kEj3LQ obC1I2dpGGsRAWNrissXbg cFxcmEtQFj_i-_oAioNg1Q F9pNGvap-Aak-uDc-K0HIA j7S40KeV1AHEz9CEGNJ34w XT7Zmz6RedH0JdjxGk8d_g aPwSXblS8F0owlKHGc6huw qnld-RPsbuMfnEqhcG4ukQ PnkD-cbSr5xRkKWmcBmpsg NOXS08aboL5HDxV4fIbzXA LwYQDd84GSWGhPjZ34WSXA GOcMgaaiZdFhuMDpTFcguA 6ZtAMuPdA13F5F1HhUSI7g YLYF4FQkHDZ410i2me2maw SQI3X0LQrmsRPqqjxkylvA ZjJerU5cbJuOv9cdOlMvCQ PZyR4Js9-BAGnZBA5e1fvg UKuq6C3ZsGrND44ozFsGhg buxhZRjVPur6UOqTtpjVIA 1jXa54sLu58LI-pWsbSlFg tcDLOAHTkdB-SSUDun_ouA vrU_v4lY4sVMYOcCU7wkgA Kxx-g6DL_oHwhoqlgOCmpA TJnbhbShSImUpf43W2ZuTw RLadMtoDuhwe-KnavBYbGg wQm5OUDPueNGxEc9NOegHg'.split(' ').map(x => 'UC' + x);
+// Wunschkanäle: werden vor allen anderen und immer komplett geladen, auch wenn die Liste sonst voll ist
+const CAT_FIRST = [
+  'UCWEYgC77_ZlbDxStQyzOwfA',   // Hiếu Organ
+  'UCNLL7oTcn3dOG6J5d9nmCrg',   // ACV Karaoke
+  'UCL2dcc_OrhQhnHLCynoSDwg',   // Karaoke Tuấn Cò
+  'UCix9RqsouoE9RXf90XYXX4A',   // gia huy beat
+  'UCG6nTGFxbG_9WLvuYM6VtKw',   // Karaoke Huỳnh Lê
+  'UCio3oxf8xkBnmdOhf7sp4sg',   // Hoài Phong Organ
+  'UCUP7KNHoC0Shtvlh5fX0I8g',   // Organ Minh Công Nhạc Sống Thái Nguyên
+  'UCjHmG2W8VcqVBK6xMWvw2dA',   // Nhạc sống Nguyễn Linh
+  'UCXqXffFOpEkNC8Yl7YEr6Vw',   // Gia Huy Karaoke
+  'UCbATJ2TC8uvyWpzNiXL69fQ',   // Karaoke Long Ẩn
+  'UCAHBMfOYOBJb7zCbK1bd-QA',   // Karaoke Nhật Nguyễn
+  'UCPxDmJBnF04qaN_Jt5Qew_g',   // LÂM ORGAN
+  'UCfLzipK0VqoC9DXO_3yTdQA',   // Karaoke Thanh Hải
+  'UCd6w2JTn1T5dgh7-bhyMrPQ',   // Karaoke Tuấn Kiệt
+  'UCXmAsrwLhR2io0YS6xcD54A',   // Karaoke Đăng Khôi
+  'UCDOq8h5HFEqjpBL_XU1vOcw',   // Karaoke Nhạc Sống Thanh Ngân
+  'UC6Nt57rGOXa6ItyrsdngVrw',   // Nam Việt Karaoke
+  'UC85SNN7geoIRJ4oXxKxLduA',   // Karaoke Phi Long
+  'UCjfGYOad6x35r7rRPBTRWkQ',   // Karaoke Phong Ba Đình
+  'UCA8B5wn5qCFDRsFtVMFUXLQ',   // Karaoke Công Trình
+  'UCJWs_83R-fFUMHpt95tYdRg',   // Minh Đức Karaoke
+  'UCI4D0TsylrA141D9pAmoCOg',   // AI Karaoke (@xuanhale803)
+];
+// 100 weitere vietnamesische Karaoke-Kanäle, die größten nach Abonnenten (Stand 26.12.2026). Am Laptop wie Wunschkanäle immer komplett,
+// auf der TV-Box nur, solange dort noch Platz ist (kleiner Speicher)
+const CAT_MORE = [
+  'UCx25OZz-dW-5oMYUtszhFJg',   // Trọng Hiếu Beat
+  'UCGtAzN9mRB3RGQIqIETJAbw',   // Muoi SV
+  'UC_wfA89ABIK8zbapcNuDj8w',   // Bình Lê
+  'UCf_5B_5wZWfM4iZnxQQRJIQ',   // ViCi Karaoke Online
+  'UCayzV5kLjy5AYh7N6Es07HA',   // Anh Trường Guitar
+  'UCfSnKqDlNZCBQ1suSwNdi2Q',   // Phượng Hoàng Kara
+  'UCtQrJ6figvuufptHx9yZhsw',   // Linh KTV
+  'UCXBXJ6kYBzOqyQLxyCvuXjw',   // Karaoke Tùng Bách
+  'UCuUHXB5uvEQ1VCz4QdiHXWg',   // Duy Tung Karaoke
+  'UCE7t05g36tXeAxSEuY3xkNg',   // New Duy Thắng
+  'UCKQ7A188D3x8vPnQdbr5jWQ',   // KARAOKE NHẠC NGUYỄN THÀNH NHƠN
+  'UCkqfWch178tb0mZ94lDwk6w',   // Phương Thúy - Bông Lúa Vàng
+  'UCDWV4abzNg2JS0ztjBFlrgw',   // Karaoke Hoàng Luân
+  'UC0aUYHTMfr7BmkOy1WwP3jQ',   // SONG NHIEN KARAOKE
+  'UClttFdPcH8jy42VZRjRJVjg',   // Karaoke Lâm Hiền
+  'UCcoX8m-69sJZUY-UY6XY6dw',   // Karaoke 84
+  'UCEk_ON7eQoWcg7TdPEEkK6g',   // Nhạc Karaoke Tuyển Chọn
+  'UCu6A_PM932GRfYkJwFrYNgg',   // HT PRODUCTIONS
+  'UCC4_0woqH_iodCTtuyq9iKw',   // Karaoke Minh Kha
+  'UCS6-lUFikGmNjE8tnAIb4tg',   // Làng Hoa Karaoke
+  'UCSClP_dIulBJIl5nXRWKzMQ',   // KIM QUY KARAOKE
+  'UCdegjMAM6w7Mw8yRFJqvorg',   // Đình Long Karaoke
+  'UCiE1XoTmj1lxO9dbxb-Ltdw',   // Organ Đình Thuận
+  'UCI0fBp2nHTy0QnNmZreGHfw',   // Lâm Beat
+  'UCy8NIcy6dQBUnMgZlYCXjJg',   // karaoke Tran Long
+  'UCTnM8apkBpol8o-F89rvzzw',   // NHẠC SỐNG SONG NHIÊN
+  'UCDH5OoqiCYQ7-YCZgmGxk_Q',   // Beat Việt
+  'UChv7DgX07Wcm-3AGOyvmHpg',   // Karaoke Thúy An
+  'UC7OMK1ePi92R4i05aN-afzw',   // NHẠC SỐNG 1990
+  'UCE5RrIsziNNsiyjolikPD4w',   // KaraVibe-VN
+  'UCWO_nUjGZkG2TlMnVh7jveg',   // Karaoke Thanh Dũng
+  'UCyOwYxMOSFCv9RQ9UW0a-zw',   // Top Hit Karaoke
+  'UCfWG22ZBVdKBJwFm-2QYzRQ',   // Khánh My Karaoke
+  'UCenK_MO3jEL31FSAZ_m_JRg',   // KARAOKE NBC
+  'UC7997PFO2q5Gu0dxwvXlVmA',   // TAS Beat
+  'UCDfoIkv2Vz33etrO_J3iHRQ',   // Karaoke Song Ca Cùng Bạn Nữ
+  'UCnAWpVxs5FWH8mwObTp46wA',   // Kim Soan Karaoke Song Ca
+  'UCRxT8mwR3BGHdy_vxblvHpQ',   // Hát Cùng Orinn
+  'UCBPfMlA8Jcq3nT_zZw6Pnaw',   // Thành Nhân KTV
+  'UCi7DwExbMq9icoLFl1X1DFg',   // Bạch Duy Sơn
+  'UCwzUpgVTFyjNNhUY1h2-gXA',   // Nam Trân Entertainment (Music Entertaiment)
+  'UCv2W3RQ6Q51hs7WyftjY4Ug',   // Du Trần
+  'UCgGYiReC1zs6JOPUB87myMQ',   // Karaoke Giọng Ca Để Đời
+  'UC1SpEGnJQifmFI6jhyYdjyw',   // Cổ Nhạc Nam Bộ
+  'UCJ_OAigJrFq97EQw7LmDZ-w',   // Song Ca Với Tuyết Nhi Organ
+  'UC2JoeVw72qfXKWXKH1TQPYw',   // Tháng Năm
+  'UCHEqILK_cLHoUQ9Mt1kqT_g',   // Lê Lâm Music
+  'UCp4MtbjTFHIM3DlZ8ZO0yjA',   // Đức Duy Karaoke
+  'UCMqjTj277EjHjhnExeA5_dw',   // NGUYỄN HỮU NGHĨA
+  'UCuQ1TOc4F1C_ayhZ_VwVujQ',   // Nhật Dũng KB
+  'UCdPucGMWoV3qlnv_OAuERyw',   // Karaoke 9999
+  'UCy4jrgJa5Zj32I0uMOqimXw',   // Karaoke Hiền Phương
+  'UC64PLcYdvcwJ0Xohnz4LWsQ',   // PVQ Karaoke
+  'UC94a_srkuMPhBHwXIBkyVhQ',   // Cẩm Tiên Organ
+  'UC2ayPXxxgcVNIrfZogCv_lA',   // An Nhiên Karaoke
+  'UCIK8JnBjaAXNQ7aA2Cl2PiA',   // Thu Thuyền Channel
+  'UCx0YHzEaj6_jmYFLnEIvc1g',   // Karaoke Tuyệt Phẩm
+  'UCxIOQ8xnDScrm4kGuxDvSBw',   // Karaoke Lê Thiết
+  'UC8rBjqKGPtWsIZ98V-54QqQ',   // Karaoke Bách Hóa
+  'UCIWGiLhOqwPb32lDOzdDDGQ',   // Trà organ
+  'UCQvy0FTok9KoTnv0Tbg1Fsw',   // Thanh Dũng Karaoke
+  'UC4h76XdvYHo7hRI0UUmKsTg',   // Thành Lý Organ
+  'UCfVOPRi_WsCVJpQ6ys1kgZA',   // Giai Điệu Song Ca
+  'UC-PF9ybHFpu3Nbv9Wazl6qA',   // Karaoke Hà Thảo Ân
+  'UCy1K1wrpeWLhlRPcP0k82ow',   // Thanh Hải Organ
+  'UCu2j94bmD41nZKNKh6H01mw',   // Karaoke Huynh Nhu
+  'UCeRrJk5zoURO2VtPxcE8bow',   // Đại Lý Karaoke
+  'UCb7a8pJJc3YLkTwG54p3doA',   // Thiết TV
+  'UCKamz0kBikZbyo1pyds5vCA',   // Karaoke Đồng Sen
+  'UCYPwNiVl4Pcx00tZCE6m5kA',   // Hoài Nam
+  'UCLPAQRyQi5L2-yjdMKbk1xg',   // Song Ca Cùng Kim Oanh
+  'UC1Smn-MUuxrWXLEKt7rrpHQ',   // Dũng Trần Karaoke
+  'UCu1BISsrmGQ25NhJMHjRefA',   // Karaoke Dễ Hát
+  'UChJmsGuRpPyvNE8HFa4d0Cg',   // Karaoke Nguyễn Non Nguyễn
+  'UCa522iClAntgIh2pxgXR1LA',   // QUÂN BEAT
+  'UCpTd4kOrFTx9mz52LdK82Ng',   // Karaoke Guitar VN
+  'UCBfXQEKxu-cHgNOWCnQKi1A',   // Kho Nhạc Karaoke
+  'UCaC7PRJKcmQd42Pus_vVWSA',   // Siêu Thị Karaoke
+  'UCwavrzB93QsTuOgB0Lv4CZA',   // HL Media - Song Ca Thiếu Giọng
+  'UCoFWO5FabmWq78oIrpVkQhA',   // Song Ca Cùng Lâm
+  'UCT6okV9b6k-HZBgUQpdnjiQ',   // Karaoke Bảo Kim
+  'UC3OwyRHMh43n8W96lke-a6w',   // dung.karaoke
+  'UC-ClyRgQpOpMINq2A7CGVSA',   // Cổ nhạc Thanh Phong Karaoke
+  'UCy109SNShtGudUbjP6-hYNA',   // Tỷ Ngô Karaoke
+  'UCFHynC8KZM8ad03n-WpIciA',   // Quốc Nghiêm
+  'UC1xGNVE7xkYwrxMSUtV7cRQ',   // Karaoke 1982
+  'UCsMm9eUTSi8H6lpKNy8KFGQ',   // ĐAM MÊ ÂM NHẠC 2020
+  'UCeasOVxhRTaaJj0rRJl0wtQ',   // Karaoke Huỳnh Chiêu
+  'UC1xAWHldBiGHByJC6RzFSlg',   // Karaoke Xóm Lộ
+  'UC2QYCRwljpyPpZq2abObuLQ',   // THÀNH NHƠN KARAOKE
+  'UCbJw4iXbLPagBrCjN3uBhZg',   // Nhạc Sống Phước Hiệp
+  'UCDOyp845uksROIupluYyGLg',   // Minh Điệp Organ
+  'UCcf4JkO2cdxq8SYs84soQvA',   // Linh Linh Karaoke
+  'UC_GQDdKNTdfquUjCieVRAeg',   // karaoke Trần Lâm
+  'UCKAAx49tRhmPUZnMug3xB1Q',   // Karaoke Thế Khang
+  'UC5kh9UwxzLeXiCJ4BoFGfAQ',   // Karaoke Kết Nối Trái Tim
+  'UCQlGpbOjT5F1x-jTxM0XwZg',   // Tuấn Đạt Organ
+  'UCWwkgrX2a3gb-Ns3CxXRhGA',   // SenViet Karaoke
+  'UCUHIB8wpVubFbnXMVLDqqnA',   // Mê Nhạc Sống
+  'UCD7WgMAqeU8sCAVDG4se3-Q',   // Karaoke Tấn Sanh
+];
+// Alle weiteren vietnamesischen, englischen und deutschen Karaoke-Kanäle, die wir gefunden haben (Kennung⇥Name). In dieser Reihenfolge wird geladen: Deutsch (wenige), dann die größten. Eigene Datei, damit die Handys sie nicht mitladen.
+// Nur für den Laptop, die TV-Box ist mit ihren 50.000 Liedern schon voll. Nach jeder Änderung an der Datei l= hochzählen
+const CAT_LIST = 'kanaele.txt?l=6';
+// Offizielle Kanäle vietnamesischer Sänger (nur Laptop). Von dort kommen wie überall nur Karaoke-Versionen in die Liste, keine Originale mit Gesang.
+// Ohne Rang, darum vor kanaele.txt dran. Bei Änderung die Zahl hochzählen
+const CAT_SING = 'saenger.txt?l=4';
+// Einzelne Karaoke-Videos für seltenere Lieder, die in den Kanälen fehlen (nur Laptop): je Zeile Video-Kennung und Titel, Neues immer hinten anhängen.
+// Liegen in Päckchen „_l0“, „_l1“ … neben den Kanälen (r.ids = Videos statt Kanal). Kostet 1 Punkt je 50 Lieder
+const CAT_SONGS = 'lieder.txt?l=3', SONG_PACK = 500;
+const CAT = { recs: new Map(), list: [], ids: new Set(), busy: false, ready: null, last: null, own: new Map(), kp: '0.0', ok: false, load: 0, wait: new Map(), total: new Map(), none: '' };   // ok = Liste vollständig eingelesen, load = 1 beim Einlesen, wait = Kanal macht Ärger, bis wann auslassen
+const catUsed = () => { const q = LS.get('kc_catq3', null); return q && q.d === quotaDay() ? q.u : 0; };
+const catSpend = n => LS.set('kc_catq3', { d: quotaDay(), u: catUsed() + n });
+const CAT_VER = 2;   // hochzählen, wenn alle Kanäle neu geprüft werden sollen
+let catDbP = null;
+const catDb = () => catDbP = catDbP || new Promise((res, rej) => {
+  const r = indexedDB.open('kc_cat', 1); r.onupgradeneeded = () => r.result.createObjectStore('ch', { keyPath: 'id' });
+  r.onsuccess = () => { r.result.onclose = () => { catDbP = null; }; res(r.result); }; r.onerror = () => rej(r.error);
+}).catch(e => { catDbP = null; throw e; });   // Speicher war kurz nicht erreichbar: beim nächsten Mal neu öffnen
+const catStore = async (mode, fn) => { const tx = (await catDb()).transaction('ch', mode), rq = fn(tx.objectStore('ch'));
+  return new Promise((res, rej) => { tx.oncomplete = () => res(rq.result); tx.onerror = tx.onabort = () => rej(tx.error); }); };
+const catPut = r => catStore('readwrite', s => s.put(r));
+// v = [Video, Titel, Aufrufe, Suchtext]
+// Wie matchNorm, nur viel schneller: dieselben Wörter kommen in den Titeln ständig wieder und werden einmal umgewandelt
+let catWords = new Map();
+const catNorm = t => {
+  const o = t.split(' ');
+  for (let i = 0; i < o.length; i++) { const w = o[i]; let k = catWords.get(w); if (k === undefined) { if (catWords.size > 200000) catWords = new Map(); k = matchNorm(w); catWords.set(w, k && ' ' + k); k &&= ' ' + k; } o[i] = k; }
+  return o.join('');
+};
+// Bei Kanälen liegt der Suchtext fertig in der Zeile (x[3]), dann muss er beim nächsten Start nicht neu berechnet werden
+const CAT_KV = 1;   // hochzählen, wenn matchNorm geändert wird
+function catIndex(rec, rows) {
+  for (const x of rows) { const [id, title, n] = x, channel = rec.ids ? x[4] : rec.title; if (CAT.ids.has(id)) continue; CAT.ids.add(id);
+    CAT.list.push({ id, title, channel, n, k: rec.id ? x[3] ||= catNorm(title + ' ' + channel) : catNorm(title + ' ' + channel) }); }
+  CAT.last = null;
+}
+/* KaraPro Datenbank: Lieder, die über YouTube gefunden und wirklich abgespielt wurden, bleiben einzeln in der Liederliste.
+   Zeile = [Video, Titel, Aufrufe, Kanal, Stand, dazugekommen]. Liegt neben den Kanälen unter „_kp“.
+   Auch hier gilt die 30-Tage-Regel von Google: nach 25 Tagen neu holen (1 Punkt je 50 Lieder). War das Gerät länger aus,
+   bleibt nur die Video-Kennung stehen, bis Titel und Aufrufe frisch geladen sind. */
+const KP_ID = '_kp', KP_YT = new Set();   // KP_YT: Treffer aus YouTube-Suchen, die noch nicht in der Liste waren
+const kpRows = () => [...CAT.own.values()].filter(x => x[1]);
+const kpMark = () => { const l = kpRows(); CAT.kp = l.length + '.' + l.reduce((m, x) => Math.max(m, x[5]), 0); };
+const kpIndex = rows => { for (const x of rows) if (x[1]) catIndex({ title: x[3] }, [x]); };
+// Lesen und Schreiben in einem Schritt: zwei offene Fenster überschreiben sich so nicht
+async function kpEdit(fn) {
+  const tx = (await catDb()).transaction('ch', 'readwrite'), s = tx.objectStore('ch');
+  await new Promise((res, rej) => {
+    tx.oncomplete = res; tx.onerror = tx.onabort = () => rej(tx.error);
+    s.get(KP_ID).onsuccess = e => { const r = e.target.result || { id: KP_ID, ver: CAT_VER, t: Date.now(), v: [], raw: 0, done: true, skip: true, s: [] };
+      const m = new Map(r.s.map(x => [x[0], x])); fn(m); r.s = [...m.values()]; s.put(r); CAT.own = m; };
+  });
+  kpMark();
+}
+// Ein Lied läuft wirklich: kam es von YouTube und fehlt noch, dann aufnehmen
+async function kpPlayed(v) {
+  if (!v || !window.indexedDB) return; await catLoad();
+  if (CAT.own.get(v.id)?.[1] || (CAT.ids.has(v.id) && !KP_YT.has(v.id))) return;
+  // Titel kann aus einer älteren Suche stammen: gilt darum gleich als „alt“ und wird sofort frisch geholt
+  const row = [v.id, v.title, v.n || 0, v.channel, Date.now() - CAT_FRESH - 1000, Date.now()];
+  if (kpGone().includes(v.id)) LS.set('kc_kpgone', kpGone().filter(x => x !== v.id));
+  await kpEdit(m => m.set(v.id, row)); kpIndex([row]);
+  kpRefresh().catch(() => {}); kpSync();
+}
+/* Laptop und TV-Box haben dieselben YouTube-Lieder: der Server merkt sich je Schlüssel-Gruppe nur Video-Kennung und Zeitpunkt.
+   Fehlt hier eins, holt sich das Gerät Titel und Aufrufe selbst bei YouTube (kpRefresh). Die große Kanalliste gehört nicht dazu. */
+const kpGone = () => { const l = LS.get('kc_kpgone', []); return Array.isArray(l) ? l : []; };   // bei YouTube gelöscht: nicht wieder holen
+let kpSyncing = null, kpAgain = false;
+function kpSync() {
+  if (kpSyncing) { kpAgain = true; return kpSyncing; }
+  return kpSyncing = (async () => {
+    const k = LS.get('kc_hostkey', ''); if (!k || !window.indexedDB) return;
+    await catLoad();
+    const call = (add, del) => rpc('karapro_songs_sync', { k, dev: LS.get('kc_devid', ''), add, del });
+    const r = await call([], []); if (!r || !r.ok || !Array.isArray(r.songs)) return;
+    const gone = new Set(kpGone()), there = new Map(r.songs.filter(x => Array.isArray(x) && ID_RE.test(x[0] || '')).map(x => [x[0], Math.min(Date.now(), +x[1] || 0)]));
+    const miss = [...CAT.own.values()].filter(x => !there.has(x[0])).map(x => [x[0], x[5]]), del = [...there.keys()].filter(id => gone.has(id) && !CAT.own.has(id));
+    for (let i = 0; i < Math.max(miss.length, del.length); i += 500) await call(miss.slice(i, i + 500), del.slice(i, i + 500));
+    const neu = [...there].filter(([id]) => !CAT.own.has(id) && !gone.has(id));
+    if (neu.length) await kpEdit(m => neu.forEach(([id, at]) => { if (!m.has(id)) m.set(id, [id, '', 0, '', 0, at]); }));
+    if ([...CAT.own.values()].some(x => !x[1])) await kpRefresh();
+  })().catch(() => {}).finally(() => { kpSyncing = null; if (kpAgain) { kpAgain = false; kpSync(); } });
+}
+let kpBusy = false;
+async function kpRefresh() {
+  if (kpBusy || !LS.get('kc_key', '')) return; kpBusy = true;
+  try {
+    const old = [...CAT.own.values()].filter(x => Date.now() - x[4] > CAT_FRESH).map(x => x[0]);
+    for (let i = 0; i < old.length && catUsed() < CAT_DAY + 300; i += 50) {   // kleine Reserve: auch wenn die Kanalliste das Tageskontingent aufbraucht
+      const ids = old.slice(i, i + 50); catSpend(1);
+      const j = await catApi('videos', { part: 'snippet,status,statistics', maxResults: 50, id: ids.join(',') });
+      const now = new Map((j.items || []).filter(x => x.status?.embeddable !== false).map(x => [x.id, x]));
+      if (!now.size && ids.length > 5) return;   // leere Antwort ist eher eine Störung
+      // Bei YouTube gelöscht oder gesperrt: fliegt raus
+      const weg = ids.filter(id => !now.has(id)); if (weg.length) LS.set('kc_kpgone', [...kpGone(), ...weg].slice(-1000));
+      await kpEdit(m => ids.forEach(id => { const x = now.get(id), o = m.get(id); if (!x || !o) m.delete(id); else m.set(id, [id, String(x.snippet?.title || '').slice(0, 140), +x.statistics?.viewCount || 0, String(x.snippet?.channelTitle || '').slice(0, 80), Date.now(), o[5]]); }));
+      ids.forEach(id => { const x = CAT.own.get(id); if (x) kpIndex([x]); else if (CAT.ids.has(id)) { CAT.list = CAT.list.filter(e => e.id !== id); CAT.ids.delete(id); CAT.last = null; } });
+    }
+  } finally { kpBusy = false; }
+}
+// Die Lieder eines Kanals austauschen. Alle anderen bleiben dabei stehen, die Liste ist nie halb leer
+function catSwap(r, rows) {
+  const old = new Set(r.v.map(x => x[0])); r.v = rows;
+  CAT.list = CAT.list.filter(e => !old.has(e.id)); old.forEach(id => CAT.ids.delete(id));
+  r.kv = CAT_KV; catIndex(r, rows); kpIndex(CAT.own.values());
+}
+function catLoad() {
+  return CAT.ready = CAT.ready || (async () => {
+    CAT.load = 1;
+    // In Päckchen lesen und gleich einsortieren: die ersten Lieder sind sofort findbar, und die Seite bleibt bedienbar
+    const pause = () => new Promise(res => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); res(); }; c.port2.postMessage(0); });
+    let last = '', t0 = performance.now(); const fresh = [];
+    for (;;) {
+     const pack = await catStore('readonly', s => s.getAll(IDBKeyRange.lowerBound(last, true), 60)); if (!pack.length) break;
+     last = pack[pack.length - 1].id;
+     for (const r of pack) {
+      if (r.id === '_yt') { await catStore('readwrite', s => s.delete('_yt')); continue; }   // Rest vom früheren Reiter „YouTube“
+      if (r.id === KP_ID) {
+        if (r.s.some(x => x[1] && Date.now() - x[4] > CAT_OLD)) await kpEdit(m => m.forEach(x => { if (Date.now() - x[4] > CAT_OLD) { x[1] = x[3] = ''; x[2] = 0; } }));
+        else CAT.own = new Map(r.s.map(x => [x[0], x]));
+        kpMark(); continue;
+      }
+      if (Date.now() - r.t > CAT_OLD) {   // zu alt: Titel und Aufrufe weg. Die Video-Kennungen bleiben, damit das Neuladen nur die Hälfte kostet
+        const d = r.draft && Date.now() - r.draft.t < CAT_OLD ? r.draft : { v: [], raw: 0, kar: 0, next: '', done: false, t: Date.now(), ...(r.ids ? {} : { q: catIds(r.v, r.q, r.draft?.v, r.draft?.q), re: r.done ? catRe(r) : null }) };
+        Object.assign(r, d, { draft: null }); await catPut(r);
+      }
+      // Ältere Liste (noch mit Shorts): Titel sofort filtern, Videos im Hintergrund neu prüfen
+      if (r.ver !== CAT_VER) { Object.assign(r, { ver: CAT_VER, skip: false, done: true, v: r.v.filter(x => isKaraoke(x[1])), draft: { t: Date.now(), v: [], raw: 0, kar: 0, next: '', done: false } }); await catPut(r); }
+      CAT.recs.set(r.id, r);
+      if (r.kv !== CAT_KV && r.v.length) { r.v.forEach(x => { if (r.ids) x[3] = ''; else x.length = 3; }); r.kv = CAT_KV; fresh.push(r); }
+      if (!r.skip) for (let i = 0; i < r.v.length; i += 1000) { catIndex(r, r.v.slice(i, i + 1000)); if (performance.now() - t0 > 25) { await pause(); t0 = performance.now(); } }
+     }
+    }
+    kpIndex(CAT.own.values()); CAT.ok = true;
+    // Neu berechnete Suchtexte in Ruhe speichern
+    setTimeout(async () => { try { for (const r of fresh) { await catPut(r); await pause(); } } catch {} }, 3000);
+  })().catch(() => { CAT.ready = null; }).finally(() => { CAT.load = 0; });   // nicht lesbar: später nochmal versuchen
+}
+// Alle Wörter müssen im Titel oder Kanal vorkommen. Tippfehler und Unbekanntes übernimmt danach die normale YouTube-Suche
+// Läuft in Häppchen von etwa 10 ms: Bild, Knöpfe und Handys kommen dazwischen dran, auch bei einer Million Liedern. Immer nur eine Suche gleichzeitig
+const breather = () => new Promise(res => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); res(); }; c.port2.postMessage(0); });
+const catWait = new Map(); let catTail = Promise.resolve();
+function catSearch(id) {
+  if (CAT.last && CAT.last.id === id) return Promise.resolve(CAT.last.hits);
+  if (catWait.has(id)) return catWait.get(id);   // zwei Handys suchen dasselbe: nur einmal rechnen
+  const p = catTail.then(() => CAT.last && CAT.last.id === id ? CAT.last.hits : catScan(id)).finally(() => catWait.delete(id));
+  catWait.set(id, p); catTail = p.catch(() => {}); return p;
+}
+async function catScan(q) {
+  const all = matchNorm(q).split(' ').filter(Boolean), some = all.filter(w => !SEARCH_SKIP.has(w)), words = some.length ? some : all;
+  if (!words.length) return [];
+  const list = CAT.list, size = list.length, tips = tipBook.words.length;
+  let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 10) { await breather(); t0 = performance.now(); } };
+  const each = async (l, n, fn) => { for (let i = 0; i < n; i++) { fn(l[i], i); if (i % 32 === 31) await rest(); } };
+  // Die 2000 meistgesehenen passenden Lieder, davon die besten nach vorne
+  const best = async (fits, tier) => {
+    let top = [], low = -1; const cut = () => { top.sort((a, b) => (b.n || 0) - (a.n || 0)); if (top.length > 2000) { top.length = 2000; low = top[1999].n || 0; } };
+    await each(list, size, e => { if ((e.n || 0) > low && fits(e.k)) { top.push(e); if (top.length >= 6000) cut(); } });
+    cut(); await rest();
+    top = top.map(({ id, title, channel, n }) => ({ id, title, channel, n }));
+    const m = matcher(q, tier); if (!m) return top;
+    const rows = []; await each(top, top.length, (v, i) => rows.push(m.row(v, i))); return m.done(rows).items;
+  };
+  const keys = words.map(w => /^[a-z0-9]+$/.test(w) ? ' ' + w : w);
+  let near = false, hits = await best(k => keys.every(w => k.includes(w)), 1);
+  // Nichts gefunden: auch zusammengeschrieben („mtp“ = „M-TP“) und mit kleinem Tippfehler suchen, höchstens ein Wort darf abweichen
+  if (!hits.length) {
+    near = true;   // near = nur ähnlich geschrieben: dann fragt findSongs zusätzlich YouTube
+    const pick = (l, may, tier) => best(k => { let miss = 0; for (const x of l) if (!x.test(k) && ++miss > may) return false; return true; }, tier);
+    const same = i => ({ test: k => k.includes(keys[i]) }), abc = w => /^[a-z]{3,20}$/.test(w), glue = w => [...w].join(' ?');
+    hits = await pick(words.map((w, i) => abc(w) ? new RegExp(' ' + glue(w)) : same(i)), words.length > 1 ? 1 : 0, 2);
+    // Mehrere Wörter vertippt oder nur ein Wort eingegeben: ähnliche Wörter aus der großen Liederliste probieren
+    if (!hits.length && tipBook.words.length) {
+      const l = [];
+      for (const [i, w] of words.entries()) {
+        const like = []; if (abc(w) && w.length > 3) await each(tipBook.words, tipBook.words.length, v => { if (like.length < 40 && nearWord(w, v)) like.push(v); });
+        l.push(like.length ? new RegExp(' (?:' + [w, ...like].join('|') + ')') : same(i));
+      }
+      hits = await pick(l, 0, 2);
+    }
+  }
+  if (near) hits.near = true;
+  // Nur merken, wenn sich die Liste inzwischen nicht geändert hat
+  if (CAT.list === list && list.length === size && tipBook.words.length === tips) CAT.last = { id: q, hits };
+  return hits;
+}
 const soonOver = t => /rateLimit|per minute/i.test(t);
-/* Bis 01.01.2027 gab es hier eine eigene Lieder-Datenbank (IndexedDB „kc_cat“). Auf Vinhs Wunsch sucht die App nur noch auf YouTube.
-   Die alte Liste bleibt auf seinem Laptop ungenutzt liegen, bis er sagt, dass sie weg kann. */
+async function catApi(path, p) {
+  const r = await tfetch('https://www.googleapis.com/youtube/v3/' + path + '?' + new URLSearchParams({ ...p, key: LS.get('kc_key', '') })), j = await r.json().catch(() => null);
+  if (r.ok) return j || {};
+  const why = j?.error?.errors?.[0]?.reason || '', e = new Error(j?.error?.message || 'YouTube antwortet nicht.');
+  // „zu viele pro Minute“ ist nur eine kurze Bremse und kein Tageslimit: beim nächsten Durchlauf geht es weiter
+  e.quota = /quota/i.test(why + e.message) && !soonOver(why + e.message); e.gone = r.status === 404; e.soon = soonOver(why + e.message); e.status = r.status; throw e;
+}
+async function catAddChannels(items, own, rank) {
+  let n = 0;
+  for (const c of items || []) {
+    const up = c.contentDetails?.relatedPlaylists?.uploads, id = c.id; if (!up || !id) continue;
+    if (!own && (+c.statistics?.videoCount || 0) < 30) continue;
+    const old = CAT.recs.get(id); if (old && !(own && old.skip)) { if (own && (!old.own || (rank && old.p !== rank.get(id)))) { old.own = true; if (rank) old.p = rank.get(id); await catPut(old); } n++; continue; }
+    const r = { id, title: String(c.snippet?.title || '').slice(0, 80), up, ver: CAT_VER, own: !!own, t: Date.now(), v: [], raw: 0, next: '', done: false, skip: false, draft: null, p: rank?.get(id) || 0 };
+    CAT.recs.set(id, r); await catPut(r); n++;
+  }
+  return n;
+}
+// Jede bezahlte YouTube-Suche macht die Liste größer: die Karaoke-Kanäle aus den Treffern kommen beim nächsten Durchlauf dazu
+function catLearn(chans) {
+  const l = new Set(LS.get('kc_catnew', [])); chans.forEach(id => { if (/^UC[\w-]{22}$/.test(id) && !CAT.recs.has(id)) l.add(id); });
+  LS.set('kc_catnew', [...l].slice(-300));
+}
+async function catFind() {
+  // Browser hat die Liste gelöscht (Speicher voll), die Merker aber nicht: alle Kanäle neu eintragen
+  if (!CAT.recs.size) ['kc_catfirst', 'kc_catmore', 'kc_catsing', 'kc_catlist', 'kc_catsongs', 'kc_catseed'].forEach(k => LS.set(k, ''));
+  const add = async (l, own, rank) => { for (let i = 0; i < l.length; i += 50) { catSpend(1); await catAddChannels((await catApi('channels', { part: 'snippet,contentDetails,statistics', maxResults: 50, id: l.slice(i, i + 50).join(',') })).items, own, rank); } };
+  if (LS.get('kc_catfirst', '') !== CAT_FIRST.join()) { await add(CAT_FIRST, true); LS.set('kc_catfirst', CAT_FIRST.join()); }
+  if (LS.get('kc_catmore', '') !== CAT_MORE.join()) { await add(CAT_MORE, !TV); LS.set('kc_catmore', CAT_MORE.join()); }
+  const file = async (f, re = /^UC[\w-]{22}(?=\t)/gm) => { const r = await tfetch(f, {}, 60000).catch(() => null); return r?.ok ? (await r.text()).match(re) : null; };   // Datei gerade nicht erreichbar: beim nächsten Durchlauf
+  if (!TV && LS.get('kc_catsing', '') !== CAT_SING) { const ids = await file(CAT_SING); if (ids) { await add(ids, true); LS.set('kc_catsing', CAT_SING); } }
+  if (!TV && LS.get('kc_catlist', '') !== CAT_LIST) {
+    const ids = await file(CAT_LIST);
+    if (ids) { await add(ids, true, new Map(ids.map((id, i) => [id, i + 1]))); LS.set('kc_catlist', CAT_LIST); }
+  }
+  if (!TV && LS.get('kc_catsongs', '') !== CAT_SONGS) {
+    const ids = await file(CAT_SONGS, /^[\w-]{11}(?=\t)/gm);
+    for (let i = 0; ids && i * SONG_PACK < ids.length; i++) {
+      const id = '_l' + i, l = ids.slice(i * SONG_PACK, (i + 1) * SONG_PACK), r = CAT.recs.get(id) || { id, title: 'Einzelne Lieder', up: '', ver: CAT_VER, own: true, t: Date.now(), v: [], raw: 0, next: '', done: false, skip: false, draft: null, p: 0 };
+      if (r.ids && r.ids.length === l.length) continue;
+      r.ids = l; for (const d of [r, r.draft]) if (d) d.done = false;   // Päckchen ist gewachsen: beim letzten Stand weitermachen
+      CAT.recs.set(id, r); await catPut(r);
+    }
+    if (ids) LS.set('kc_catsongs', CAT_SONGS);
+  }
+  // Laptop mit der festen Kanalliste oder Liste schon voll: weitere fremde Kanäle kämen nie an die Reihe, also auch keine Punkte und Suchen dafür ausgeben
+  if (CAT.list.length >= CAT_MAX || (!TV && LS.get('kc_catlist', '') === CAT_LIST)) return;
+  if (LS.get('kc_catseed', '') !== CAT_SEED.length + CAT_SEED[0]) { await add(CAT_SEED); LS.set('kc_catseed', CAT_SEED.length + CAT_SEED[0]); }
+  const learned = LS.get('kc_catnew', []).filter(id => !CAT.recs.has(id));
+  if (learned.length) { await add(learned); LS.set('kc_catnew', LS.get('kc_catnew', []).filter(id => !learned.includes(id))); }
+  if (Date.now() - LS.get('kc_catfind', 0) < CAT_FRESH || quotaUsed() > 5000) return;
+  // Suchen haben bei Google ein eigenes Limit: ist es voll, geht es mit den Startkanälen trotzdem weiter
+  const ids = new Set();
+  try { for (const q of CAT_FIND) { quotaAdd(100); const j = await catApi('search', { part: 'snippet', type: 'channel', maxResults: 50, q }); (j.items || []).forEach(x => { const id = x.id?.channelId || x.snippet?.channelId; if (id) ids.add(id); }); } }
+  catch (e) { if (!e.quota) throw e; LS.set('kc_quota', { d: quotaDay(), u: 10000 }); return; }
+  await add([...ids]); LS.set('kc_catfind', Date.now());
+}
+/* Sparsam laden (jeder Abruf kostet 1 Punkt, egal ob er 1 oder 50 Videos enthält):
+   1. catList holt die Videoliste eines Kanals. Karaoke-Titel kommen in den Wartekorb d.q = [Video, Titel].
+   2. catCheck prüft den Wartekorb ALLER Kanäle zusammen, immer in vollen 50ern (abspielbar? kein Short? Aufrufe?). Erst dann steht ein Lied in der Liste.
+   Auffrischen nach 25 Tagen (d.re): bekannte Videos direkt prüfen, ohne die Kanalliste neu zu holen. Die Liste wird nur gelesen, wenn sich die Zahl
+   der Videos im Kanal geändert hat, und nur bis zum letzten Stand. Jedes 4. Mal wird sie ganz gelesen, damit auch nachträglich Freigegebenes dazukommt. */
+const CAT_ALL = 4;
+const catIds = (...l) => [...new Set(l.flatMap(x => (x || []).map(y => y[0])))].map(id => [id]);   // ohne Titel = Titel frisch holen
+const catRe = r => ({ l: r.l || r.t, all: (r.c || 0) % CAT_ALL === CAT_ALL - 1, miss: 0 });   // l = Stand der Videoliste, miss = verschwundene Videos
+function catRenew(r) {
+  r.draft = { t: Date.now(), v: [], raw: 0, kar: 0, next: '', done: false };
+  if (!r.ids) { Object.assign(r.draft, { q: catIds(r.v, r.q), re: catRe(r) }); r.q = []; }
+}
+// Wie viele Videos hat der Kanal? 50 Kanäle auf einmal für 1 Punkt. Wird vor der Videoliste geholt: kommt danach etwas dazu, fällt es beim nächsten Mal auf
+async function catTotal(r, todo) {
+  if (!CAT.total.has(r.id)) {
+    const ids = [r, ...todo.filter(x => x !== r && !x.ids && !CAT.total.has(x.id))].slice(0, 50).map(x => x.id); catSpend(1);
+    const j = await catApi('channels', { part: 'statistics', maxResults: 50, id: ids.join(',') }), n = new Map((j.items || []).map(x => [x.id, x.statistics?.videoCount]));
+    ids.forEach(id => CAT.total.set(id, n.has(id) && n.get(id) != null ? +n.get(id) : null));
+  }
+  const n = CAT.total.get(r.id); CAT.total.delete(r.id); return n;
+}
+// Kanal ganz geholt und geprüft
+function catFinish(r) {
+  const d = r.draft || r; if (!d.done || d.q?.length) return;
+  if (r.draft) { catSwap(r, d.v); Object.assign(r, d, { draft: null }); }
+  if (r.re) { r.c = (r.c || 0) + 1; r.re = null; }
+}
+// Bis zu 500 Videos eines Kanals holen, danach ist der nächste dran: so ist schnell von jedem Kanal etwas da
+async function catList(r, todo) {
+  const d = r.draft || r, first = !d.raw && !d.next;
+  if (first && !d.re) d.t = Date.now();   // die 30 Tage zählen ab dem ersten Laden, nicht ab dem Eintragen: so werden nie alle Kanäle am selben Tag alt
+  const now = Date.now(), n = first && !r.ids ? await catTotal(r, todo) : null;
+  if (first && d.re && !d.re.all && !d.re.miss && n !== null && n === r.n) d.done = true;   // nichts Neues im Kanal
+  const fresh = [], had = r.ids ? null : new Set([...d.v, ...(d.q = d.q || [])].map(x => x[0]));
+  let err = null, got = 0;   // Fehler mittendrin (Limit voll, WLAN weg): das schon Geholte trotzdem behalten, sonst fehlen diese Lieder für immer
+  try {
+  for (let p = 0; p < 10 && !d.done && catUsed() < CAT_DAY; p++) {
+    if (r.ids) {   // einzelne Lieder: Titel, Kanal und Aufrufe direkt holen
+      const ids = r.ids.slice(d.raw, d.raw + 50); if (ids.length) catSpend(1);
+      const j = ids.length ? await catApi('videos', { ...VID_PARTS, part: 'snippet,status,' + VID_PARTS.part, maxResults: 50, id: ids.join(',') }) : {};
+      for (const x of j.items || []) { const t = String(x.snippet?.title || '').slice(0, 140); if (isKaraoke(t) && x.status?.embeddable !== false && !isShort(x)) fresh.push([x.id, t, +x.statistics?.viewCount || 0, '', String(x.snippet?.channelTitle || '').slice(0, 80)]); }
+      d.raw += ids.length; d.done = d.raw >= r.ids.length; got++; await new Promise(res => setTimeout(res, 100)); continue;
+    }
+    if (!r.own && !d.re && p > 1 && !d.chk) break;   // fremder Kanal: erst prüfen, ob sich die Videos überhaupt abspielen lassen
+    catSpend(1);
+    const j = await catApi('playlistItems', { part: 'snippet', maxResults: 50, playlistId: r.up, ...(d.next ? { pageToken: d.next } : {}) });
+    const vids = (j.items || []).map(x => [x.snippet?.resourceId?.videoId, String(x.snippet?.title || '').slice(0, 140), Date.parse(x.snippet?.publishedAt || '')]).filter(x => ID_RE.test(x[0] || '')), good = vids.filter(x => isKaraoke(x[1]));
+    for (const [id, t] of good) if (!had.has(id)) { had.add(id); d.q.push([id, t]); }
+    d.raw += vids.length; d.kar = (d.kar || 0) + good.length; d.next = j.nextPageToken || '';
+    if (!got++ && first) { d.n = n; d.l = now; }   // erst merken, wenn wirklich gelesen wurde
+    // Neueste stehen oben: beim Auffrischen aufhören, sobald die Seite vor dem letzten Stand liegt (mit einer Woche Reserve)
+    if (d.re && !d.re.all && vids.length && vids[vids.length - 1][2] < d.re.l - 7 * 864e5) d.next = '';
+    d.done = !d.next;
+    if (!r.own && !d.re && d.raw >= 100 && d.kar < d.raw * 0.3) { await catDrop(r); return; }   // kein Karaoke-Kanal
+    await new Promise(res => setTimeout(res, 100));
+  }
+  } catch (e) { if (!got) throw e; err = e; }
+  if (fresh.length) { d.v.push(...fresh); if (!r.draft) { if (r.v.length === fresh.length) r.kv = CAT_KV; catIndex(r, fresh); } }
+  catFinish(r); await catPut(r); if (err) throw err;
+}
+async function catDrop(r) { r.skip = true; catSwap(r, []); r.draft = null; r.q = []; await catPut(r); }
+// Wartekorb prüfen, nur volle 50er. rest = auch den letzten, nicht vollen (wenn sonst nichts mehr zu laden ist). Liefert, ob etwas geprüft wurde
+async function catCheck(rest) {
+  const part = [], touched = new Set(); let err = null, n = 0;
+  try {
+    for (; n < 10 && catUsed() < CAT_DAY; n++) {
+      part.length = 0;
+      for (const r of CAT.recs.values()) {
+        const d = r.draft || r; if (r.skip || !d.q?.length) continue;
+        for (let i = 0; i < d.q.length && part.length < 50; i++) part.push({ r, d, id: d.q[i][0], t: d.q[i][1] });
+        if (part.length === 50) break;
+      }
+      if (!part.length || (part.length < 50 && !rest)) break;
+      catSpend(1);
+      const j = await catApi('videos', { ...VID_PARTS, part: (part.some(x => !x.t) ? 'snippet,' : '') + 'status,' + VID_PARTS.part, maxResults: 50, id: part.map(x => x.id).join(',') });
+      const now = new Map((j.items || []).map(x => [x.id, x]));
+      // Gar keine Antwort zu lauter bekannten Liedern ist eher eine Störung: erst beim zweiten Mal glauben
+      if (!now.size && part.filter(x => !x.t).length > 5 && CAT.none !== part[0].id) { CAT.none = part[0].id; throw Object.assign(new Error('YouTube antwortet leer.'), { soon: true }); }
+      const rows = new Map();
+      for (const { r, d, id, t } of part) {
+        if (!rows.has(r)) rows.set(r, []);
+        const x = now.get(id); d.q.shift(); d.chk = (d.chk || 0) + 1;
+        if (!x) { if (d.re && !t) d.re.miss++; continue; }
+        const title = t || String(x.snippet?.title || '').slice(0, 140);
+        if (x.status?.embeddable !== false && !isShort(x) && isKaraoke(title)) { d.ok = (d.ok || 0) + 1; rows.get(r).push([id, title, +x.statistics?.viewCount || 0]); }
+      }
+      for (const [r, l] of rows) {
+        const d = r.draft || r; touched.add(r);
+        if (!r.draft && !r.v.length) r.kv = CAT_KV;
+        d.v.push(...l); if (!r.draft) catIndex(r, l);
+        if (!r.own && !d.re && d.raw >= 100 && d.chk >= 50 && (d.ok || 0) < d.chk * 0.1) { await catDrop(r); continue; }   // fast alles gesperrt (z. B. Sing King)
+        catFinish(r);
+      }
+      await new Promise(res => setTimeout(res, 100));
+    }
+  } catch (e) { err = e; }
+  for (const r of touched) await catPut(r);
+  if (err) throw err;
+  return n > 0;
+}
+async function catRun() {
+  if (CAT.busy || !LS.get('kc_key', '') || !window.indexedDB) return; CAT.busy = true;
+  const work = async () => {
+    await catLoad(); if (!CAT.ok) return;   // Liste nicht lesbar: nichts darüber schreiben
+    await kpRefresh().catch(e => { if (e.quota) throw e; }); await catFind().catch(e => { if (e.quota) throw e; });
+    navigator.storage?.persist?.().catch(() => {});   // Browser soll die Liste bei wenig Platz nicht löschen
+    let fails = 0;
+    while (catUsed() < CAT_DAY) {
+      const size = r => (r.draft || r).raw, old = r => r.done && Date.now() - r.t > CAT_FRESH;
+      if (await catCheck()) continue;
+      // Beim Auffrischen erst die bekannten Lieder prüfen, dann entscheiden, ob die Videoliste nötig ist
+      const open = r => { const d = r.draft || r; return !d.done && !(d.re && !d.raw && !d.next && d.q.length); };
+      const todo = [...CAT.recs.values()].filter(r => !r.skip && !(CAT.wait.get(r.id) > Date.now()) && (r.draft ? open(r) : old(r) || (open(r) && (r.own || CAT.list.length < CAT_MAX)))).sort((a, b) => b.own - a.own || size(a) - size(b) || (a.p || 0) - (b.p || 0));
+      const r = todo[0]; if (!r) { if (await catCheck(true)) continue; break; }
+      if (old(r) && !r.draft) { catRenew(r); if (!r.ids) { catFinish(r); await catPut(r); continue; } }
+      try { await catList(r, todo); fails = 0; }
+      catch (e) {
+        if (e.gone) { await catDrop(r); continue; }
+        if (e.quota || e.soon || !e.status) throw e;
+        // Nur dieser Kanal geht nicht (gesperrt, Störung): eine Stunde auslassen, damit er nicht alle anderen aufhält
+        CAT.wait.set(r.id, Date.now() + 36e5); if (++fails >= 3) throw e;
+      }
+    }
+  };
+  try { if (navigator.locks) await navigator.locks.request('kc_cat', { ifAvailable: true }, l => l ? work() : catLoad()); else await work(); }
+  catch (e) { if (e.quota) LS.set('kc_catq3', { d: quotaDay(), u: CAT_DAY }); }
+  CAT.busy = false;
+}
+const catCount = () => { let n = 0; for (const r of CAT.recs.values()) if (!r.skip && r.v.length) n++; return [CAT.list.length, n]; };
+// Nur der Laptop: die Anzahl der Lieder und Kanäle (nicht die Liste) an den Server, damit Vinh die Zahl gemeldet bekommt. Erst wenn alles eingelesen ist, und nur bei Änderung
+let catSent = '';
+async function catReport() {
+  const k = LS.get('kc_hostkey', ''); if (!k || !CAT.ok || CAT.load) return;
+  const [songs, channels] = catCount(), now = songs + '.' + channels; if (!songs || now === catSent) return;
+  try { const r = await rpc('karapro_count_set', { k, dev: LS.get('kc_devid', ''), songs, channels }); if (r?.ok) catSent = now; } catch {}   // klappt es nicht: beim nächsten Mal
+}
 
 /* ---------- Controller (Suche / Warteschlange / Playlist) ---------- */
 const favKeyOf = name => 'kc_fav_' + String(name).trim().toLowerCase();
@@ -1495,10 +2011,10 @@ function createController(api, { isHost, people = false }) {
       ${people ? '<button class="tab" role="tab" data-a="tab" data-t="people" aria-selected="false">Gäste<span class="badge pbadge" hidden>0</span></button>'
         : '<button class="tab" role="tab" data-a="tab" data-t="join" aria-selected="false">Einladen</button>'}
     </nav>
-    <div class="srcsw" role="group" aria-label="Wo suchen?"><button type="button" data-a="src" data-s="search" aria-pressed="true">YouTube</button><button type="button" data-a="src" data-s="pl" aria-pressed="false">Meine Playlist</button></div>
+    <div class="srcsw" role="group" aria-label="Wo suchen?"><button type="button" data-a="src" data-s="search" aria-pressed="true">Alle Lieder</button><button type="button" data-a="src" data-s="pl" aria-pressed="false">Meine Playlist</button></div>
     <div class="pane on" data-p="search">
       <form class="searchrow" autocomplete="off">
-        <input class="field" type="search" placeholder="Auf YouTube suchen …" aria-label="Auf YouTube suchen" enterkeyhint="search"${!smart ? '' : ' autocorrect="off" autocapitalize="off" spellcheck="false"'}>
+        <input class="field" type="search" placeholder="Titel oder Sänger …" aria-label="Lied suchen" enterkeyhint="search"${!smart ? '' : ' autocorrect="off" autocapitalize="off" spellcheck="false"'}>
         <button class="btn" type="submit" aria-label="Suchen">${ico('search')}</button>
       </form>
       <div class="notice" id="notice" hidden></div>
@@ -1563,8 +2079,9 @@ function createController(api, { isHost, people = false }) {
       <div class="a"><button class="btn sm" data-a="sing" data-id="${v.id}" aria-label="In die Warteschlange">${ico('plus')}Singen</button>
       <button class="icon-btn ${inPl(v.id) ? 'on' : ''}" data-a="pl" data-id="${v.id}" aria-label="Playlist" aria-pressed="${inPl(v.id)}">${ico('heart')}</button></div></div>`;
   };
-  let lastResults = [], curQ = '', curM = '', nextTok = '', curTier = 0, oldHits = '';   // oldHits: Treffer stammen aus früheren Suchen, weil YouTube gerade nicht gefragt werden kann
-  const OLD_TXT = { day: 'Für heute sind alle YouTube-Suchen aufgebraucht. Das hier sind Lieder aus früheren Suchen. Neue Suchen gehen wieder ab etwa 9 Uhr morgens.', busy: 'Gerade wird sehr viel gesucht. Das hier sind Lieder aus früheren Suchen.', err: 'YouTube antwortet gerade nicht. Das hier sind Lieder aus früheren Suchen.' };
+  let lastResults = [], curQ = '', curM = '', nextTok = '', curTier = 0, oldHits = '', ytNote = '';   // oldHits: Treffer stammen aus früheren Suchen, weil YouTube gerade nicht gefragt werden kann
+  const OLD_TXT = { day: 'Für heute sind alle YouTube-Suchen aufgebraucht. Das hier sind Lieder aus früheren Suchen. Neue Suchen gehen wieder ab etwa 9 Uhr morgens.', busy: 'Gerade wird sehr viel gesucht. Das hier sind Lieder aus früheren Suchen.', err: 'YouTube antwortet gerade nicht. Das hier sind Lieder aus früheren Suchen.',
+    dayl: 'Für heute sind alle YouTube-Suchen aufgebraucht. Das hier ist nur ähnlich geschrieben.', errl: 'YouTube antwortet gerade nicht. Das hier ist nur ähnlich geschrieben.' };
   let rmArm = '', rmArmT = 0;
   const results = $('#results', root);
   // Startseite der Suche: keine Lieder, nur der Hinweis (Wunsch von Vinh). Kommt zurück, wenn das Suchfeld geleert wird.
@@ -1573,8 +2090,20 @@ function createController(api, { isHost, people = false }) {
   const goHome = () => { searched = false; searchN++; lastResults = []; nextTok = ''; $('form.searchrow input', root).value = ''; renderSuggest(); };
   renderSuggest();
   const moreText = () => 'Mehr Ergebnisse laden';
-  const moreBtn = () => nextTok ? '<button class="btn ghost" data-a="more" style="margin:14px auto">' + moreText() + '</button>'
-    + (isHost ? '<button class="btn ghost" data-a="all" style="margin:0 auto 14px">Alle laden (bis zu 10 Suchen)</button>' : '') : '';
+  const fromList = () => nextTok === CAT_YT || nextTok.startsWith('cat:');   // Treffer kommen aus der eigenen Liste, YouTube wurde noch nicht gefragt
+  const moreBtn = () => !nextTok || nextTok === CAT_YT ? '' : '<button class="btn ghost" data-a="more" style="margin:14px auto">' + moreText() + '</button>'
+    + (isHost && !fromList() ? '<button class="btn ghost" data-a="all" style="margin:0 auto 14px">Alle laden (bis zu 10 Suchen)</button>' : '');
+  // Lied war in der Liste nicht dabei: dieselbe Suche bei YouTube. Klappt das nicht, bleiben die Treffer stehen
+  const askYt = async () => {
+    const my = ++searchN, was = [lastResults, curTier, curM]; results.querySelectorAll('[data-a=ytgo],[data-a=more]').forEach(b => { b.disabled = true; if (b.dataset.a === 'ytgo') b.textContent = 'Lade …'; });
+    try {
+      const r = await api.search(curQ, CAT_YT); if (my !== searchN) return;
+      takeHits(r.items.map(cleanHit).filter(Boolean), false);
+      if (lastResults.length) { oldHits = r.old || ''; nextTok = r.next || ''; }
+      else { [lastResults, curTier, curM] = was; ytNote = r.old === 'day' ? DAY_FULL : r.old ? 'YouTube antwortet gerade nicht. Warte ein paar Minuten und such dann nochmal.' : 'Auf YouTube gibt es dazu nichts anderes.'; }
+    } catch (err) { if (my !== searchN) return; [lastResults, curTier, curM] = was; ytNote = err.message; }
+    renderResults(); if (!isHost) root.scrollTop = 0; $('[data-p=search]', root).scrollTop = 0;
+  };
   // Alle Seiten nacheinander holen, die YouTube zu dieser Suche hergibt (höchstens etwa 500 Videos). Nur an der Bühne: kostet je Seite eine Suche vom Tageslimit
   const loadAll = async b => {
     const my = searchN; b.disabled = true; const m = $('[data-a=more]', results); if (m) m.disabled = true;
@@ -1591,7 +2120,8 @@ function createController(api, { isHost, people = false }) {
     renderResults();
   };
   const renderResults = () => {
-    if (lastResults.length) results.innerHTML = (oldHits ? `<div class="notice">${OLD_TXT[oldHits] || OLD_TXT.err}</div>` : '') + (curTier === 3 ? '<div class="sect">Nicht genau gefunden, aber ähnlich</div>' : '') + lastResults.map(songRow).join('') + moreBtn();
+    if (lastResults.length) results.innerHTML = (ytNote || oldHits ? `<div class="notice">${ytNote ? esc(ytNote) : OLD_TXT[oldHits] || OLD_TXT.err}</div>` : '')
+      + (fromList() && !ytNote ? '<div class="ytask"><span>Dein Lied ist nicht dabei?</span><button class="btn sm ghost" type="button" data-a="ytgo">Auf YouTube suchen</button></div>' : '') + (curTier === 3 ? '<div class="sect">Nicht genau gefunden, aber ähnlich</div>' : '') + lastResults.map(songRow).join('') + moreBtn();
   };
   // Treffer einsortieren; add = weitere Seite anhängen
   const takeHits = (items, add) => {
@@ -1603,7 +2133,7 @@ function createController(api, { isHost, people = false }) {
     if (!add || !curTier) curTier = m.tier;
   };
 
-  let src = 'search';   // zuletzt offener Knopf in der Suche (YouTube oder Meine Playlist)
+  let src = 'search';   // zuletzt offener Knopf in der Suche (Alle Lieder oder Meine Playlist)
 
   const renderPl = () => {
     const el = $('#pl', root), getBtn = '<button class="btn sm ghost" type="button" data-a="favget">Vom alten Handy holen</button>';
@@ -1744,6 +2274,7 @@ function createController(api, { isHost, people = false }) {
       else if (a === 'r-start') gsend('start');
     }
     else if (a === 'all') loadAll(b);
+    else if (a === 'ytgo') askYt();
     else if (a === 'rm' || a === 'rmnow') {
       const qid = b.dataset.qid;   // fremder Song (alle Geräte) oder laufender am Gäste-Handy: zweimal tippen
       if (rmArm !== qid && (a === 'rmnow' || state.queue.find(x => x.qid === qid)?.uid !== me.nid)) {
@@ -1828,8 +2359,8 @@ function createController(api, { isHost, people = false }) {
       // Ohne Zeichen getippt: mit der richtigen Schreibweise suchen („pho xa“ → „Phố Xa“)
       let sq = q; if (smart && !parseId(q)) { await Promise.race([loadTips(), new Promise(res => setTimeout(res, 1500))]); sq = tipMarks(q) || q; }
       if (my !== searchN) return;
-      const r = await api.search(sq, parseId(sq) ? '' : YT_ONLY); if (my !== searchN) return;
-      curQ = sq; curM = q; nextTok = r.next || ''; oldHits = r.old || '';
+      const r = await api.search(sq, ''); if (my !== searchN) return;
+      curQ = sq; curM = q; nextTok = r.next || ''; oldHits = r.old || ''; ytNote = '';
       takeHits(r.items.map(cleanHit).filter(Boolean), false);
       if (lastResults.length) { keepTip(sq); renderResults(); }
       else if (oldHits) throw new Error(oldHits === 'day' ? DAY_FULL : 'YouTube antwortet gerade nicht. Warte ein paar Minuten und such dann nochmal.');
@@ -2018,12 +2549,36 @@ function startHost() {
     if (H.pop[id]) { if (--H.pop[id].c < 1) delete H.pop[id]; LS.set('kc_pop', H.pop); }
   }
   const okHits = l => l.filter(v => !isBad(v.id) && shortBook.get(v.id) !== 1);
+  /* Ein Suchfeld für alles (Vinh, 01.01.2027): zuerst die eigene Liederliste (kostet nichts), YouTube von selbst nur, wenn dort nichts Passendes ist.
+     Seiten: '' = von vorn, „cat:60“ = weiter in der Liste, „yt:“ = ausdrücklich YouTube fragen, sonst Seiten-Kennung von YouTube */
   const findSongs = async (q, page = '', guest) => {
-    if (/^(yt|kp|cat|db|raw):/.test(page)) page = '';   // Kennungen aus der Zeit mit der eigenen Datenbank
-    const res = await ytSearch(q, page, guest);
-    return { ...res, items: await dropShorts(okHits(res.items)) };
+    if (parseId(q)) return ytSearch(q, '', guest);
+    page = page.replace(/^(db|raw|kp):(?:(?:nam|nu|ca):)?/, 'cat:');   // Handy noch mit älterer Seite
+    const at = page === '' ? 0 : /^cat:\d+$/.test(page) ? +page.slice(4) : -1;
+    let hits = [], near = false;
+    if (at >= 0) {
+      const look = async () => { const l = await catSearch(q); near = !!l.near; hits = okHits(l); };
+      await look();
+      // Liste wird gerade eingelesen: kurz warten statt eine Suche zu bezahlen (das Handy wartet höchstens 15 s)
+      if ((!hits.length || near) && !CAT.ok) { await Promise.race([catLoad(), new Promise(res => setTimeout(res, 5000))]); await look(); }
+      if (!hits.length && !tipBook.words.length) { await Promise.race([loadTips(), new Promise(res => setTimeout(res, 2000))]); CAT.last = null; await look(); }   // für Tippfehler
+    }
+    // Erst nächste Stelle merken, dann Shorts herausnehmen: sonst verschieben sich die Seiten
+    const top = at < 0 ? [] : await dropShorts(hits.slice(at, at + CAT_PAGE));
+    if (at > 0 || (top.length && !near)) {
+      dropShorts(hits.slice(at + CAT_PAGE, at + 2 * CAT_PAGE));   // nächste Seite schon im Hintergrund prüfen
+      return { items: top, next: at + CAT_PAGE < hits.length ? 'cat:' + (at + CAT_PAGE) : CAT_YT };
+    }
+    try {
+      const res = await ytSearch(q, at < 0 && page !== CAT_YT ? page : '', guest), have = new Set(res.items.map(v => v.id));
+      res.items.forEach(v => { if (!CAT.ids.has(v.id)) KP_YT.add(v.id); });
+      return { ...res, items: [...await dropShorts(okHits(res.items)), ...top.filter(v => !have.has(v.id))] };
+    } catch (e) { if (top.length) return { items: top, next: '', old: e.message === DAY_FULL ? 'dayl' : 'errl' }; throw e; }
   };
   setTimeout(() => dropShorts(Object.values(H.pop).map(x => x.v)), 3000);   // beliebte Lieder (für die Vorschläge beim Tippen) ohne Shorts
+  catLoad(); setTimeout(catRun, 5000); setInterval(catRun, 10 * 60e3);
+  setTimeout(kpSync, 3000); setInterval(kpSync, 5 * 60e3);
+  if (!TV) { setTimeout(catReport, 60e3); setInterval(catReport, 5 * 60e3); }
   if (TV) { tvListen(null); setTimeout(tvYtHint, 1500); }
   const met = new Set();   // wer in diesem Raum schon begrüßt wurde (Handy war nur gesperrt oder WLAN kurz weg: kein neuer Hinweis)
   const admins = new Map();   // Tablet-Fernbedienungen (mit gültigem Schlüssel)
@@ -2669,7 +3224,7 @@ function startHost() {
               if (e.data === 3 && !loadAt && H.status === 'playing' && posGen === playGen) loadAt = Date.now();
               if (e.data === 2 && posGen === playGen) loadAt = 0;
               if (e.data === 1) { badRun = []; failed = []; loadAt = 0; try { unhush(); player.setVolume(H.vol); } catch {} noCaps(); setTimeout(noCaps, 1500); }
-              if (e.data === 1 && posGen !== playGen) { posGen = playGen; setTimeout(broadcast, 800); sungNow(H.current); }   // jetzt ist die Länge bekannt: Zeit-Regler an Handy und Tablet
+              if (e.data === 1 && posGen !== playGen) { posGen = playGen; setTimeout(broadcast, 800); kpPlayed(H.current?.video).catch(() => {}); sungNow(H.current); }   // jetzt ist die Länge bekannt: Zeit-Regler an Handy und Tablet
               if (e.data === 0) { if (H.status === 'playing' || H.status === 'paused') startNext(); }   // verspätete Meldung: nicht den Nächsten überspringen
               else if (e.data === 1 && H.status === 'paused') { H.status = 'playing'; broadcast(); }
               else if (e.data === 2 && H.status === 'playing') { H.status = 'paused'; broadcast(); }
@@ -2988,7 +3543,7 @@ function startHost() {
     keyShow($('#s-key'), false);
     if (dlg.returnValue !== 'ok') return;
     me.name = $('#s-name').value.trim(); LS.set('kc_name', me.name);
-    { const k = $('#s-key').value.trim(); LS.set('kc_key', k); }
+    { const k = $('#s-key').value.trim(); if (k !== LS.get('kc_key', '')) { LS.set('kc_key', k); LS.set('kc_catq3', null); CAT.wait.clear(); catRun(); } }   // neuer Schlüssel: Liederliste gleich weiterladen
     H.fair = $('#s-fair').checked; LS.set('kc_fair', H.fair);
     H.cd = +$('#s-cd').value; LS.set('kc_cd', H.cd);
     { const pv = $('#s-pin').value.trim(); if (pv) sha(pv).then(h => LS.set('kc_pin', h)); }
@@ -3692,6 +4247,8 @@ Object.assign(I18N.en, {"Welche Lieder zeigen?": "Which songs to show?", "Alle L
 Object.assign(I18N.vi, {"Welche Lieder zeigen?": "Hiện bài nào?", "Alle Lieder": "Tất cả bài", "Meine Lieder": "Bài của tôi", "Du bist als Nächstes dran": "Tiếp theo là bạn", "Du hast noch kein Lied in der Warteschlange": "Bạn chưa có bài nào trong hàng chờ", "Such dir ein Lied aus und tippe auf „Singen“.": "Chọn một bài rồi nhấn “Hát”.", "Lied aussuchen": "Chọn bài", "Neues Handy": "Điện thoại mới", "Vom alten Handy holen": "Lấy từ điện thoại cũ", "Titel wird geladen …": "Đang tải tên bài …", "Bei YouTube nicht gefunden": "Không tìm thấy trên YouTube", "Dieses Lied gibt es bei YouTube nicht mehr.": "Bài này không còn trên YouTube.", "Der Titel wird noch geladen. Versuch es gleich nochmal.": "Tên bài đang tải. Hãy thử lại sau giây lát.", "Diese Favoriten hast du schon alle.": "Bạn đã có tất cả các bài yêu thích này.", "1 Favorit übernommen": "Đã thêm 1 bài yêu thích", "1 Favorit ist da. Er wartet im Raum unter „Meine Playlist“.": "Có 1 bài yêu thích. Bài nằm trong phòng, ở mục “Danh sách của tôi”.", "Favoriten mitnehmen": "Mang theo bài yêu thích", "Scanne diesen Code mit der Kamera vom neuen Handy.": "Quét mã này bằng camera của điện thoại mới.", "QR-Code mit deinen Favoriten": "Mã QR chứa bài yêu thích của bạn", "Nächster Code": "Mã tiếp theo", "Für die weiteren Codes am neuen Handy: „Meine Playlist“, „Neues Handy“, „Vom alten Handy holen“.": "Với các mã còn lại, trên điện thoại mới: “Danh sách của tôi”, “Điện thoại mới”, “Lấy từ điện thoại cũ”.", "Lieber als Link schicken": "Gửi bằng liên kết", "Auf diesem Handy bleiben deine Favoriten auch.": "Bài yêu thích vẫn còn trên điện thoại này.", "Am alten Handy: „Meine Playlist“, dann „Neues Handy“. Halte die Kamera auf den Code dort.": "Trên điện thoại cũ: mở “Danh sách của tôi”, nhấn “Điện thoại mới”. Hướng camera vào mã ở đó.", "Das ist kein Favoriten-Code.": "Đây không phải mã bài yêu thích.", "Kamera nicht verfügbar. Schick die Favoriten vom alten Handy als Link.": "Không dùng được camera. Hãy gửi bài yêu thích từ điện thoại cũ bằng liên kết.", "Kamera-Zugriff nicht erlaubt. Erlaube die Kamera in den Einstellungen oder schick die Favoriten als Link.": "Chưa cho phép dùng camera. Hãy cho phép trong cài đặt hoặc gửi bài yêu thích bằng liên kết."});
 Object.assign(I18N.en, {"Suchlimit für heute erreicht": "Search limit reached for today", "Für heute sind alle YouTube-Suchen aufgebraucht. Neue Suchen gehen wieder ab etwa 9 Uhr morgens.": "All YouTube searches for today are used up. New searches work again from about 9 a.m.", "Für heute sind alle YouTube-Suchen aufgebraucht. Das hier sind Lieder aus früheren Suchen. Neue Suchen gehen wieder ab etwa 9 Uhr morgens.": "All YouTube searches for today are used up. These are songs from earlier searches. New searches work again from about 9 a.m.", "Gerade wird sehr viel gesucht. Das hier sind Lieder aus früheren Suchen.": "Lots of searches right now. These are songs from earlier searches.", "YouTube antwortet gerade nicht. Das hier sind Lieder aus früheren Suchen.": "YouTube is not responding right now. These are songs from earlier searches.", "YouTube antwortet gerade nicht. Warte ein paar Minuten und such dann nochmal.": "YouTube is not responding right now. Wait a few minutes, then search again.", "YouTube-Schlüssel, Suchlimit": "YouTube key, search limit"});
 Object.assign(I18N.vi, {"Suchlimit für heute erreicht": "Hôm nay đã hết lượt tìm kiếm", "Für heute sind alle YouTube-Suchen aufgebraucht. Neue Suchen gehen wieder ab etwa 9 Uhr morgens.": "Hôm nay đã dùng hết lượt tìm kiếm trên YouTube. Khoảng 9 giờ sáng sẽ tìm lại được.", "Für heute sind alle YouTube-Suchen aufgebraucht. Das hier sind Lieder aus früheren Suchen. Neue Suchen gehen wieder ab etwa 9 Uhr morgens.": "Hôm nay đã dùng hết lượt tìm kiếm trên YouTube. Đây là các bài từ những lần tìm trước. Khoảng 9 giờ sáng sẽ tìm lại được.", "Gerade wird sehr viel gesucht. Das hier sind Lieder aus früheren Suchen.": "Hiện có quá nhiều lượt tìm. Đây là các bài từ những lần tìm trước.", "YouTube antwortet gerade nicht. Das hier sind Lieder aus früheren Suchen.": "YouTube hiện không phản hồi. Đây là các bài từ những lần tìm trước.", "YouTube antwortet gerade nicht. Warte ein paar Minuten und such dann nochmal.": "YouTube hiện không phản hồi. Chờ vài phút rồi tìm lại.", "YouTube-Schlüssel, Suchlimit": "Khóa YouTube, giới hạn tìm kiếm"});
+Object.assign(I18N.en, {"Dein Lied ist nicht dabei?": "Is your song not here?", "Titel oder Sänger …": "Title or artist …", "Lied suchen": "Search for a song", "Auf YouTube gibt es dazu nichts anderes.": "YouTube has nothing else for this.", "Für heute sind alle YouTube-Suchen aufgebraucht. Das hier ist nur ähnlich geschrieben.": "All YouTube searches for today are used up. These only have similar spelling.", "YouTube antwortet gerade nicht. Das hier ist nur ähnlich geschrieben.": "YouTube is not responding right now. These only have similar spelling."});
+Object.assign(I18N.vi, {"Dein Lied ist nicht dabei?": "Không có bài của bạn?", "Titel oder Sänger …": "Tên bài hoặc ca sĩ …", "Lied suchen": "Tìm bài hát", "Auf YouTube gibt es dazu nichts anderes.": "YouTube không có kết quả nào khác.", "Für heute sind alle YouTube-Suchen aufgebraucht. Das hier ist nur ähnlich geschrieben.": "Hôm nay đã dùng hết lượt tìm kiếm trên YouTube. Đây chỉ là các bài có tên gần giống.", "YouTube antwortet gerade nicht. Das hier ist nur ähnlich geschrieben.": "YouTube hiện không phản hồi. Đây chỉ là các bài có tên gần giống."});
 I18N_RX.push([/^Meine Lieder \((\d+)\)$/, { en: "My songs ($1)", vi: "Bài của tôi ($1)" }], [/^Platz (\d+)$/, { en: "Position $1", vi: "Vị trí $1" }], [/^Platz (\d+), in etwa (\d+) Minuten$/, { en: "Position $1, in about $2 minutes", vi: "Vị trí $1, khoảng $2 phút nữa" }], [/^(\d+) Favoriten übernommen$/, { en: "$1 favorites added", vi: "Đã thêm $1 bài yêu thích" }], [/^(\d+) Favoriten sind da\. Sie warten im Raum unter „Meine Playlist“\.$/, { en: "$1 favorites are here. You will find them in the room under “My playlist”.", vi: "Có $1 bài yêu thích. Các bài nằm trong phòng, ở mục “Danh sách của tôi”." }], [/^Code (\d+) von (\d+)$/, { en: "Code $1 of $2", vi: "Mã $1 / $2" }], [/^Code (\d+) von (\d+) ist da\. Für den Rest: „Neues Handy“, dann „Vom alten Handy holen“\.$/, { en: "Code $1 of $2 is here. For the rest: “New phone”, then “Get from old phone”.", vi: "Đã nhận mã $1 / $2. Phần còn lại: “Điện thoại mới”, rồi “Lấy từ điện thoại cũ”." }], [/^(\d+) von (\d+) Codes gelesen\. Tippe am alten Handy auf „Nächster Code“\.$/, { en: "$1 of $2 codes read. On the old phone, tap “Next code”.", vi: "Đã đọc $1 / $2 mã. Trên điện thoại cũ, nhấn “Mã tiếp theo”." }]);
 function tr(t) {
   if (!LANG || LANG === 'de' || !t) return t;
