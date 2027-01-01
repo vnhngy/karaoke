@@ -25,17 +25,17 @@ a{color:#34e08a;overflow-wrap:anywhere}li{margin:6px 0}
 <ul>
 <li>dein Name im Raum, deine Sprache, eine zufällige Geräte-Kennung und die letzten Räume</li>
 <li>deine Playlist, dein Verlauf und deine Einstellungen</li>
-<li>auf dem Gerät, das abspielt: Warteschlange, Statistik des Abends, der YouTube-API-Schlüssel, frühere Suchergebnisse und die Liederliste (Titel, Kanal, Aufrufe)</li>
+<li>auf dem Gerät, das abspielt: Warteschlange, Statistik des Abends, der YouTube-API-Schlüssel und frühere Suchergebnisse</li>
 </ul>
-<p>Suchergebnisse und Liederliste werden spätestens nach 30 Tagen erneuert oder gelöscht. Du kannst alles löschen, indem du in deinem Browser die Websitedaten von KaraPro löschst.</p>
+<p>Suchergebnisse werden spätestens nach 30 Tagen erneuert oder gelöscht. Die eigene Liederliste früherer Versionen (bis 1. Januar 2027) wird nicht mehr benutzt; sie kann auf dem Gerät noch gespeichert sein. Du kannst alles löschen, indem du in deinem Browser die Websitedaten von KaraPro löschst.</p>
 <h2>Was über den Server läuft</h2>
 <p>Die Verbindung zwischen Fernseher und Handys läuft über Supabase. Übertragen werden dein Name im Raum, eine zufällige Kennung, deine Songwünsche und Suchen sowie Befehle der Fernbedienung. Diese Nachrichten speichert KaraPro nicht in seiner Datenbank.</p>
 <p>In der Datenbank stehen:</p>
 <ul>
 <li>Räume und Raumcodes; sie werden nach etwa 2 Tagen beim nächsten Aufräumen gelöscht</li>
 <li>Suchbegriffe mit Suchergebnissen, ohne Namen; sie werden höchstens 30 Tage verwendet und danach beim nächsten Aufräumen gelöscht</li>
-<li>welche YouTube-Videos auf den Geräten eines Gastgebers abgespielt wurden (nur Video-Kennung und Zeitpunkt, ohne Titel und ohne Namen), damit seine Geräte dieselbe Liederliste haben; gelöscht, wenn es das Video nicht mehr gibt, oder nach dem Löschen des Zugangsschlüssels beim nächsten Aufräumen</li>
-<li>wie viele Lieder und Kanäle in der Liederliste am Laptop eines Gastgebers stehen (nur die beiden Zahlen und der Zeitpunkt), bis der Zugangsschlüssel gelöscht wird</li>
+<li>aus früheren Versionen (bis 1. Januar 2027, es kommt nichts mehr dazu): welche YouTube-Videos auf den Geräten eines Gastgebers abgespielt wurden (nur Video-Kennung und Zeitpunkt, ohne Titel und ohne Namen); gelöscht nach dem Löschen des Zugangsschlüssels beim nächsten Aufräumen</li>
+<li>aus früheren Versionen (bis 1. Januar 2027): wie viele Lieder und Kanäle in der Liederliste am Laptop eines Gastgebers standen (nur die beiden Zahlen und der Zeitpunkt), bis der Zugangsschlüssel gelöscht wird</li>
 <li>Zugangsschlüssel für Gastgeber mit Namen, Gerätekennung und letzter Nutzung, bis sie gelöscht werden</li>
 <li>bei falschem Admin-Passwort eine verschlüsselte Form der IP-Adresse; sie zählt 15 Minuten lang</li>
 </ul>
@@ -45,7 +45,7 @@ a{color:#34e08a;overflow-wrap:anywhere}li{margin:6px 0}
 <p>Die Webseite liegt bei GitHub Pages. GitHub erhält beim Laden deine IP-Adresse.</p>
 <h2>Deine Rechte</h2>
 <p>Du kannst Auskunft, Berichtigung oder Löschung deiner Daten verlangen und dich bei einer Datenschutzbehörde beschweren. Schreib dafür an die Adresse oben.</p>
-<p>Stand: Dezember 2026</p>
+<p>Stand: Januar 2027</p>
 
 <section class="lang" id="en" lang="en">
 <h1>KaraPro privacy policy</h1>
