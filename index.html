@@ -1058,7 +1058,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2027-01-02-1700';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2027-01-02-1900';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1425,7 +1425,7 @@ async function ytSearchRun(q, page = '', guest = false) {
   let had = await saved(ck);
   // Frühere Suche ohne Sprach-Hinweis nur weiterverwenden, wenn wirklich passende Lieder dabei sind
   if (!had && vi) { const o = await saved(old); if (o && (page || matchResults(q, o.items, 1).items.length >= 5)) had = o; }
-  if (had) { if (had.items.some(v => !v.n) && !had.seen) { had.items = await addViews(had.items, key); had.seen = 1; } if (from) cacheSet(ck, had, from); else sharedMemo.set(ck, { t: Date.now(), v: had }); return had; }
+  if (had) { if (had.items.some(v => !v.n) && !had.seen) { had.items = await addViews(had.items, key); had.seen = 1; } if (from) { had.at ||= from; cacheSet(ck, had, from); } else sharedMemo.set(ck, { t: Date.now(), v: had }); return had; }
   if (guest && !ytGuestBudget()) {
     const alt = page ? [] : await ytFallback(q);
     if (alt.length) return { items: alt, next: '', old: 'busy' };
@@ -1460,7 +1460,7 @@ async function ytSearchRun(q, page = '', guest = false) {
   }
   catLearn(chans);
   if (items.length) { dropShorts(items); items = await addViews(items, key); }   // Shorts-Prüfung läuft gleichzeitig, findSongs wartet darauf
-  const out = { items, next: token, seen: 1 };
+  const out = { items, next: token, seen: 1, at: Date.now() };   // at = wann die Titel von YouTube kamen (für libAdd)
   if (items.length) { cacheSet(ck, out); const hk = LS.get('kc_hostkey', ''); if (hk) rpc('karapro_cache_put', { k: hk, q: ck, data: out }).catch(() => {}); }
   return out;
 }
@@ -1987,7 +1987,7 @@ async function catReport() {
    Damit die Mi Box und ihre Gäste alle Lieder finden, auch wenn der Laptop aus ist. Laptop und Box legen ihre Liste auf dem Server ab (libPush),
    die Bühne sucht dort (libSearch), die Gäste fragen wie immer die Bühne. Geht das Internet nicht, zählt die Liste auf dem Gerät.
    30-Tage-Regel von Google: zu jedem Lied steht der Tag des letzten Abrufs, die Box holt die ältesten von selbst neu (libFresh), Älteres als 30 Tage löscht der Server. */
-const LIB = { ids: new Set(), memo: new Map(), off: 0, bad: 0, busy: false }, LIB_VER = 1, LIB_PACK = 500, LIB_DAY_MAX = 4000;   // LIB_VER hochzählen = alles neu hochladen
+const LIB = { ids: new Set(), memo: new Map(), off: 0, bad: 0, busy: false, neu: new Map(), got: new Map(), sending: false }, LIB_VER = 1, LIB_PACK = 500, LIB_DAY_MAX = 4000;   // LIB_VER hochzählen = alles neu hochladen
 const libDay = t => Math.floor(t / 864e5) - 20454;   // Tage seit 01.01.2026
 const libCall = (fn, body, ms = 12000) => { const k = LS.get('kc_hostkey', ''); return k ? Promise.race([rpc('karapro_lib_' + fn, { k, dev: LS.get('kc_devid', ''), ...body }, ms), new Promise((_, no) => setTimeout(() => no(new Error('net')), ms))]) : Promise.reject(new Error('key')); };
 // Was schon hochgeladen ist, steht in einer eigenen kleinen Datenbank: je Kanal [Stand, Anzahl]
@@ -2045,7 +2045,28 @@ async function libFresh() {
     if (err) { if (err.quota) LS.set('kc_catq3', { d: quotaDay(), u: CAT_DAY }); return; }
   }
 }
+/* Alles, was eine YouTube-Suche an Karaoke-Videos findet, kommt gleich in die Liste im Internet (Vinh, 02.01.2027): wer das Lied später sucht,
+   findet es ohne YouTube. at = Tag des Abrufs. Klappt das Hochladen nicht, versucht es libRun alle 5 Minuten wieder. */
+function libAdd(items, at) {
+  if (!at || Date.now() - at > CAT_FRESH) return;
+  for (const v of items) if (ID_RE.test(v.id || '') && isKaraoke(v.title) && !(LIB.got.get(v.id) >= at) && LIB.neu.size < 5000) { LIB.got.set(v.id, at); LIB.neu.set(v.id, [v, at]); }
+  if (LIB.got.size > 20000) LIB.got.clear();
+  libAddSend().catch(() => {});
+}
+async function libAddSend() {
+  if (LIB.sending || !LS.get('kc_hostkey', '')) return; LIB.sending = true;
+  try {
+    while (LIB.neu.size) {
+      const part = [...LIB.neu].slice(0, LIB_PACK), ch = new Map();
+      const rows = part.map(([id, [v, at]]) => { const t = v.title.slice(0, 140), name = String(v.channel || '').slice(0, 80) || '?'; if (!ch.has(name)) ch.set(name, ch.size); return [id, t, v.n || 0, ch.get(name), libDay(at), catNorm(t + ' ' + name)]; });
+      const r = await libCall('put', { ch: [...ch.keys()], rows }, 25000); if (!r) throw new Error('net');
+      part.forEach(([id, x]) => { if (LIB.neu.get(id) === x) LIB.neu.delete(id); });
+      if (r.ok) LIB.memo.forEach((m, q) => { if (m.hits.near) LIB.memo.delete(q); });   // dort fehlten sie eben noch
+    }
+  } finally { LIB.sending = false; }
+}
 async function libRun() {
+  libAddSend().catch(() => {});
   if (LIB.busy || !CAT.ok || CAT.load || !LS.get('kc_hostkey', '') || !window.indexedDB) return; LIB.busy = true;
   const work = async () => { await libPush().catch(() => {}); await libFresh().catch(() => {}); };   // klappt es nicht: beim nächsten Mal weiter
   try { if (navigator.locks) await navigator.locks.request('kc_lib', { ifAvailable: true }, l => l && work()); else await work(); } catch {} finally { LIB.busy = false; }
@@ -2715,7 +2736,8 @@ function startHost() {
     try {
       const res = await ytSearch(q, at < 0 && page !== CAT_YT ? page : '', guest), have = new Set(res.items.map(v => v.id));
       res.items.forEach(v => { if (!CAT.ids.has(v.id)) KP_YT.add(v.id); });
-      return { ...res, items: [...await dropShorts(okHits(res.items)), ...top.filter(v => !have.has(v.id))] };
+      const found = await dropShorts(okHits(res.items)); libAdd(found, res.at);
+      return { ...res, items: [...found, ...top.filter(v => !have.has(v.id))] };
     } catch (e) { if (top.length) return { items: top, next: '', old: e.message === DAY_FULL ? 'dayl' : 'errl' }; throw e; }
   };
   setTimeout(() => dropShorts(Object.values(H.pop).map(x => x.v)), 3000);   // beliebte Lieder (für die Vorschläge beim Tippen) ohne Shorts
