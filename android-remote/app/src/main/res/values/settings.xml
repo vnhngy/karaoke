@@ -1,0 +1,4 @@
+<resources>
+    <!-- Bühne, Fernbedienung und TV: Bildschirm bleibt an -->
+    <bool name="keep_screen_on">true</bool>
+</resources>

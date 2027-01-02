@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">KaraPro</string>
+    <string name="start_url">https://vnhngy.github.io/karaoke/?j=1</string>
+    <string name="ua_tag">KaraProHandy/1</string>
+    <!-- Handy: Bildschirm darf normal ausgehen (Akku) -->
+    <bool name="keep_screen_on">false</bool>
+</resources>

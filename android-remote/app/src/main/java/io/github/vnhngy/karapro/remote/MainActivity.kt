@@ -1,13 +1,16 @@
 package io.github.vnhngy.karapro.remote
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -27,12 +30,13 @@ class MainActivity : Activity() {
     private val startUrl by lazy { getString(R.string.start_url) }
     private var fullView: View? = null
     private var fullCallback: WebChromeClient.CustomViewCallback? = null
+    private var camRequest: PermissionRequest? = null
     private val host = "vnhngy.github.io"
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (resources.getBoolean(R.bool.keep_screen_on)) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         root = FrameLayout(this)
         root.setBackgroundColor(Color.rgb(7, 9, 8))
@@ -64,6 +68,14 @@ class MainActivity : Activity() {
                 @Suppress("DEPRECATION")
                 window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
             }
+            // QR-Scanner der Handy-App. Die anderen Apps haben kein Kamera-Recht im Manifest: dort lehnt Android sofort ab
+            override fun onPermissionRequest(request: PermissionRequest) {
+                if (request.origin.host != host || PermissionRequest.RESOURCE_VIDEO_CAPTURE !in request.resources) { request.deny(); return }
+                if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) { allowCamera(request); return }
+                camRequest?.deny(); camRequest = request
+                requestPermissions(arrayOf(Manifest.permission.CAMERA), CAM)
+            }
+            override fun onPermissionRequestCanceled(request: PermissionRequest) { if (camRequest == request) camRequest = null }
             override fun onHideCustomView() { leaveFullscreen() }
         }
         web.webViewClient = object : WebViewClient() {
@@ -81,6 +93,17 @@ class MainActivity : Activity() {
         }
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(startUrl)
     }
+
+    private fun allowCamera(r: PermissionRequest) = r.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != CAM) return
+        val r = camRequest ?: return; camRequest = null
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) allowCamera(r) else r.deny()
+    }
+
+    private companion object { const val CAM = 1 }
 
     private fun leaveFullscreen() {
         val v = fullView ?: return

@@ -26,6 +26,13 @@ android {
             versionCode = 1
             versionName = "1.0"
         }
+        // Handy-App zum Mitsingen: Code eingeben oder QR-Code scannen
+        create("handy") {
+            dimension = "app"
+            applicationId = "io.github.vnhngy.karapro.handy"
+            versionCode = 1
+            versionName = "1.0"
+        }
         create("buehne") {
             dimension = "app"
             applicationId = "io.github.vnhngy.karapro"
