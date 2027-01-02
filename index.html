@@ -1065,7 +1065,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2027-01-02-2100';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2027-01-02-2200';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1613,7 +1613,7 @@ const CAT_MORE = [
 ];
 // Alle weiteren vietnamesischen, englischen und deutschen Karaoke-Kanäle, die wir gefunden haben (Kennung⇥Name). In dieser Reihenfolge wird geladen: Deutsch (wenige), dann die größten. Eigene Datei, damit die Handys sie nicht mitladen.
 // Nur für den Laptop, die TV-Box hat eine Grenze (CAT_MAX, seit 02.01.2027 100.000 statt 50.000 Lieder). Nach jeder Änderung an der Datei l= hochzählen
-const CAT_LIST = 'kanaele.txt?l=6';
+const CAT_LIST = 'kanaele.txt?l=7';
 // Offizielle Kanäle vietnamesischer Sänger (nur Laptop). Von dort kommen wie überall nur Karaoke-Versionen in die Liste, keine Originale mit Gesang.
 // Ohne Rang, darum vor kanaele.txt dran. Bei Änderung die Zahl hochzählen
 const CAT_SING = 'saenger.txt?l=4';
@@ -1996,7 +1996,7 @@ async function catReport() {
    Damit die Mi Box und ihre Gäste alle Lieder finden, auch wenn der Laptop aus ist. Laptop und Box legen ihre Liste auf dem Server ab (libPush),
    die Bühne sucht dort (libSearch), die Gäste fragen wie immer die Bühne. Geht das Internet nicht, zählt die Liste auf dem Gerät.
    30-Tage-Regel von Google: zu jedem Lied steht der Tag des letzten Abrufs, die Box holt die ältesten von selbst neu (libFresh), Älteres als 30 Tage löscht der Server. */
-const LIB = { ids: new Set(), memo: new Map(), off: 0, bad: 0, busy: false, neu: new Map(), got: new Map(), sending: false }, LIB_VER = 1, LIB_PACK = 500, LIB_DAY_MAX = 4000;   // LIB_VER hochzählen = alles neu hochladen
+const LIB = { newOff: 0, ids: new Set(), memo: new Map(), off: 0, bad: 0, busy: false, neu: new Map(), got: new Map(), sending: false }, LIB_VER = 1, LIB_PACK = 500, LIB_DAY_MAX = 4000, LIB_NEW = 'neu.txt?n=2';   // LIB_VER hochzählen = alles neu hochladen
 const libDay = t => Math.floor(t / 864e5) - 20454;   // Tage seit 01.01.2026
 const libCall = (fn, body, ms = 12000) => { const k = LS.get('kc_hostkey', ''); return k ? Promise.race([rpc('karapro_lib_' + fn, { k, dev: LS.get('kc_devid', ''), ...body }, ms), new Promise((_, no) => setTimeout(() => no(new Error('net')), ms))]) : Promise.reject(new Error('key')); };
 // Was schon hochgeladen ist, steht in einer eigenen kleinen Datenbank: je Kanal [Stand, Anzahl]
@@ -2038,21 +2038,38 @@ async function libFresh() {
   if (!LS.get('kc_key', '')) return;
   while (catUsed() < LIB_DAY_MAX) {
     const due = await libCall('due', { age: TV ? 12 : 26 }, 20000), ids = due?.ok ? due.ids : []; if (!ids.length) return;
-    const ch = new Map(), rows = [], del = []; let err = null;
-    for (let i = 0; i < ids.length && catUsed() < LIB_DAY_MAX; i += 50) {
-      const part = ids.slice(i, i + 50); let j; catSpend(1);
-      try { j = await catApi('videos', { ...VID_PARTS, part: 'snippet,status,' + VID_PARTS.part, maxResults: 50, id: part.join(','), fields: 'items(id,snippet(title,channelTitle),status/embeddable,statistics/viewCount,contentDetails/duration,player)' }); } catch (e) { err = e; break; }
-      const now = new Map((j.items || []).map(x => [x.id, x])); if (now.size < part.length / 10) { err = new Error('leer'); break; }   // fast alles weg ist eher eine Störung
-      for (const id of part) {
-        const x = now.get(id), t = String(x?.snippet?.title || '').slice(0, 140), name = String(x?.snippet?.channelTitle || '').slice(0, 80) || '?';
-        if (!x || x.status?.embeddable === false || isShort(x) || !isKaraoke(t)) { del.push(id); continue; }
-        if (!ch.has(name)) ch.set(name, ch.size); rows.push([id, t, +x.statistics?.viewCount || 0, ch.get(name), libDay(Date.now()), catNorm(t + ' ' + name)]);
-      }
-      await new Promise(res => setTimeout(res, 700));   // langsam, damit das Video auf der Box ruhig läuft
-    }
-    if (rows.length || del.length) { const r = await libCall('put', { ch: [...ch.keys()], rows, del }, 20000); if (!r?.ok) return; }
-    if (err) { if (err.quota) LS.set('kc_catq3', { d: quotaDay(), u: CAT_DAY }); return; }
+    if (await libTake(ids) < ids.length) return;
   }
+}
+// Videos bei YouTube holen und in die Liste im Internet legen, 1 Punkt je 50. Liefert, wie viele der Reihe nach geschafft sind (-1 = Server nimmt nichts an)
+async function libTake(ids) {
+  const ch = new Map(), rows = [], del = []; let err = null, n = 0;
+  for (let i = 0; i < ids.length && catUsed() < LIB_DAY_MAX; i += 50) {
+    const part = ids.slice(i, i + 50); let j; catSpend(1);
+    try { j = await catApi('videos', { ...VID_PARTS, part: 'snippet,status,' + VID_PARTS.part, maxResults: 50, id: part.join(','), fields: 'items(id,snippet(title,channelTitle),status/embeddable,statistics/viewCount,contentDetails/duration,player)' }); } catch (e) { err = e; break; }
+    const now = new Map((j.items || []).map(x => [x.id, x])); if (now.size < part.length / 10) { err = new Error('leer'); break; }   // fast alles weg ist eher eine Störung
+    for (const id of part) {
+      const x = now.get(id), t = String(x?.snippet?.title || '').slice(0, 140), name = String(x?.snippet?.channelTitle || '').slice(0, 80) || '?';
+      if (!x || x.status?.embeddable === false || isShort(x) || !isKaraoke(t)) { del.push(id); continue; }
+      if (!ch.has(name)) ch.set(name, ch.size); rows.push([id, t, +x.statistics?.viewCount || 0, ch.get(name), libDay(Date.now()), catNorm(t + ' ' + name)]);
+    }
+    n = i + part.length; await new Promise(res => setTimeout(res, 700));   // langsam, damit das Video auf der Box ruhig läuft
+  }
+  if (rows.length || del.length) { const r = await libCall('put', { ch: [...ch.keys()], rows, del }, 20000); if (!r?.ok) return -1; }
+  if (err?.quota) LS.set('kc_catq3', { d: quotaDay(), u: CAT_DAY });
+  return n;
+}
+/* Neue Lieder von selbst, auch ohne Laptop (Vinh, 02.01.2027): die wöchentliche Suche hängt neue Videos hinten an neu.txt an, die Box holt sie ab.
+   Der Laptop bekommt dieselben Lieder über seine Kanallisten. Datei nur hinten erweitern, danach n= hochzählen */
+async function libNew() {
+  if (!TV || !LS.get('kc_key', '') || LS.get('kc_neuok', '') === LIB_NEW || Date.now() < LIB.newOff) return;
+  const r = await tfetch(LIB_NEW, {}, 60000).catch(() => null); if (!r?.ok) return;
+  const ids = (await r.text()).match(/^[\w-]{11}$/gm) || [];
+  for (let n = LS.get('kc_neu', 0); n < ids.length && catUsed() < LIB_DAY_MAX;) {
+    const part = ids.slice(n, n + LIB_PACK), got = await libTake(part); if (got > 0) LS.set('kc_neu', n += got);
+    if (got < part.length) { LIB.newOff = Date.now() + 36e5; return; }   // Störung oder Limit voll: in einer Stunde weiter
+  }
+  if (LS.get('kc_neu', 0) >= ids.length) LS.set('kc_neuok', LIB_NEW);
 }
 /* Alles, was eine YouTube-Suche an Karaoke-Videos findet, kommt gleich in die Liste im Internet (Vinh, 02.01.2027): wer das Lied später sucht,
    findet es ohne YouTube. at = Tag des Abrufs. Klappt das Hochladen nicht, versucht es libRun alle 5 Minuten wieder. */
@@ -2077,7 +2094,7 @@ async function libAddSend() {
 async function libRun() {
   libAddSend().catch(() => {});
   if (LIB.busy || !CAT.ok || CAT.load || !LS.get('kc_hostkey', '') || !window.indexedDB) return; LIB.busy = true;
-  const work = async () => { await libPush().catch(() => {}); await libFresh().catch(() => {}); };   // klappt es nicht: beim nächsten Mal weiter
+  const work = async () => { await libPush().catch(() => {}); await libNew().catch(() => {}); await libFresh().catch(() => {}); };   // klappt es nicht: beim nächsten Mal weiter
   try { if (navigator.locks) await navigator.locks.request('kc_lib', { ifAvailable: true }, l => l && work()); else await work(); } catch {} finally { LIB.busy = false; }
 }
 /* ---------- „Nicht gefunden“ (Vinh, 02.01.2027) ----------
