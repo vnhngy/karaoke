@@ -1,0 +1,16 @@
+{
+  // KaraPro-Server auf Cloudflare, nur kostenloser Tarif. Anleitung: README.md
+  "name": "karapro",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["*/6 * * * *"] },
+  "durable_objects": { "bindings": [
+    { "name": "RAUM", "class_name": "Raum" }, { "name": "DB", "class_name": "Db" }, { "name": "LIB", "class_name": "Lib" }
+  ] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Raum", "Db", "Lib"] }],
+  "vars": {
+    "NEU": "https://vnhngy.github.io/karaoke/neu.txt",
+    "YT": "https://www.googleapis.com/youtube/v3/videos"
+  }
+}
