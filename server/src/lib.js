@@ -52,7 +52,7 @@ const isNew = e => { const t = S(e.snippet?.title), m = ' ' + word(t) + ' ', len
 
 export class Lib extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); this.sql = ctx.storage.sql; this.ix = new Map(); this.bytes = 0; this.oks = new Map(); this.neu = null;
+    super(ctx, env); this.sql = ctx.storage.sql; this.ix = new Map(); this.bytes = 0; this.oks = new Map(); this.neu = null; this.memo = new Map(); this.w = 0; this.wait = 0; this.line = null;
     this.sql.exec(`create table if not exists c(id integer primary key, n int, d int, t text); create index if not exists c_d on c(d);
       create table if not exists ix(s int, p int, b blob, primary key(s, p)) without rowid;
       create table if not exists neu(c int, id text, primary key(c, id)) without rowid;
@@ -86,22 +86,36 @@ export class Lib extends DurableObject {
     const f = this.fresh(); for (const c of f.keys()) if (c >= s * BL && c < (s + 1) * BL) f.delete(c);
     const old = this.ix.get(s); if (old) { this.bytes -= old.size; this.ix.delete(s); } return b.length;
   }
-  find(g, miss) {
+  find(g, miss, cap = 1000) {
     const gw = g.map(e => Array.isArray(e) ? [...new Set(e.filter(w => typeof w === 'string').map(w => w.slice(0, 40)).filter(w => w && !/\s/.test(w)))].slice(0, 41) : []).filter(x => x.length); if (!gw.length) return null;
     const need = miss && gw.length >= 2 && gw.length <= 8 ? gw.length - 1 : gw.length, gb = gw.map(x => x.map(w => te.encode(w))), ab = day() - 30, want = new Map(), cand = [];
     for (let s = 0; s < SH; s++) { const x = this.index(s); if (x) hits(x, gb, need, d => cand.push(x.v[d] * 8388608 + s * 262144 + d)); }
-    const key = Float64Array.from(cand).sort(), top = key.subarray(Math.max(0, key.length - 1100));   // etwas mehr, falls einzelne veraltet sind
+    const key = Float64Array.from(cand).sort(), top = key.subarray(Math.max(0, key.length - cap * 1.1));   // etwas mehr, falls einzelne veraltet sind
     for (const k of top) { const a = k % 8388608, s = Math.floor(a / 262144), d = a % 262144, b = this.index(s).base; let lo = 0, hi = BL; while (lo + 1 < hi) { const m = lo + hi >> 1; if (b[m] <= d) lo = m; else hi = m; } const c = s * BL + lo, w = want.get(c); if (w) w.add(d - b[lo]); else want.set(c, new Set([d - b[lo]])); }
-    const out = new Map(), take = l => { const x = dec(l); if (x.t && x.d >= ab && !out.has(x.id) && match(x, gw, need)) out.set(x.id, x); }, f = this.fresh();
-    for (const [c, sl] of want) { const ls = this.read(c); for (const i of sl) if (ls[i]) take(ls[i]); }
+    const out = new Map(), take = (l, sure) => { const x = dec(l); if (x.t && x.d >= ab && !out.has(x.id) && (sure || match(x, gw, need))) out.set(x.id, x); }, f = this.fresh();
+    for (const [c, sl] of want) { const ls = this.read(c), fr = f.get(c); for (const i of sl) if (ls[i]) take(ls[i], !fr || !fr.has(ls[i].slice(0, 11))); }
     for (const [c, ids] of f) for (const l of this.read(c)) if (ids.has(l.slice(0, 11))) take(l);
-    return [...out.values()].sort((a, b) => b.v - a.v).slice(0, 1000).map(x => [x.id, x.t, x.ch, x.v]);
+    return [...out.values()].sort((a, b) => b.v - a.v).slice(0, cap).map(x => [x.id, x.t, x.ch, x.v]);
+  }
+  // Viele fragen gleichzeitig: schön der Reihe nach, damit die ersten Antworten gleich hinausgehen. Warten mehr als vier,
+  // gibt es je Suche nur die 300 meistgesehenen statt 1.000 Treffer, das geht dreimal so schnell. Gleiche Fragen 5 Minuten merken
+  async search(b, size) {
+    const q = JSON.stringify([b.g, !!b.miss]), good = () => { const m = this.memo.get(q); return m && Date.now() - m.t < 3e5 && m.w === this.w ? m.s : null; };
+    let s = good();
+    if (!s) {
+      this.wait++; const vor = this.line; let weiter; this.line = new Promise(r => { weiter = r; });
+      try {
+        await vor; s = good();
+        if (!s) { const cap = this.wait > 4 ? 300 : 1000, items = this.find(b.g, !!b.miss, cap); if (!items) return Response.json(size); s = JSON.stringify({ ok: true, items }); if (cap === 1000) { if (this.memo.size > 60) this.memo.clear(); this.memo.set(q, { t: Date.now(), w: this.w, s }); } }
+      } finally { this.wait--; setTimeout(weiter, 0); }
+    }
+    return new Response(s, { headers: { 'content-type': 'application/json' } });
   }
   // rows: Lieder {id,v,d,t,ch}. Neuerer Stand gewinnt. Plätze bleiben gleich (gelöscht = leerer Titel), sonst passt das Verzeichnis nicht mehr
   merge(rows, { del = [], delAge = 5, add = true, neu = true } = {}) {
     const by = new Map(), put = (id, x) => { const c = fach(id), m = by.get(c); if (m) m.set(id, x); else by.set(c, new Map([[id, x]])); }, today = day();
     for (const id of del) put(id, null); for (const x of rows) put(x.id, x);
-    let n = 0, more = 0, gone = 0;
+    let n = 0, more = 0, gone = 0; this.w++;
     this.ctx.storage.transactionSync(() => { for (const [c, m] of by) {
       const ls = this.read(c); let ch = false;
       for (let i = 0; i < ls.length; i++) { const id = ls[i].slice(0, 11), x = m.get(id); if (x === undefined) continue; m.delete(id); const o = dec(ls[i]);
@@ -120,7 +134,7 @@ export class Lib extends DurableObject {
     const r = b && await this.ok(b.k, b.dev); if (!r) return Response.json(f === 'karapro_lib_ver' ? null : { ok: false, reason: 'key' });
     const size = { ok: false, reason: 'size' };
     if (f === 'karapro_lib_ver') return Response.json(3);
-    if (f === 'karapro_lib_find') { if (!Array.isArray(b.g) || b.g.length < 1 || b.g.length > 20) return Response.json(size); const items = this.find(b.g, !!b.miss); return Response.json(items ? { ok: true, items } : size); }
+    if (f === 'karapro_lib_find') { if (!Array.isArray(b.g) || b.g.length < 1 || b.g.length > 20) return Response.json(size); return this.search(b, size); }
     if (f === 'karapro_lib_miss') { const add = b.add ?? [], del = b.del ?? []; if (!Array.isArray(add) || !Array.isArray(del) || add.length > 300 || del.length > 1000) return Response.json(size); return Response.json(await this.db().miss({ grp: r.grp, add, del })); }
     if (f === 'karapro_lib_due') { const bis = day() - Math.max(+b.age || 0, 5), ids = []; for (const x of this.sql.exec('select t from c where d<? order by d limit 60', bis).toArray()) for (const l of x.t.split('\n')) if (ids.length < 1000 && dec(l).d < bis) ids.push(l.slice(0, 11)); return Response.json({ ok: true, ids }); }
     if (f === 'karapro_lib_put') {
@@ -138,7 +152,7 @@ export class Lib extends DurableObject {
     return new Response('{}', { status: 404 });
   }
   stand() { const o = {}; for (const k of ['songs', 'ok_at', 'n', 'neu', 'weg', 'err', 'err_at', 'neu_pos']) o[k] = this.kv(k); const x = this.sql.exec('select min(d) d from c').toArray()[0]; return { ...o, warten: S(this.kv('liste')).length / 12 | 0, aelteste_tage: x.d == null ? null : day() - x.d, schluessel: !!this.kv('yt'), mb: Math.round(this.sql.databaseSize / 1e5) / 10 }; }
-  setGrp(g, pos) { this.set('grp', g); if (this.kv('neu_pos') == null) this.set('neu_pos', pos || 0); }
+  setGrp(g, pos) { this.set('grp', g); this.set('neu_pos', Math.max(0, pos || 0)); this.set('liste', ''); }
 
   /* Auffrischen (30-Tage-Regel von Google): alle 6 Minuten zwei Fächer mit den ältesten Liedern, rund 300 Lieder, 6 bis 7 YouTube-Punkte.
      Ganze Liste in gut 17 Tagen. Dazu neue Kennungen aus neu.txt und ein Suchverzeichnis neu bauen. */
@@ -155,7 +169,7 @@ export class Lib extends DurableObject {
       if (dirty.size) this.rebuild([...dirty].sort((a, b) => b[1] - a[1])[0][0]);
       const yt = this.kv('yt'); if (!yt || (this.kv('err_at') || 0) > now - 55 * 60e3) return;
       const liste = S(this.kv('liste')); let ids, neu = false;
-      if (liste && this.kv('dran') !== 1) { neu = true; ids = [...new Set(liste.slice(0, 250 * 12).split('\n').filter(Boolean))].filter(id => !this.read(fach(id)).some(l => l.startsWith(id) && dec(l).d !== 99999)); }
+      if (liste && this.kv('dran') !== 1) { neu = true; ids = [...new Set(liste.slice(0, 500 * 12).split('\n').filter(Boolean))].filter(id => !this.read(fach(id)).some(l => l.startsWith(id) && dec(l).d !== 99999)); }
       else { const late = this.sql.exec('select count(*) n from c where d<?', today - 22).toArray()[0].n > 300; ids = []; for (const r of this.sql.exec('select t from c where d<? order by d limit ?', today - (+this.env.FRISCH || 10), late ? 5 : 2).toArray()) for (const l of r.t.split('\n')) if (dec(l).d !== 99999) ids.push(l.slice(0, 11)); }
       this.set('dran', neu ? 1 : 0);   // abwechselnd: neue Lieder und Auffrischen
       let n = 0, weg = 0, plus = 0;
@@ -167,14 +181,14 @@ export class Lib extends DurableObject {
         const z = this.merge(rows, { del: neu ? [] : part.filter(x => !have.has(x)), add: neu && this.kv('songs', 0) < MAX_SONGS }); weg += z.gone; if (neu) plus += z.more; else n += z.n;
         if (i + 50 >= ids.length) { this.set('ok_at', now); this.set('err', null); this.set('err_at', null); }
       }
-      if (neu && this.kv('err_at') !== now) this.set('liste', liste.slice(250 * 12));
+      if (neu && this.kv('err_at') !== now) this.set('liste', liste.slice(500 * 12));
       this.inc('n', n); this.inc('weg', weg); this.inc('neu', plus);
     } finally { this.busy = false; }
   }
   // Umzug: lib/1?a=A holt alle Lieder, deren Kennung mit A beginnt; lib/bau?s=0 baut ein Verzeichnis; lib/takt löst einen Takt aus
   async umzug(f, u) {
     if (f === 'bau') return { bytes: this.rebuild(+u.searchParams.get('s')) };
-    if (f === 'find') { const i = this.find(JSON.parse(u.searchParams.get('g')), u.searchParams.get('miss') === '1') || []; return { n: i.length, ids: i.map(x => x[0]).sort().join(','), top: i[0] }; }
+    if (f === 'find') { const i = (await (await this.search({ g: JSON.parse(u.searchParams.get('g')), miss: u.searchParams.get('miss') === '1' }, {})).json()).items || []; return { n: i.length, ids: i.map(x => x[0]).sort().join(','), top: i[0] }; }
     if (f === 'takt') { await this.tick(); return this.stand(); }
     if (f === 'zaehlen') { const r = this.sql.exec('select count(*) c, sum(n) n, max(n) m, sum(length(t)) b from c').toArray()[0]; return { ...r, ix: this.sql.exec('select count(*) n, sum(length(b)) b from ix').toArray()[0], neu: this.sql.exec('select count(*) n from neu').toArray()[0].n }; }
     const r = await alt(this.env, 'karapro_export_lib', { tok: this.env.UMZUG, a: u.searchParams.get('a') });
