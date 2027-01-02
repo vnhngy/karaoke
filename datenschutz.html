@@ -37,6 +37,7 @@ a{color:#34e08a;overflow-wrap:anywhere}li{margin:6px 0}
 <li>Suchtexte, zu denen kein Lied gefunden wurde, ohne Namen, beim Zugangsschlüssel des Gastgebers, damit er die Lieder nachholen kann; gelöscht, sobald das Lied gefunden ist, sonst nach 90 Tagen beim nächsten Aufräumen</li>
 <li>welche YouTube-Videos auf den Geräten eines Gastgebers abgespielt wurden (nur Video-Kennung und Zeitpunkt, ohne Titel und ohne Namen), damit seine Geräte dieselbe Liederliste haben; gelöscht, wenn es das Video nicht mehr gibt, oder nach dem Löschen des Zugangsschlüssels beim nächsten Aufräumen</li>
 <li>die Liederliste mit Karaoke-Videos von YouTube (Video-Kennung, Titel, Kanal, Aufrufe), ohne Angaben zu Personen, die KaraPro benutzen; Titel, Kanal und Aufrufe werden spätestens nach 30 Tagen erneuert oder gelöscht</li>
+<li>der YouTube-API-Schlüssel des Betreibers, verschlüsselt, damit der Server die Liederliste selbst auffrischen kann; Schlüssel anderer Gastgeber werden nicht gespeichert</li>
 <li>wie viele Lieder und Kanäle in der Liederliste am Laptop eines Gastgebers stehen (nur die beiden Zahlen und der Zeitpunkt), bis der Zugangsschlüssel gelöscht wird</li>
 <li>Zugangsschlüssel für Gastgeber mit Namen, Gerätekennung und letzter Nutzung, bis sie gelöscht werden</li>
 <li>bei falschem Admin-Passwort eine verschlüsselte Form der IP-Adresse; sie zählt 15 Minuten lang</li>
@@ -70,6 +71,7 @@ a{color:#34e08a;overflow-wrap:anywhere}li{margin:6px 0}
 <li>search terms with results, without names, used for 30 days at most and then deleted at the next clean-up</li>
 <li>search texts for which no song was found, without names, stored with the host's access key so the host can add the songs later; deleted once the song is found, otherwise at the next clean-up after 90 days</li>
 <li>the song list of karaoke videos from YouTube (video ID, title, channel, views), with no data about people who use KaraPro; titles, channels and views are refreshed or deleted after 30 days at the latest</li>
+<li>the operator's own YouTube API key, encrypted, so the server can refresh the song list itself; keys of other hosts are not stored</li>
 <li>host access keys with name, device ID and last use, until they are deleted</li>
 <li>after a wrong admin password, a hashed IP address that counts for 15 minutes</li>
 </ul>
