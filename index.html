@@ -1058,7 +1058,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2027-01-02-1300';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2027-01-02-1400';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -2727,7 +2727,7 @@ function startHost() {
     <label>Host-PIN (optional, schützt die Einstellungen; leer lassen = unverändert)<input class="field" id="s-pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="z. B. 1234"></label>
     <button class="btn ghost" type="button" id="s-pin-rm" hidden>PIN entfernen</button>
     <span class="muted" id="s-quota"></span>
-    ${TV ? '' : '<button class="btn ghost" type="button" id="s-xls">Excel-Datei einbauen</button><input type="file" id="s-xlsf" accept=".xlsx,.csv,.txt" hidden><span class="muted" id="s-xlsm"></span>'}
+    ${TV ? '' : '<span class="muted" id="s-songs"></span><button class="btn ghost" type="button" id="s-xls">Excel-Datei einbauen</button><input type="file" id="s-xlsf" accept=".xlsx,.csv,.txt" hidden><span class="muted" id="s-xlsm"></span>'}
     <button class="btn ghost" type="button" id="s-stats">Wer hat wie oft gesungen?</button>
     <a class="btn ghost" href="?admin=1" style="text-decoration:none">Schlüssel verwalten (Admin)</a>
     <div id="s-yt" hidden style="display:grid;gap:8px"><span class="muted" id="s-yt-state"></span><button class="btn ghost" type="button" id="s-yt-btn">Bei YouTube anmelden</button></div>
@@ -3523,7 +3523,7 @@ function startHost() {
     const lang = document.createElement('button'); lang.type = 'button'; lang.className = 'btn ghost'; lang.id = 's-lang'; lang.textContent = 'Sprache ändern'; lang.onclick = () => langPicker();
     const tablet = form.querySelector('p.muted'), groups = [
       ['Heute Abend', 'Countdown, fairer Wechsel, Abend beenden', ['s-cd', 's-fair', 's-stats', 's-end']],
-      ['Lieder und Suche', 'YouTube-Schlüssel, Suchlimit, Excel-Datei', ['s-key', 's-quota', 's-xls', 's-xlsf', 's-xlsm', 's-yt']],
+      ['Lieder und Suche', 'YouTube-Schlüssel, Suchlimit, Excel-Datei', ['s-songs', 's-key', 's-quota', 's-xls', 's-xlsf', 's-xlsm', 's-yt']],
       ['Tablet und TV-Box', 'Weitere Geräte verbinden', [tablet, 's-tv']],
       ['Name, Sprache und Schlüssel', 'Dein Name, PIN, Sprache, Schlüssel verwalten', ['s-name', lang, 's-pin', 's-pin-rm', form.querySelector('a[href="?admin=1"]')]]];
     $('#s-new').remove();   // „Abend beenden“ gibt auch einen neuen Code
@@ -3550,8 +3550,15 @@ function startHost() {
     $('#s-cd').value = String(H.cd); $('#s-pin').value = ''; $('#s-pin-rm').hidden = !pin;
     $('#s-quota').textContent = 'Suchlimit heute: etwa ' + quotaUsed() + ' von 10.000 genutzt (eine Suche kostet 100).';
     dlg.querySelectorAll('.sgrp[open]').forEach(d => { d.open = false; });
+    if (!TV) songTick();
     dlg.showModal(); ytState();
   };
+  // Wie viele Lieder gerade gespeichert sind (Vinh, 02.01.2027): zählt mit, solange die Einstellungen offen sind
+  function songTick() {
+    const t = CAT.ok ? 'Gespeicherte Lieder: ' + CAT.list.length.toLocaleString('de-DE') : CAT.load ? 'Die Lieder werden gerade eingelesen …' : 'Die gespeicherten Lieder sind gerade nicht lesbar. Öffne KaraPro neu und versuch es nochmal.';
+    const e = $('#s-songs'); if (e.dataset.t !== t) { e.dataset.t = t; e.textContent = t; }
+  }
+  if (!TV) setInterval(() => { if (dlg.open) songTick(); }, 1000);
   if (!TV) {
     const b = $('#s-xls'), f = $('#s-xlsf'), m = $('#s-xlsm');
     b.onclick = () => f.click();
@@ -4301,6 +4308,9 @@ Object.assign(I18N.en, {"Dein Lied ist nicht dabei?": "Is your song not here?", 
 Object.assign(I18N.vi, {"Dein Lied ist nicht dabei?": "Không có bài của bạn?", "Titel oder Sänger …": "Tên bài hoặc ca sĩ …", "Lied suchen": "Tìm bài hát", "Auf YouTube gibt es dazu nichts anderes.": "YouTube không có kết quả nào khác.", "Für heute sind alle YouTube-Suchen aufgebraucht. Das hier ist nur ähnlich geschrieben.": "Hôm nay đã dùng hết lượt tìm kiếm trên YouTube. Đây chỉ là các bài có tên gần giống.", "YouTube antwortet gerade nicht. Das hier ist nur ähnlich geschrieben.": "YouTube hiện không phản hồi. Đây chỉ là các bài có tên gần giống."});
 Object.assign(I18N.en, {"Excel-Datei einbauen": "Add Excel file", "YouTube-Schlüssel, Suchlimit, Excel-Datei": "YouTube key, search limit, Excel file", "Die Datei wird gelesen …": "Reading the file …", "Diese Datei lässt sich nicht lesen.": "This file can't be read.", "In dieser Datei sind keine YouTube-Lieder.": "This file has no YouTube songs.", "Die gespeicherten Lieder sind gerade nicht lesbar. Öffne KaraPro neu und versuch es nochmal.": "The saved songs can't be read right now. Reopen KaraPro and try again."});
 Object.assign(I18N.vi, {"Excel-Datei einbauen": "Thêm file Excel", "YouTube-Schlüssel, Suchlimit, Excel-Datei": "Khóa YouTube, giới hạn tìm kiếm, file Excel", "Die Datei wird gelesen …": "Đang đọc file …", "Diese Datei lässt sich nicht lesen.": "Không đọc được file này.", "In dieser Datei sind keine YouTube-Lieder.": "File này không có bài hát YouTube nào.", "Die gespeicherten Lieder sind gerade nicht lesbar. Öffne KaraPro neu und versuch es nochmal.": "Hiện không đọc được các bài đã lưu. Mở lại KaraPro rồi thử lại."});
+Object.assign(I18N.en, {"Die Lieder werden gerade eingelesen …": "Loading the songs …"});
+Object.assign(I18N.vi, {"Die Lieder werden gerade eingelesen …": "Đang tải các bài hát …"});
+I18N_RX.push([/^Gespeicherte Lieder: ([\d.]+)$/, { en: 'Saved songs: $1', vi: 'Số bài đã lưu: $1' }]);
 I18N_RX.push([/^Die Datei wird gelesen … (\d+) %$/, { en: 'Reading the file … $1 %', vi: 'Đang đọc file … $1 %' }], [/^([\d.]+) von ([\d.]+) Liedern haben gefehlt und kommen jetzt dazu\. Lass KaraPro dafür offen\.$/, { en: '$1 of $2 songs were missing and are being added now. Keep KaraPro open.', vi: '$1 trong $2 bài còn thiếu và đang được thêm vào. Hãy để KaraPro mở.' }], [/^Alle ([\d.]+) Lieder aus der Datei sind schon da\.$/, { en: 'All $1 songs from the file are already there.', vi: 'Tất cả $1 bài trong file đã có sẵn.' }]);
 I18N_RX.push([/^Meine Lieder \((\d+)\)$/, { en: "My songs ($1)", vi: "Bài của tôi ($1)" }], [/^Platz (\d+)$/, { en: "Position $1", vi: "Vị trí $1" }], [/^Platz (\d+), in etwa (\d+) Minuten$/, { en: "Position $1, in about $2 minutes", vi: "Vị trí $1, khoảng $2 phút nữa" }], [/^(\d+) Favoriten übernommen$/, { en: "$1 favorites added", vi: "Đã thêm $1 bài yêu thích" }], [/^(\d+) Favoriten sind da\. Sie warten im Raum unter „Meine Playlist“\.$/, { en: "$1 favorites are here. You will find them in the room under “My playlist”.", vi: "Có $1 bài yêu thích. Các bài nằm trong phòng, ở mục “Danh sách của tôi”." }], [/^Code (\d+) von (\d+)$/, { en: "Code $1 of $2", vi: "Mã $1 / $2" }], [/^Code (\d+) von (\d+) ist da\. Für den Rest: „Neues Handy“, dann „Vom alten Handy holen“\.$/, { en: "Code $1 of $2 is here. For the rest: “New phone”, then “Get from old phone”.", vi: "Đã nhận mã $1 / $2. Phần còn lại: “Điện thoại mới”, rồi “Lấy từ điện thoại cũ”." }], [/^(\d+) von (\d+) Codes gelesen\. Tippe am alten Handy auf „Nächster Code“\.$/, { en: "$1 of $2 codes read. On the old phone, tap “Next code”.", vi: "Đã đọc $1 / $2 mã. Trên điện thoại cũ, nhấn “Mã tiếp theo”." }]);
 function tr(t) {
