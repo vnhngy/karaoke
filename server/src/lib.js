@@ -174,6 +174,7 @@ export class Lib extends DurableObject {
   // Umzug: lib/1?a=A holt alle Lieder, deren Kennung mit A beginnt; lib/bau?s=0 baut ein Verzeichnis; lib/takt löst einen Takt aus
   async umzug(f, u) {
     if (f === 'bau') return { bytes: this.rebuild(+u.searchParams.get('s')) };
+    if (f === 'find') { const i = this.find(JSON.parse(u.searchParams.get('g')), u.searchParams.get('miss') === '1') || []; return { n: i.length, ids: i.map(x => x[0]).sort().join(','), top: i[0] }; }
     if (f === 'takt') { await this.tick(); return this.stand(); }
     if (f === 'zaehlen') { const r = this.sql.exec('select count(*) c, sum(n) n, max(n) m, sum(length(t)) b from c').toArray()[0]; return { ...r, ix: this.sql.exec('select count(*) n, sum(length(b)) b from ix').toArray()[0], neu: this.sql.exec('select count(*) n from neu').toArray()[0].n }; }
     const r = await alt(this.env, 'karapro_export_lib', { tok: this.env.UMZUG, a: u.searchParams.get('a') });
