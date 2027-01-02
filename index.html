@@ -805,6 +805,7 @@ dialog select.field{font-family:var(--body)}
 .sgrp summary b{font-size:16px}.sgrp summary span{grid-column:1;font-size:13px;color:rgba(255,255,255,.72)}
 .sgrp summary::after{content:'';grid-area:1/2/3/3;width:9px;height:9px;margin-right:4px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .sgrp[open] summary::after{transform:rotate(-135deg)}
+#s-miss:not([hidden]){display:grid;gap:8px}.missbtns{display:flex;flex-wrap:wrap;gap:8px}#s-missl{max-height:190px;overflow-y:auto;overflow-wrap:anywhere;line-height:1.55}
 .sgin{display:flex;flex-direction:column;gap:14px;padding:4px 16px 16px}
 .ytask{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;font-size:13px;color:var(--muted)}.ytask .btn{flex:none}
 .sgin>[hidden],.sgin>:empty{display:none!important}
@@ -1058,7 +1059,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2027-01-02-1900';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2027-01-02-2000';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -2071,6 +2072,37 @@ async function libRun() {
   const work = async () => { await libPush().catch(() => {}); await libFresh().catch(() => {}); };   // klappt es nicht: beim nächsten Mal weiter
   try { if (navigator.locks) await navigator.locks.request('kc_lib', { ifAvailable: true }, l => l && work()); else await work(); } catch {} finally { LIB.busy = false; }
 }
+/* ---------- „Nicht gefunden“ (Vinh, 02.01.2027) ----------
+   Findet jemand ein Lied nicht (oder war das YouTube-Limit voll), merkt sich die Bühne den Suchtext, ohne Namen. Die Liste liegt auf dem Server beim Schlüssel,
+   Laptop und Box sehen dieselbe. Ohne Internet wartet sie auf dem Gerät. Einstellungen → „Jetzt suchen“ holt die Lieder nach. */
+const MISS = { items: null, last: new Map(), yt: new Set(), timer: 0, job: null, msg: '', run: false };   // items vom Server: [Schlüsseltext, Suchtext, 'voll' | 'nichts', ausdrücklich YouTube, wie oft]
+const missKey = q => matchNorm(q).slice(0, 80);
+const missWait = () => { const w = LS.get('kc_miss', null); return w && w.add && w.del ? w : { add: {}, del: {} }; };   // noch nicht beim Server
+const missList = () => { const w = missWait(), l = (MISS.items || []).filter(x => !w.del[x[0]] && !w.add[x[0]]); return [...Object.entries(w.add).map(([n, x]) => [n, ...x]).reverse(), ...l]; };
+function missAdd(q, why, yt) {
+  const n = missKey(q); if (n.length < 2) return;
+  if (yt) MISS.yt.add(n);   // „Dein Lied ist nicht dabei?“: Treffer aus der Liste zählen dann nicht als gefunden
+  if (Date.now() - (MISS.last.get(n) || 0) < 10 * 60e3) return;   // dasselbe gleich nochmal versucht zählt einmal
+  if (MISS.last.size > 2000) MISS.last.clear();
+  MISS.last.set(n, Date.now());
+  const w = missWait(), a = w.add[n]; delete w.del[n]; w.add[n] = [q.trim().slice(0, 80), why, !!(yt || a?.[2]), (a?.[3] || 0) + 1];
+  const k = Object.keys(w.add); if (k.length > 300) delete w.add[k[0]];
+  LS.set('kc_miss', w); missSoon();
+}
+function missDone(list) {
+  const w = missWait(); list.forEach(n => { delete w.add[n]; w.del[n] = 1; MISS.last.delete(n); MISS.yt.delete(n); });
+  LS.set('kc_miss', w); missSoon();
+}
+const missSoon = () => { clearTimeout(MISS.timer); MISS.timer = setTimeout(() => missSync().catch(() => {}), 2000); };
+// Schickt, was wartet, und holt den neuesten Stand. Klappt es nicht, bleibt alles liegen und geht beim nächsten Mal mit
+function missSync() {
+  return MISS.job ||= (async () => {
+    const w = missWait(), add = Object.entries(w.add), del = Object.keys(w.del).slice(0, 1000);
+    const r = await libCall('miss', { add: add.map(([n, x]) => [n, ...x]), del }); if (!r?.ok || !Array.isArray(r.items)) throw new Error('net');
+    MISS.items = r.items.filter(x => Array.isArray(x) && x[0] && x[1]);
+    const now = missWait(); add.forEach(([n, x]) => { if (JSON.stringify(now.add[n]) === JSON.stringify(x)) delete now.add[n]; }); del.forEach(n => { delete now.del[n]; }); LS.set('kc_miss', now);
+  })().finally(() => { MISS.job = null; });
+}
 // Zuerst auf dem Server suchen: auf der Box immer, am Laptop nur, solange dort wenig gespeichert ist
 const libFirst = () => TV || CAT.list.length < CAT_MAX;
 // null = Server nicht erreichbar. near = nur ähnlich geschrieben, wie bei catScan
@@ -2716,6 +2748,36 @@ function startHost() {
   /* Ein Suchfeld für alles (Vinh, 01.01.2027): zuerst die eigene Liederliste (kostet nichts), YouTube von selbst nur, wenn dort nichts Passendes ist.
      Seiten: '' = von vorn, „cat:60“ = weiter in der Liste, „yt:“ = ausdrücklich YouTube fragen, sonst Seiten-Kennung von YouTube */
   const findSongs = async (q, page = '', guest) => {
+    const yt = page === CAT_YT, first = (yt || page === '') && !parseId(q);   // weitere Seiten und Links zählen nicht
+    try {
+      const r = await findRun(q, page, guest);
+      if (first) {
+        const t = matchResults(q, r.items).tier;
+        if (!t || t === 3 || (r.old && (yt || t !== 1))) missAdd(q, r.old ? 'voll' : 'nichts', yt);
+        else if (MISS.last.has(missKey(q)) && (yt || !MISS.yt.has(missKey(q)))) missDone([missKey(q)]);   // inzwischen doch gefunden
+      }
+      return r;
+    } catch (e) { if (first) missAdd(q, 'voll', yt); throw e; }
+  };
+  // Nicht gefundene Lieder nachholen. Was YouTube findet, kommt dabei von selbst in die Liste im Internet (libAdd)
+  const missRun = async () => {
+    if (MISS.run) return; MISS.run = true; let hit = 0, none = 0, stop = '';
+    const l = missList().sort((a, b) => (b[2] === 'voll') - (a[2] === 'voll'));
+    try {
+      for (const [i, [n, q, , yt]] of l.entries()) {
+        if (quotaUsed() >= 9000) { stop = 'day'; break; }
+        MISS.msg = `Suche läuft … ${i + 1} von ${l.length}`;
+        let r; try { r = await findRun(q, yt ? CAT_YT : ''); } catch (e) { stop = e.message === DAY_FULL ? 'day' : 'err'; break; }
+        if (r.old) { stop = /^day/.test(r.old) ? 'day' : 'err'; break; }
+        const t = matchResults(q, r.items).tier;
+        if (t === 1 || t === 2) { hit++; missDone([n]); } else none++;
+        await new Promise(res => setTimeout(res, 300));
+      }
+    } finally { MISS.run = false; }
+    MISS.msg = `${hit} gefunden, ${none} nicht.` + (stop === 'day' ? ' YouTube-Limit für heute voll, morgen geht es weiter.' : stop ? ' YouTube antwortet gerade nicht, versuch es später nochmal.' : '');
+    await libAddSend().catch(() => {}); missSync().catch(() => {});
+  };
+  const findRun = async (q, page = '', guest) => {
     if (parseId(q)) return ytSearch(q, '', guest);
     page = page.replace(/^(db|raw|kp):(?:(?:nam|nu|ca):)?/, 'cat:');   // Handy noch mit älterer Seite
     const at = page === '' ? 0 : /^cat:\d+$/.test(page) ? +page.slice(4) : -1;
@@ -2744,6 +2806,8 @@ function startHost() {
   catLoad(); setTimeout(catRun, 5000); setInterval(catRun, 10 * 60e3);
   setTimeout(kpSync, 3000); setInterval(kpSync, 5 * 60e3);
   setTimeout(libRun, 30e3); setInterval(libRun, 5 * 60e3);
+  const missRest = () => { const w = missWait(); if (Object.keys(w.add).length || Object.keys(w.del).length) missSync().catch(() => {}); };   // was ohne Internet liegen blieb
+  setTimeout(missRest, 20e3); setInterval(missRest, 5 * 60e3);
   if (!TV) { setTimeout(catReport, 60e3); setInterval(catReport, 5 * 60e3); }
   if (TV) { tvListen(null); setTimeout(tvYtHint, 1500); }
   const met = new Set();   // wer in diesem Raum schon begrüßt wurde (Handy war nur gesperrt oder WLAN kurz weg: kein neuer Hinweis)
@@ -2855,6 +2919,9 @@ function startHost() {
     <label>Host-PIN (optional, schützt die Einstellungen; leer lassen = unverändert)<input class="field" id="s-pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="z. B. 1234"></label>
     <button class="btn ghost" type="button" id="s-pin-rm" hidden>PIN entfernen</button>
     <span class="muted" id="s-quota"></span>
+    <div id="s-miss" hidden><b id="s-misst"></b><div class="muted" id="s-missl"></div>
+      <div class="missbtns"><button class="btn ghost" type="button" id="s-missx">Liste leeren</button><button class="btn ghost" type="button" id="s-missgo">Jetzt suchen</button></div>
+      <span class="muted" id="s-missm"></span></div>
     ${TV ? '' : '<span class="muted" id="s-songs"></span><button class="btn ghost" type="button" id="s-xls">Excel-Datei einbauen</button><input type="file" id="s-xlsf" accept=".xlsx,.csv,.txt" hidden><span class="muted" id="s-xlsm"></span>'}
     <button class="btn ghost" type="button" id="s-stats">Wer hat wie oft gesungen?</button>
     <a class="btn ghost" href="?admin=1" style="text-decoration:none">Schlüssel verwalten (Admin)</a>
@@ -3651,7 +3718,7 @@ function startHost() {
     const lang = document.createElement('button'); lang.type = 'button'; lang.className = 'btn ghost'; lang.id = 's-lang'; lang.textContent = 'Sprache ändern'; lang.onclick = () => langPicker();
     const tablet = form.querySelector('p.muted'), groups = [
       ['Heute Abend', 'Countdown, fairer Wechsel, Abend beenden', ['s-cd', 's-fair', 's-stats', 's-end']],
-      ['Lieder und Suche', 'YouTube-Schlüssel, Suchlimit, Excel-Datei', ['s-songs', 's-key', 's-quota', 's-xls', 's-xlsf', 's-xlsm', 's-yt']],
+      ['Lieder und Suche', 'YouTube-Schlüssel, Suchlimit, Excel-Datei', ['s-songs', 's-key', 's-quota', 's-miss', 's-xls', 's-xlsf', 's-xlsm', 's-yt']],
       ['Tablet und TV-Box', 'Weitere Geräte verbinden', [tablet, 's-tv']],
       ['Name, Sprache und Schlüssel', 'Dein Name, PIN, Sprache, Schlüssel verwalten', ['s-name', lang, 's-pin', 's-pin-rm', form.querySelector('a[href="?admin=1"]')]]];
     $('#s-new').remove();   // „Abend beenden“ gibt auch einen neuen Code
@@ -3679,6 +3746,7 @@ function startHost() {
     $('#s-quota').textContent = 'Suchlimit heute: etwa ' + quotaUsed() + ' von 10.000 genutzt (eine Suche kostet 100).';
     dlg.querySelectorAll('.sgrp[open]').forEach(d => { d.open = false; });
     if (!TV) songTick();
+    if (!MISS.run) MISS.msg = ''; missArm = 0; missTick(); missSync().catch(() => {});
     dlg.showModal(); ytState();
   };
   // Wie viele Lieder gerade gespeichert sind (Vinh, 02.01.2027): zählt mit, solange die Einstellungen offen sind
@@ -3687,6 +3755,21 @@ function startHost() {
     const e = $('#s-songs'); if (e.dataset.t !== t) { e.dataset.t = t; e.textContent = t; }
   }
   if (!TV) setInterval(() => { if (dlg.open) songTick(); }, 1000);
+  // Liste „Nicht gefunden“: nur da, wenn etwas drinsteht
+  let missArm = 0;
+  function missTick() {
+    const l = missList(), max = TV ? 8 : 200, e = $('#s-miss'), set = (id, t) => { const x = $(id); if (x.textContent !== t) x.textContent = t; };
+    e.hidden = !l.length && !MISS.msg; if (e.hidden) return;
+    set('#s-misst', `Nicht gefunden: ${l.length}`);
+    const key = JSON.stringify(l.slice(0, max)) + l.length, box = $('#s-missl');
+    if (box.dataset.k !== key) { box.dataset.k = key; box.innerHTML = l.slice(0, max).map(x => `<div translate="no">${esc(x[1])}</div>`).join('') + (l.length > max ? `<div>… und ${l.length - max} weitere</div>` : ''); }
+    $('#s-missgo').disabled = MISS.run || !l.length; $('#s-missx').disabled = MISS.run || !l.length;
+    set('#s-missx', Date.now() < missArm ? 'Wirklich leeren?' : 'Liste leeren');
+    set('#s-missm', MISS.msg || 'Am besten nach dem Abend: Jedes Lied braucht eine YouTube-Suche.');
+  }
+  setInterval(() => { if (dlg.open) missTick(); }, 1000);
+  $('#s-missgo').onclick = () => { if (!LS.get('kc_key', '')) { MISS.msg = 'Dafür fehlt der YouTube-Schlüssel.'; missTick(); return; } missRun(); missTick(); };
+  $('#s-missx').onclick = () => { if (Date.now() < missArm) { missArm = 0; MISS.msg = ''; missDone(missList().map(x => x[0])); } else missArm = Date.now() + 4000; missTick(); };
   if (!TV) {
     const b = $('#s-xls'), f = $('#s-xlsf'), m = $('#s-xlsm');
     b.onclick = () => f.click();
@@ -4438,6 +4521,12 @@ Object.assign(I18N.en, {"Excel-Datei einbauen": "Add Excel file", "YouTube-Schl�
 Object.assign(I18N.vi, {"Excel-Datei einbauen": "Thêm file Excel", "YouTube-Schlüssel, Suchlimit, Excel-Datei": "Khóa YouTube, giới hạn tìm kiếm, file Excel", "Die Datei wird gelesen …": "Đang đọc file …", "Diese Datei lässt sich nicht lesen.": "Không đọc được file này.", "In dieser Datei sind keine YouTube-Lieder.": "File này không có bài hát YouTube nào.", "Die gespeicherten Lieder sind gerade nicht lesbar. Öffne KaraPro neu und versuch es nochmal.": "Hiện không đọc được các bài đã lưu. Mở lại KaraPro rồi thử lại."});
 Object.assign(I18N.en, {"Die Lieder werden gerade eingelesen …": "Loading the songs …"});
 Object.assign(I18N.vi, {"Die Lieder werden gerade eingelesen …": "Đang tải các bài hát …"});
+Object.assign(I18N.en, {"Liste leeren": "Clear list", "Wirklich leeren?": "Really clear?", "Jetzt suchen": "Search now", "Dafür fehlt der YouTube-Schlüssel.": "The YouTube key is missing.", "Am besten nach dem Abend: Jedes Lied braucht eine YouTube-Suche.": "Best after the evening: each song needs one YouTube search."});
+Object.assign(I18N.vi, {"Liste leeren": "Xóa danh sách", "Wirklich leeren?": "Xóa thật không?", "Jetzt suchen": "Tìm ngay", "Dafür fehlt der YouTube-Schlüssel.": "Thiếu khóa YouTube.", "Am besten nach dem Abend: Jedes Lied braucht eine YouTube-Suche.": "Nên làm sau buổi hát: mỗi bài cần một lượt tìm trên YouTube."});
+I18N_RX.push([/^Nicht gefunden: (\d+)$/, { en: 'Not found: $1', vi: 'Không tìm thấy: $1' }], [/^… und (\d+) weitere$/, { en: '… and $1 more', vi: '… và $1 bài nữa' }], [/^Suche läuft … (\d+) von (\d+)$/, { en: 'Searching … $1 of $2', vi: 'Đang tìm … $1 / $2' }],
+  [/^(\d+) gefunden, (\d+) nicht\.$/, { en: '$1 found, $2 not.', vi: 'Tìm thấy $1 bài, $2 bài không có.' }],
+  [/^(\d+) gefunden, (\d+) nicht\. YouTube-Limit für heute voll, morgen geht es weiter\.$/, { en: '$1 found, $2 not. YouTube limit reached for today, continue tomorrow.', vi: 'Tìm thấy $1 bài, $2 bài không có. Hôm nay đã hết lượt tìm YouTube, mai tiếp tục.' }],
+  [/^(\d+) gefunden, (\d+) nicht\. YouTube antwortet gerade nicht, versuch es später nochmal\.$/, { en: '$1 found, $2 not. YouTube is not responding, try again later.', vi: 'Tìm thấy $1 bài, $2 bài không có. YouTube không phản hồi, hãy thử lại sau.' }]);
 I18N_RX.push([/^Gespeicherte Lieder: ([\d.]+)$/, { en: 'Saved songs: $1', vi: 'Số bài đã lưu: $1' }]);
 I18N_RX.push([/^Die Datei wird gelesen … (\d+) %$/, { en: 'Reading the file … $1 %', vi: 'Đang đọc file … $1 %' }], [/^([\d.]+) von ([\d.]+) Liedern haben gefehlt und kommen jetzt dazu\. Lass KaraPro dafür offen\.$/, { en: '$1 of $2 songs were missing and are being added now. Keep KaraPro open.', vi: '$1 trong $2 bài còn thiếu và đang được thêm vào. Hãy để KaraPro mở.' }], [/^Alle ([\d.]+) Lieder aus der Datei sind schon da\.$/, { en: 'All $1 songs from the file are already there.', vi: 'Tất cả $1 bài trong file đã có sẵn.' }]);
 I18N_RX.push([/^Meine Lieder \((\d+)\)$/, { en: "My songs ($1)", vi: "Bài của tôi ($1)" }], [/^Platz (\d+)$/, { en: "Position $1", vi: "Vị trí $1" }], [/^Platz (\d+), in etwa (\d+) Minuten$/, { en: "Position $1, in about $2 minutes", vi: "Vị trí $1, khoảng $2 phút nữa" }], [/^(\d+) Favoriten übernommen$/, { en: "$1 favorites added", vi: "Đã thêm $1 bài yêu thích" }], [/^(\d+) Favoriten sind da\. Sie warten im Raum unter „Meine Playlist“\.$/, { en: "$1 favorites are here. You will find them in the room under “My playlist”.", vi: "Có $1 bài yêu thích. Các bài nằm trong phòng, ở mục “Danh sách của tôi”." }], [/^Code (\d+) von (\d+)$/, { en: "Code $1 of $2", vi: "Mã $1 / $2" }], [/^Code (\d+) von (\d+) ist da\. Für den Rest: „Neues Handy“, dann „Vom alten Handy holen“\.$/, { en: "Code $1 of $2 is here. For the rest: “New phone”, then “Get from old phone”.", vi: "Đã nhận mã $1 / $2. Phần còn lại: “Điện thoại mới”, rồi “Lấy từ điện thoại cũ”." }], [/^(\d+) von (\d+) Codes gelesen\. Tippe am alten Handy auf „Nächster Code“\.$/, { en: "$1 of $2 codes read. On the old phone, tap “Next code”.", vi: "Đã đọc $1 / $2 mã. Trên điện thoại cũ, nhấn “Mã tiếp theo”." }]);
