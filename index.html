@@ -639,6 +639,12 @@ dialog label.chk input{flex:none}
 .geheim:not(:placeholder-shown){-webkit-text-security:disc}
 .keyrow{display:flex;gap:8px;align-items:center;width:100%}.keyrow .field{flex:1;min-width:0}.keyrow .btn{flex:none}
 dialog select.field{font-family:var(--body)}
+/* Schnell-Check: drei Zeilen, grün oder rot */
+.chk-dlg h2{margin:0 0 6px}.chk-dlg .rowbtns{margin-top:16px}
+.ck{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.ck i{flex:none;width:32px;height:32px;border-radius:50%;background:#2c3531;display:grid;place-items:center;font:800 18px/1 var(--body);color:#000}
+.ck.ok i{background:var(--accent)}.ck.no i{background:var(--danger)}
+.ck b,.ck span{display:block}.ck b{font-size:17px}.ck span{font-size:15px;line-height:1.35;min-height:1.35em;color:rgba(255,255,255,.8)}
 /* ---------- Feinschliff 5: Handy und Tablet – gleichmäßige Abstände, keine Lücken ---------- */
 .guest .status{padding:0 4px 2px}
 /* Warteschlange am Handy: Name und Knöpfe in einer Zeile unter dem Titel, damit mehr Lieder aufs Bild passen */
@@ -1059,7 +1065,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2027-01-02-2000';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2027-01-02-2100';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1446,6 +1452,7 @@ async function ytSearchRun(q, page = '', guest = false) {
       if (items.length) break;
       const msg = j?.error?.message || '';
       if (soonOver((j?.error?.errors?.[0]?.reason || '') + msg)) throw new Error('Gerade wird sehr viel gesucht. Warte ein paar Minuten oder füge einen YouTube-Link ein.');
+      if (/quota/i.test(msg)) LS.set('kc_full', quotaDay());   // YouTube hat es selbst gesagt: für den Schnell-Check
       if (!page) {
         const alt = await ytFallback(q);
         if (alt.length) { toast(/quota/i.test(msg) ? 'Tageslimit erreicht: Treffer aus früheren Suchen.' : 'YouTube antwortet nicht: Treffer aus früheren Suchen.'); return { items: alt, next: '', old: /quota/i.test(msg) ? 'day' : 'err' }; }
@@ -1456,6 +1463,7 @@ async function ytSearchRun(q, page = '', guest = false) {
       const v = { id: i.id?.videoId, title: decodeHtml(i.snippet?.title || ''), channel: decodeHtml(i.snippet?.channelTitle || '') };
       if (v.id && !seen.has(v.id) && isKaraoke(v.title)) { seen.add(v.id); items.push(v); if (i.snippet?.channelId) chans.add(i.snippet.channelId); }
     }
+    if (!pages && LS.get('kc_full', '')) LS.set('kc_full', '');
     token = j.nextPageToken || ''; pages++;
     if (!token) break;
   }
@@ -1844,7 +1852,7 @@ async function catFind() {
   // Suchen haben bei Google ein eigenes Limit: ist es voll, geht es mit den Startkanälen trotzdem weiter
   const ids = new Set();
   try { for (const q of CAT_FIND) { quotaAdd(100); const j = await catApi('search', { part: 'snippet', type: 'channel', maxResults: 50, q }); (j.items || []).forEach(x => { const id = x.id?.channelId || x.snippet?.channelId; if (id) ids.add(id); }); } }
-  catch (e) { if (!e.quota) throw e; LS.set('kc_quota', { d: quotaDay(), u: 10000 }); return; }
+  catch (e) { if (!e.quota) throw e; LS.set('kc_quota', { d: quotaDay(), u: 10000 }); LS.set('kc_full', quotaDay()); return; }
   await add([...ids]); LS.set('kc_catfind', Date.now());
 }
 /* Sparsam laden (jeder Abruf kostet 1 Punkt, egal ob er 1 oder 50 Videos enthält):
@@ -2139,6 +2147,43 @@ async function songSearch(q) {
   const b = first ? await catSearch(q) : await libSearch(q); if (good(b)) return b;
   const l = [...a || []], have = new Set(l.map(v => v.id)); (b || []).forEach(v => { if (!have.has(v.id)) l.push(v); });
   l.near = true; return l;
+}
+
+/* ---------- Schnell-Check vor dem Abend (Vinh, 02.01.2027) ----------
+   Prüft Internet, Liederliste und YouTube und verbraucht dabei keine einzige YouTube-Suche (nur 1 von 10.000 Punkten aus dem anderen Topf).
+   Wie viele der 100 Suchen am Tag noch frei sind, verrät YouTube nicht: gezählt wird auf diesem Gerät, darum steht „geschätzt“ dabei.
+   room() = Raum offen und Code da. Ergebnis je Zeile [gut, Text] */
+const CHECK_LIB = [[['cat'], ['bui']], [['abba']]];   // am 02.01.2027 rund 2.200 und 1.500 Treffer, der Server liefert höchstens 1.000. Weniger = ein großer Teil der Liste fehlt
+async function quickCheck(room) {
+  let net = false;
+  const lib = async () => {
+    if (!libFirst()) return [true, CAT.list.length.toLocaleString('de-DE') + ' Lieder sind auf diesem Laptop.'];
+    const ask = g => libCall('find', { g, miss: false }, 10000).then(r => { net = true; return r; }), one = g => ask(g).catch(() => ask(g));   // die erste Frage am Abend ist manchmal langsam
+    try {
+      const l = await Promise.all(CHECK_LIB.map(one));
+      if (l.some(r => !r?.ok || !Array.isArray(r.items))) return [false, 'Die Liederliste antwortet gerade nicht. Versuch es in ein paar Minuten nochmal.'];
+      return l.every(r => r.items.length >= 1000) ? [true, 'Die große Liederliste ist da.'] : [false, 'In der Liederliste fehlen viele Lieder. Lass KaraPro am Laptop etwa eine Stunde offen.'];
+    } catch { return [false, 'Die Liederliste antwortet gerade nicht. Versuch es in ein paar Minuten nochmal.']; }
+  };
+  const yt = async () => {
+    if (!LS.get('kc_key', '')) return [false, 'Der YouTube-Schlüssel fehlt. Trag ihn in den Einstellungen ein.'];
+    try { quotaAdd(1); await catApi('videos', { part: 'id', id: 'dQw4w9WgXcQ' }); net = true; }
+    catch (e) {
+      if (e.status) net = true;
+      if (!e.quota && !e.soon) return [false, e.status >= 400 && e.status < 500 ? 'YouTube nimmt den Schlüssel nicht an. Prüf ihn in den Einstellungen.' : 'YouTube antwortet gerade nicht. Versuch es in ein paar Minuten nochmal.'];
+    }
+    const left = Math.max(0, 100 - Math.floor(quotaUsed() / 100));
+    if (LS.get('kc_full', '') === quotaDay()) return [false, 'Für heute aufgebraucht. Neue Suchen gehen wieder ab etwa 9 Uhr morgens.'];
+    return left > 10 ? [true, `Geschätzt noch ${left} von 100 Suchen frei, gezählt nur auf diesem Gerät.`] : [false, `Fast aufgebraucht: geschätzt noch ${left} von 100 Suchen frei, gezählt nur auf diesem Gerät.`];
+  };
+  const open = async () => { for (let i = 0; i < 16 && !room(); i++) await new Promise(res => setTimeout(res, 500)); return room(); };
+  const [l, y, o] = await Promise.all([lib(), yt(), open()]);
+  // Liste kam vom Laptop und YouTube schweigt: beim eigenen Server nachfragen, ob das Internet überhaupt geht
+  if (!net) await libCall('ver', {}, 6000).then(() => { net = true; }, () => {});
+  const off = [false, 'Geht erst mit Internet.'];
+  return [
+    !net ? [false, 'Kein Internet. Prüf das WLAN.'] : o ? [true, 'Verbunden. Gäste können beitreten.'] : [false, 'Internet geht, aber der Raum ist noch nicht offen. Warte kurz und prüf nochmal.'],
+    net || l[0] ? l : off, net || !LS.get('kc_key', '') ? y : off];
 }
 
 /* ---------- Excel-Datei einbauen (Vinh, 01.01.2027) ----------
@@ -2910,6 +2955,7 @@ function startHost() {
   </div>
   <dialog id="dlg"><form method="dialog">
     <h2 class="display">Einstellungen</h2>
+    <button class="btn ghost" type="button" id="s-check">Schnell-Check vor dem Abend</button>
     <label>Dein Name im Raum<input class="field" id="s-name" maxlength="20"></label>
     <label>YouTube-API-Schlüssel (nur für die Suche, bleibt auf diesem Gerät)<span class="keyrow"><input class="field geheim" id="s-key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…"><button class="btn sm ghost" type="button" data-zeig aria-pressed="false">Anzeigen</button></span></label>
     <label>An TV-Box senden (Code steht auf dem Fernseher)<span style="display:flex;gap:8px"><input class="field" id="s-tv" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH" maxlength="9" autocapitalize="characters" style="text-transform:uppercase;font-family:var(--code)"><button class="btn sm ghost" type="button" id="s-tvsend">Senden</button></span><span class="muted" id="s-tvmsg" style="font-size:13px"></span></label>
@@ -3717,7 +3763,7 @@ function startHost() {
     const row = id => { const e = $('#' + id); return e.closest('label') || e; }, form = $('form', dlg);
     const lang = document.createElement('button'); lang.type = 'button'; lang.className = 'btn ghost'; lang.id = 's-lang'; lang.textContent = 'Sprache ändern'; lang.onclick = () => langPicker();
     const tablet = form.querySelector('p.muted'), groups = [
-      ['Heute Abend', 'Countdown, fairer Wechsel, Abend beenden', ['s-cd', 's-fair', 's-stats', 's-end']],
+      ['Heute Abend', 'Schnell-Check, Countdown, Abend beenden', ['s-check', 's-cd', 's-fair', 's-stats', 's-end']],
       ['Lieder und Suche', 'YouTube-Schlüssel, Suchlimit, Excel-Datei', ['s-songs', 's-key', 's-quota', 's-miss', 's-xls', 's-xlsf', 's-xlsm', 's-yt']],
       ['Tablet und TV-Box', 'Weitere Geräte verbinden', [tablet, 's-tv']],
       ['Name, Sprache und Schlüssel', 'Dein Name, PIN, Sprache, Schlüssel verwalten', ['s-name', lang, 's-pin', 's-pin-rm', form.querySelector('a[href="?admin=1"]')]]];
@@ -3791,6 +3837,25 @@ function startHost() {
     showMsgs(m, r ? r.msgs : ['Die TV-Box antwortet nicht. Ist KaraPro TV dort geöffnet und der Code richtig?']);
   };
   $('#s-pin-rm').onclick = () => { LS.set('kc_pin', ''); $('#s-pin-rm').hidden = true; toast('PIN entfernt'); };
+  $('#s-check').onclick = () => {
+    const d = document.createElement('dialog'); d.className = 'chk-dlg';
+    d.innerHTML = `<h2 class="display" id="ck-h" role="status"></h2>${['Internet', 'Liederliste', 'YouTube-Suche'].map(n => `<div class="ck"><i aria-hidden="true"></i><div><b>${n}</b><span></span></div></div>`).join('')}
+      <div class="rowbtns"><button class="btn" type="button" id="ck-x">Fertig</button><button class="btn ghost" type="button" id="ck-again">Nochmal prüfen</button></div>`;
+    document.body.appendChild(d);
+    let busy = false;
+    const run = async () => {
+      if (busy) return; busy = true;
+      d.querySelector('#ck-h').textContent = 'Wird geprüft …';
+      const rows = [...d.querySelectorAll('.ck')]; rows.forEach(e => { e.className = 'ck'; e.querySelector('i').textContent = ''; e.querySelector('span').textContent = '…'; });
+      const res = await quickCheck(() => ready && !!jc).catch(() => null); busy = false;
+      if (!res) { d.querySelector('#ck-h').textContent = 'Das hat nicht geklappt'; return; }
+      rows.forEach((e, i) => { const [ok, t] = res[i]; e.className = 'ck ' + (ok ? 'ok' : 'no'); e.querySelector('i').textContent = ok ? '✓' : '!'; e.querySelector('span').textContent = t; });
+      d.querySelector('#ck-h').textContent = res.every(x => x[0]) ? 'Alles bereit' : 'Noch nicht alles bereit';
+    };
+    d.querySelector('#ck-x').onclick = () => d.close(); d.querySelector('#ck-again').onclick = run;
+    d.addEventListener('close', () => d.remove());
+    d.showModal(); run();
+  };
   $('#s-stats').onclick = () => {
     const rows = Object.entries(H.stats).sort((a, b) => b[1] - a[1]);
     const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:120;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px';
@@ -3811,7 +3876,7 @@ function startHost() {
     keyShow($('#s-key'), false);
     if (dlg.returnValue !== 'ok') return;
     me.name = $('#s-name').value.trim(); LS.set('kc_name', me.name);
-    { const k = $('#s-key').value.trim(); if (k !== LS.get('kc_key', '')) { LS.set('kc_key', k); LS.set('kc_catq3', null); CAT.wait.clear(); catRun(); } }   // neuer Schlüssel: Liederliste gleich weiterladen
+    { const k = $('#s-key').value.trim(); if (k !== LS.get('kc_key', '')) { LS.set('kc_key', k); LS.set('kc_catq3', null); LS.set('kc_full', ''); CAT.wait.clear(); catRun(); } }   // neuer Schlüssel: Liederliste gleich weiterladen
     H.fair = $('#s-fair').checked; LS.set('kc_fair', H.fair);
     H.cd = +$('#s-cd').value; LS.set('kc_cd', H.cd);
     { const pv = $('#s-pin').value.trim(); if (pv) sha(pv).then(h => LS.set('kc_pin', h)); }
@@ -4527,6 +4592,11 @@ I18N_RX.push([/^Nicht gefunden: (\d+)$/, { en: 'Not found: $1', vi: 'Không tìm
   [/^(\d+) gefunden, (\d+) nicht\.$/, { en: '$1 found, $2 not.', vi: 'Tìm thấy $1 bài, $2 bài không có.' }],
   [/^(\d+) gefunden, (\d+) nicht\. YouTube-Limit für heute voll, morgen geht es weiter\.$/, { en: '$1 found, $2 not. YouTube limit reached for today, continue tomorrow.', vi: 'Tìm thấy $1 bài, $2 bài không có. Hôm nay đã hết lượt tìm YouTube, mai tiếp tục.' }],
   [/^(\d+) gefunden, (\d+) nicht\. YouTube antwortet gerade nicht, versuch es später nochmal\.$/, { en: '$1 found, $2 not. YouTube is not responding, try again later.', vi: 'Tìm thấy $1 bài, $2 bài không có. YouTube không phản hồi, hãy thử lại sau.' }]);
+Object.assign(I18N.en, {"Schnell-Check vor dem Abend": "Quick check before the evening", "Schnell-Check, Countdown, Abend beenden": "Quick check, countdown, end the evening", "Liederliste": "Song list", "YouTube-Suche": "YouTube search", "Fertig": "Done", "Nochmal prüfen": "Check again", "Wird geprüft …": "Checking …", "Alles bereit": "Everything is ready", "Noch nicht alles bereit": "Not everything is ready yet", "Die Liederliste antwortet gerade nicht. Versuch es in ein paar Minuten nochmal.": "The song list is not responding right now. Try again in a few minutes.", "Die große Liederliste ist da.": "The big song list is available.", "In der Liederliste fehlen viele Lieder. Lass KaraPro am Laptop etwa eine Stunde offen.": "Many songs are missing from the list. Leave KaraPro open on the laptop for about an hour.", "Der YouTube-Schlüssel fehlt. Trag ihn in den Einstellungen ein.": "The YouTube key is missing. Enter it in the settings.", "YouTube nimmt den Schlüssel nicht an. Prüf ihn in den Einstellungen.": "YouTube does not accept the key. Check it in the settings.", "YouTube antwortet gerade nicht. Versuch es in ein paar Minuten nochmal.": "YouTube is not responding right now. Try again in a few minutes.", "Für heute aufgebraucht. Neue Suchen gehen wieder ab etwa 9 Uhr morgens.": "Used up for today. New searches work again from about 9 a.m.", "Geht erst mit Internet.": "Needs internet first.", "Kein Internet. Prüf das WLAN.": "No internet. Check the Wi-Fi.", "Verbunden. Gäste können beitreten.": "Connected. Guests can join.", "Internet geht, aber der Raum ist noch nicht offen. Warte kurz und prüf nochmal.": "Internet works, but the room is not open yet. Wait a moment and check again."});
+Object.assign(I18N.vi, {"Schnell-Check vor dem Abend": "Kiểm tra nhanh trước buổi hát", "Schnell-Check, Countdown, Abend beenden": "Kiểm tra nhanh, đếm ngược, kết thúc buổi hát", "Liederliste": "Danh sách bài hát", "YouTube-Suche": "Tìm kiếm YouTube", "Fertig": "Xong", "Nochmal prüfen": "Kiểm tra lại", "Wird geprüft …": "Đang kiểm tra …", "Alles bereit": "Mọi thứ đã sẵn sàng", "Noch nicht alles bereit": "Chưa sẵn sàng hết", "Die Liederliste antwortet gerade nicht. Versuch es in ein paar Minuten nochmal.": "Danh sách bài hát hiện không phản hồi. Hãy thử lại sau vài phút.", "Die große Liederliste ist da.": "Danh sách bài hát lớn đã sẵn sàng.", "In der Liederliste fehlen viele Lieder. Lass KaraPro am Laptop etwa eine Stunde offen.": "Danh sách đang thiếu nhiều bài. Hãy để KaraPro mở trên laptop khoảng một giờ.", "Der YouTube-Schlüssel fehlt. Trag ihn in den Einstellungen ein.": "Thiếu khóa YouTube. Hãy nhập khóa trong phần cài đặt.", "YouTube nimmt den Schlüssel nicht an. Prüf ihn in den Einstellungen.": "YouTube không chấp nhận khóa này. Hãy kiểm tra trong phần cài đặt.", "YouTube antwortet gerade nicht. Versuch es in ein paar Minuten nochmal.": "YouTube hiện không phản hồi. Hãy thử lại sau vài phút.", "Für heute aufgebraucht. Neue Suchen gehen wieder ab etwa 9 Uhr morgens.": "Hôm nay đã hết lượt. Khoảng 9 giờ sáng sẽ tìm lại được.", "Geht erst mit Internet.": "Cần có internet trước.", "Kein Internet. Prüf das WLAN.": "Không có internet. Hãy kiểm tra Wi-Fi.", "Verbunden. Gäste können beitreten.": "Đã kết nối. Khách có thể tham gia.", "Internet geht, aber der Raum ist noch nicht offen. Warte kurz und prüf nochmal.": "Internet hoạt động nhưng phòng chưa mở. Chờ một chút rồi kiểm tra lại."});
+I18N_RX.push([/^Geschätzt noch (\d+) von 100 Suchen frei, gezählt nur auf diesem Gerät\.$/, { en: 'About $1 of 100 searches left (estimate, counted on this device only).', vi: 'Ước tính còn $1 / 100 lượt tìm, chỉ tính trên thiết bị này.' }],
+  [/^Fast aufgebraucht: geschätzt noch (\d+) von 100 Suchen frei, gezählt nur auf diesem Gerät\.$/, { en: 'Almost used up: about $1 of 100 searches left (estimate, counted on this device only).', vi: 'Sắp hết: ước tính còn $1 / 100 lượt tìm, chỉ tính trên thiết bị này.' }],
+  [/^([\d.]+) Lieder sind auf diesem Laptop\.$/, { en: '$1 songs are on this laptop.', vi: 'Có $1 bài trên laptop này.' }]);
 I18N_RX.push([/^Gespeicherte Lieder: ([\d.]+)$/, { en: 'Saved songs: $1', vi: 'Số bài đã lưu: $1' }]);
 I18N_RX.push([/^Die Datei wird gelesen … (\d+) %$/, { en: 'Reading the file … $1 %', vi: 'Đang đọc file … $1 %' }], [/^([\d.]+) von ([\d.]+) Liedern haben gefehlt und kommen jetzt dazu\. Lass KaraPro dafür offen\.$/, { en: '$1 of $2 songs were missing and are being added now. Keep KaraPro open.', vi: '$1 trong $2 bài còn thiếu và đang được thêm vào. Hãy để KaraPro mở.' }], [/^Alle ([\d.]+) Lieder aus der Datei sind schon da\.$/, { en: 'All $1 songs from the file are already there.', vi: 'Tất cả $1 bài trong file đã có sẵn.' }]);
 I18N_RX.push([/^Meine Lieder \((\d+)\)$/, { en: "My songs ($1)", vi: "Bài của tôi ($1)" }], [/^Platz (\d+)$/, { en: "Position $1", vi: "Vị trí $1" }], [/^Platz (\d+), in etwa (\d+) Minuten$/, { en: "Position $1, in about $2 minutes", vi: "Vị trí $1, khoảng $2 phút nữa" }], [/^(\d+) Favoriten übernommen$/, { en: "$1 favorites added", vi: "Đã thêm $1 bài yêu thích" }], [/^(\d+) Favoriten sind da\. Sie warten im Raum unter „Meine Playlist“\.$/, { en: "$1 favorites are here. You will find them in the room under “My playlist”.", vi: "Có $1 bài yêu thích. Các bài nằm trong phòng, ở mục “Danh sách của tôi”." }], [/^Code (\d+) von (\d+)$/, { en: "Code $1 of $2", vi: "Mã $1 / $2" }], [/^Code (\d+) von (\d+) ist da\. Für den Rest: „Neues Handy“, dann „Vom alten Handy holen“\.$/, { en: "Code $1 of $2 is here. For the rest: “New phone”, then “Get from old phone”.", vi: "Đã nhận mã $1 / $2. Phần còn lại: “Điện thoại mới”, rồi “Lấy từ điện thoại cũ”." }], [/^(\d+) von (\d+) Codes gelesen\. Tippe am alten Handy auf „Nächster Code“\.$/, { en: "$1 of $2 codes read. On the old phone, tap “Next code”.", vi: "Đã đọc $1 / $2 mã. Trên điện thoại cũ, nhấn “Mã tiếp theo”." }]);
@@ -4717,7 +4787,7 @@ if (TV) addEventListener('keydown', e => {
   if (a && ((/^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'range' && dir[0]) || (a.type === 'range' && dir[0]))) return;
   // Bildschirmtastatur offen (Seite ist niedriger als sonst): Pfeile gehören der Tastatur, sonst schließt sie sich
   if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'range' && innerHeight < tvMaxH * .85) return;
-  const scope = document.querySelector('dialog[open]') || document;
+  const scope = [...document.querySelectorAll('dialog[open]')].pop() || document;   // das oberste Fenster
   const els = [...scope.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(el => {
     if (el.tabIndex < 0 || el.disabled || el.closest('[hidden]')) return false;
     const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
