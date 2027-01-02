@@ -1058,7 +1058,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2027-01-02-1400';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2027-01-02-1500';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1659,7 +1659,7 @@ async function kpEdit(fn) {
 // Ein Lied läuft wirklich: kam es von YouTube und fehlt noch, dann aufnehmen
 async function kpPlayed(v) {
   if (!v || !window.indexedDB) return; await catLoad();
-  if (CAT.own.get(v.id)?.[1] || (CAT.ids.has(v.id) && !KP_YT.has(v.id))) return;
+  if (CAT.own.get(v.id)?.[1] || ((CAT.ids.has(v.id) || LIB.ids.has(v.id)) && !KP_YT.has(v.id))) return;
   // Titel kann aus einer älteren Suche stammen: gilt darum gleich als „alt“ und wird sofort frisch geholt
   const row = [v.id, v.title, v.n || 0, v.channel, Date.now() - CAT_FRESH - 1000, Date.now()];
   if (kpGone().includes(v.id)) LS.set('kc_kpgone', kpGone().filter(x => x !== v.id));
@@ -1981,6 +1981,108 @@ async function catReport() {
   const k = LS.get('kc_hostkey', ''); if (!k || !CAT.ok || CAT.load) return;
   const [songs, channels] = catCount(), now = songs + '.' + channels; if (!songs || now === catSent) return;
   try { const r = await rpc('karapro_count_set', { k, dev: LS.get('kc_devid', ''), songs, channels }); if (r?.ok) catSent = now; } catch {}   // klappt es nicht: beim nächsten Mal
+}
+
+/* ---------- Die ganze Liederliste im Internet (Vinh, 02.01.2027) ----------
+   Damit die Mi Box und ihre Gäste alle Lieder finden, auch wenn der Laptop aus ist. Laptop und Box legen ihre Liste auf dem Server ab (libPush),
+   die Bühne sucht dort (libSearch), die Gäste fragen wie immer die Bühne. Geht das Internet nicht, zählt die Liste auf dem Gerät.
+   30-Tage-Regel von Google: zu jedem Lied steht der Tag des letzten Abrufs, die Box holt die ältesten von selbst neu (libFresh), Älteres als 30 Tage löscht der Server. */
+const LIB = { ids: new Set(), memo: new Map(), off: 0, busy: false }, LIB_VER = 1, LIB_PACK = 500, LIB_DAY_MAX = 4000;   // LIB_VER hochzählen = alles neu hochladen
+const libDay = t => Math.floor(t / 864e5) - 20454;   // Tage seit 01.01.2026
+const libCall = (fn, body, ms = 12000) => { const k = LS.get('kc_hostkey', ''); return k ? Promise.race([rpc('karapro_lib_' + fn, { k, dev: LS.get('kc_devid', ''), ...body }), new Promise((_, no) => setTimeout(() => no(new Error('net')), ms))]) : Promise.reject(new Error('key')); };
+// Was schon hochgeladen ist, steht in einer eigenen kleinen Datenbank: je Kanal [Stand, Anzahl]
+const libMark = async (mode, fn) => { const db = await new Promise((res, rej) => { const r = indexedDB.open('kc_up', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  try { return await new Promise((res, rej) => { const tx = db.transaction('s', mode), rq = fn(tx.objectStore('s')); tx.oncomplete = () => res(rq.result); tx.onerror = tx.onabort = () => rej(tx.error); }); } finally { db.close(); } };
+async function libPush() {
+  const old = await libMark('readonly', s => s.get('sent')), sent = old?.ver === LIB_VER ? old : { ver: LIB_VER, m: {} }, save = () => libMark('readwrite', s => s.put(sent, 'sent'));
+  let rows = [], ch = new Map(), marks = [], n = 0;
+  const flush = async () => {
+    if (!rows.length && !marks.length) return;
+    if (rows.length) {
+      const r = await libCall('put', { ch: [...ch.keys()], rows }); if (!r?.ok) throw new Error(r?.reason || 'net');
+      await new Promise(res => setTimeout(res, 100));
+    }
+    marks.forEach(([id, v]) => { sent.m[id] = v; }); rows = []; ch = new Map(); marks = []; if (++n % 20 === 0) await save();
+  };
+  const add = (x, name, day, key) => { if (!ch.has(name)) ch.set(name, ch.size); rows.push([x[0], x[1], x[2] || 0, ch.get(name), day, key]); };
+  try {
+    for (const r of [...CAT.recs.values()]) {
+      if (r.skip || !r.v.length || Date.now() - r.t > CAT_OLD) continue;
+      const t = r.t, v = r.v, m = sent.m[r.id]; let i = m && m[0] === t && m[1] <= v.length ? m[1] : 0;
+      while (i < v.length) {
+        for (; i < v.length && rows.length < LIB_PACK; i++) { const x = v[i], name = (r.ids ? x[4] : r.title) || '?'; add(x, name, libDay(t), x[3] || catNorm(x[1] + ' ' + name)); }
+        marks.push([r.id, [t, i]]); if (rows.length >= LIB_PACK) await flush();
+      }
+    }
+    // Gespielte YouTube-Lieder, nach Stand geordnet
+    for (const x of kpRows().filter(x => x[4] > (sent.m[KP_ID]?.[0] || 0) && Date.now() - x[4] < CAT_FRESH).sort((a, b) => a[4] - b[4])) {
+      add(x, x[3] || '?', libDay(x[4]), catNorm(x[1] + ' ' + x[3])); if (rows.length >= LIB_PACK) await flush();
+      marks.push([KP_ID, [x[4], 0]]);
+    }
+    await flush();
+  } finally { if (n) await save(); }
+}
+// Die ältesten Lieder neu bei YouTube holen, 1 Punkt je 50. Die Box ab 12 Tagen; der Laptop frischt seine eigene Liste auf und hilft nur, wenn etwas liegen bleibt
+async function libFresh() {
+  if (!LS.get('kc_key', '')) return;
+  while (catUsed() < LIB_DAY_MAX) {
+    const due = await libCall('due', { age: TV ? 12 : 26 }, 20000), ids = due?.ok ? due.ids : []; if (!ids.length) return;
+    const ch = new Map(), rows = [], del = []; let err = null;
+    for (let i = 0; i < ids.length && catUsed() < LIB_DAY_MAX; i += 50) {
+      const part = ids.slice(i, i + 50); let j; catSpend(1);
+      try { j = await catApi('videos', { ...VID_PARTS, part: 'snippet,status,' + VID_PARTS.part, maxResults: 50, id: part.join(','), fields: 'items(id,snippet(title,channelTitle),status/embeddable,statistics/viewCount,contentDetails/duration,player)' }); } catch (e) { err = e; break; }
+      const now = new Map((j.items || []).map(x => [x.id, x])); if (now.size < part.length / 10) { err = new Error('leer'); break; }   // fast alles weg ist eher eine Störung
+      for (const id of part) {
+        const x = now.get(id), t = String(x?.snippet?.title || '').slice(0, 140), name = String(x?.snippet?.channelTitle || '').slice(0, 80) || '?';
+        if (!x || x.status?.embeddable === false || isShort(x) || !isKaraoke(t)) { del.push(id); continue; }
+        if (!ch.has(name)) ch.set(name, ch.size); rows.push([id, t, +x.statistics?.viewCount || 0, ch.get(name), libDay(Date.now()), catNorm(t + ' ' + name)]);
+      }
+      await new Promise(res => setTimeout(res, 700));   // langsam, damit das Video auf der Box ruhig läuft
+    }
+    if (rows.length || del.length) { const r = await libCall('put', { ch: [...ch.keys()], rows, del }, 20000); if (!r?.ok) return; }
+    if (err) { if (err.quota) LS.set('kc_catq3', { d: quotaDay(), u: CAT_DAY }); return; }
+  }
+}
+async function libRun() {
+  if (LIB.busy || !CAT.ok || CAT.load || !LS.get('kc_hostkey', '') || !window.indexedDB) return; LIB.busy = true;
+  const work = async () => { await libPush().catch(() => {}); await libFresh().catch(() => {}); };   // klappt es nicht: beim nächsten Mal weiter
+  try { if (navigator.locks) await navigator.locks.request('kc_lib', { ifAvailable: true }, l => l && work()); else await work(); } catch {} finally { LIB.busy = false; }
+}
+// Zuerst auf dem Server suchen: auf der Box immer, am Laptop nur, solange dort wenig gespeichert ist
+const libFirst = () => TV || CAT.list.length < CAT_MAX;
+// null = Server nicht erreichbar. near = nur ähnlich geschrieben, wie bei catScan
+async function libSearch(q) {
+  const m = LIB.memo.get(q); if (m && Date.now() - m.t < 10 * 60e3) return m.hits;
+  if (Date.now() < LIB.off) return null;
+  const all = matchNorm(q).split(' ').filter(Boolean), some = all.filter(w => !SEARCH_SKIP.has(w)), words = some.length ? some : all; if (!words.length) return [];
+  const ask = async (g, miss, tier) => {
+    const r = await libCall('find', { g, miss }, 5000); if (!r?.ok || !Array.isArray(r.items)) throw new Error('net');
+    const l = r.items.filter(x => Array.isArray(x) && ID_RE.test(x[0] || '')).map(x => ({ id: x[0], title: String(x[1]), channel: String(x[2] || ''), n: +x[3] || 0 })), have = new Set(l.map(v => v.id));
+    for (const x of kpRows()) if (!have.has(x[0])) l.push({ id: x[0], title: x[1], channel: x[3], n: x[2] });   // gerade erst gesungene Lieder
+    return matchResults(q, l, tier).items;
+  };
+  let hits;
+  try {
+    hits = await ask(words.map(w => [w]), false, 1);
+    if (!hits.length) {   // Tippfehler: ähnliche Wörter aus der großen Liederliste probieren, sonst darf ein Wort abweichen
+      if (!tipBook.words.length) await Promise.race([loadTips().catch(() => {}), new Promise(res => setTimeout(res, 2000))]);
+      const g = words.map(w => /^[a-z]{4,20}$/.test(w) ? [w, ...tipBook.words.filter(v => nearWord(w, v)).slice(0, 40)] : [w]);
+      if (g.some(x => x.length > 1)) hits = await ask(g, false, 2);
+      if (!hits.length && words.length > 1) hits = await ask(g, true, 2);
+      hits.near = true;
+    }
+  } catch { LIB.off = Date.now() + 30e3; return null; }
+  hits.forEach(v => LIB.ids.add(v.id)); if (LIB.ids.size > 50000) LIB.ids = new Set(hits.map(v => v.id));
+  if (LIB.memo.size > 40) LIB.memo.delete(LIB.memo.keys().next().value);
+  LIB.memo.set(q, { t: Date.now(), hits }); return hits;
+}
+// Server und Gerät zusammen: ein genauer Treffer genügt, sonst die ähnlichen von beiden
+async function songSearch(q) {
+  const good = l => l && l.length && !l.near, first = libFirst();
+  const a = first ? await libSearch(q) : await catSearch(q); if (good(a)) return a;
+  const b = first ? await catSearch(q) : await libSearch(q); if (good(b)) return b;
+  const l = [...a || []], have = new Set(l.map(v => v.id)); (b || []).forEach(v => { if (!have.has(v.id)) l.push(v); });
+  l.near = true; return l;
 }
 
 /* ---------- Excel-Datei einbauen (Vinh, 01.01.2027) ----------
@@ -2595,7 +2697,7 @@ function startHost() {
     const at = page === '' ? 0 : /^cat:\d+$/.test(page) ? +page.slice(4) : -1;
     let hits = [], near = false;
     if (at >= 0) {
-      const look = async () => { const l = await catSearch(q); near = !!l.near; hits = okHits(l); };
+      const look = async () => { const l = await songSearch(q); near = !!l.near; hits = okHits(l); };
       await look();
       // Liste wird gerade eingelesen: kurz warten statt eine Suche zu bezahlen (das Handy wartet höchstens 15 s)
       if ((!hits.length || near) && !CAT.ok) { await Promise.race([catLoad(), new Promise(res => setTimeout(res, 5000))]); await look(); }
@@ -2616,6 +2718,7 @@ function startHost() {
   setTimeout(() => dropShorts(Object.values(H.pop).map(x => x.v)), 3000);   // beliebte Lieder (für die Vorschläge beim Tippen) ohne Shorts
   catLoad(); setTimeout(catRun, 5000); setInterval(catRun, 10 * 60e3);
   setTimeout(kpSync, 3000); setInterval(kpSync, 5 * 60e3);
+  setTimeout(libRun, 30e3); setInterval(libRun, 5 * 60e3);
   if (!TV) { setTimeout(catReport, 60e3); setInterval(catReport, 5 * 60e3); }
   if (TV) { tvListen(null); setTimeout(tvYtHint, 1500); }
   const met = new Set();   // wer in diesem Raum schon begrüßt wurde (Handy war nur gesperrt oder WLAN kurz weg: kein neuer Hinweis)
