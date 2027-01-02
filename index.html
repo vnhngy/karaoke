@@ -1058,7 +1058,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2027-01-02-1630';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2027-01-02-1700';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1995,6 +1995,7 @@ const libMark = async (mode, fn) => { const db = await new Promise((res, rej) =>
   try { return await new Promise((res, rej) => { const tx = db.transaction('s', mode), rq = fn(tx.objectStore('s')); tx.oncomplete = () => res(rq.result); tx.onerror = tx.onabort = () => rej(tx.error); }); } finally { db.close(); } };
 async function libPush() {
   const old = await libMark('readonly', s => s.get('sent')), sent = old?.ver === LIB_VER ? old : { ver: LIB_VER, m: {} }, save = () => libMark('readwrite', s => s.put(sent, 'sent'));
+  const srv = await libCall('ver', {}).catch(() => 0); if (srv && srv !== sent.srv) { sent.srv = srv; sent.m = {}; await save(); }   // Liste auf dem Server wurde neu angelegt: alles nochmal hochladen
   let rows = [], ch = new Map(), marks = [], n = 0;
   const flush = async () => {
     if (!rows.length && !marks.length) return;
