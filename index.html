@@ -1058,7 +1058,7 @@ const cleanHit = v => { const c = cleanVideo(v), n = Math.round(Number(v?.n)); i
 
 const me = { uid: LS.get('kc_uid', null) || (() => { const v = rid(); LS.set('kc_uid', v); return v; })(), name: LS.get('kc_name', '') };
 me.nid = me.uid;   // Kennung im Raum; bei Gästen aus ihrem Schlüsselpaar (nicht fälschbar), me.uid bleibt für Favoriten/Verlauf
-const APP_V = '2027-01-02-1600';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
+const APP_V = '2027-01-02-1630';   // bei jeder Änderung hochzählen: alte Handy-Seiten laden sich dann neu
 const params = new URLSearchParams(location.search);
 // Vorgezogene Songs (jump) stehen vorne: wer zuerst vorzieht, bleibt vorne.
 // „Als Nächstes“ am Gäste-Handy (nx): jeder Gast nur ein Lied gleichzeitig, bis es gesungen oder gelöscht ist (Vinh-Wunsch 26.12.)
@@ -1989,7 +1989,7 @@ async function catReport() {
    30-Tage-Regel von Google: zu jedem Lied steht der Tag des letzten Abrufs, die Box holt die ältesten von selbst neu (libFresh), Älteres als 30 Tage löscht der Server. */
 const LIB = { ids: new Set(), memo: new Map(), off: 0, bad: 0, busy: false }, LIB_VER = 1, LIB_PACK = 500, LIB_DAY_MAX = 4000;   // LIB_VER hochzählen = alles neu hochladen
 const libDay = t => Math.floor(t / 864e5) - 20454;   // Tage seit 01.01.2026
-const libCall = (fn, body, ms = 12000) => { const k = LS.get('kc_hostkey', ''); return k ? Promise.race([rpc('karapro_lib_' + fn, { k, dev: LS.get('kc_devid', ''), ...body }), new Promise((_, no) => setTimeout(() => no(new Error('net')), ms))]) : Promise.reject(new Error('key')); };
+const libCall = (fn, body, ms = 12000) => { const k = LS.get('kc_hostkey', ''); return k ? Promise.race([rpc('karapro_lib_' + fn, { k, dev: LS.get('kc_devid', ''), ...body }, ms), new Promise((_, no) => setTimeout(() => no(new Error('net')), ms))]) : Promise.reject(new Error('key')); };
 // Was schon hochgeladen ist, steht in einer eigenen kleinen Datenbank: je Kanal [Stand, Anzahl]
 const libMark = async (mode, fn) => { const db = await new Promise((res, rej) => { const r = indexedDB.open('kc_up', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   try { return await new Promise((res, rej) => { const tx = db.transaction('s', mode), rq = fn(tx.objectStore('s')); tx.oncomplete = () => res(rq.result); tx.onerror = tx.onabort = () => rej(tx.error); }); } finally { db.close(); } };
@@ -1999,7 +1999,8 @@ async function libPush() {
   const flush = async () => {
     if (!rows.length && !marks.length) return;
     if (rows.length) {
-      const r = await libCall('put', { ch: [...ch.keys()], rows }); if (!r?.ok) throw new Error(r?.reason || 'net');
+      let r; for (let i = 0; !r; i++) try { r = await libCall('put', { ch: [...ch.keys()], rows }, 25000); } catch (e) { if (i >= 3) throw e; await new Promise(res => setTimeout(res, 3000 * (i + 1))); }   // Server kurz beschäftigt: dasselbe Päckchen nochmal
+      if (!r.ok) throw new Error(r.reason || 'net');
       await new Promise(res => setTimeout(res, 100));
     }
     marks.forEach(([id, v]) => { sent.m[id] = v; }); rows = []; ch = new Map(); marks = []; if (++n % 20 === 0) await save();
@@ -2056,7 +2057,7 @@ async function libSearch(q) {
   if (Date.now() < LIB.off) return null;
   const all = matchNorm(q).split(' ').filter(Boolean), some = all.filter(w => !SEARCH_SKIP.has(w)), words = some.length ? some : all; if (!words.length) return [];
   const ask = async (g, miss, tier) => {
-    const r = await libCall('find', { g, miss }, 5000); if (!r?.ok || !Array.isArray(r.items)) throw new Error('net');
+    const r = await libCall('find', { g, miss }, 8000); if (!r?.ok || !Array.isArray(r.items)) throw new Error('net');
     const l = r.items.filter(x => Array.isArray(x) && ID_RE.test(x[0] || '')).map(x => ({ id: x[0], title: String(x[1]), channel: String(x[2] || ''), n: +x[3] || 0 })), have = new Set(l.map(v => v.id));
     for (const x of kpRows()) if (!have.has(x[0])) l.push({ id: x[0], title: x[1], channel: x[3], n: x[2] });   // gerade erst gesungene Lieder
     return matchResults(q, l, tier).items;
@@ -4100,8 +4101,8 @@ function renderGuest(code, jc) {
    Verbindet sich mit dem Raum am PC und meldet sich mit dem KaraPro-Schlüssel an.
    Danach: Pause, Lautstärke, Position im Song, Überspringen, Session starten/Pause,
    Warteschlange sortieren, Songs hinzufügen, Gäste sehen und entfernen. */
-function rpc(fn, body) {
-  return fetch(SB_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: window.AbortSignal?.timeout?.(12000) })   // hängt das Netz, nicht ewig warten
+function rpc(fn, body, ms = 12000) {
+  return fetch(SB_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: window.AbortSignal?.timeout?.(ms) })   // hängt das Netz, nicht ewig warten
     .then(r => { if (!r.ok) throw new Error('net'); return r.json(); });
 }
 const NOROOM = 'KaraPro am PC nicht gefunden. Starte KaraPro am PC und gib hier denselben Schlüssel ein wie am PC.';
